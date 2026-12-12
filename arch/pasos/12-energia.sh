@@ -201,6 +201,9 @@ CONF
   cat > /etc/nut/upsmon.conf <<CONF
 MONITOR sai@localhost 1 upsmon $clave primary
 MINSUPPLIES 1
+# Los avisos (NOTIFYCMD) necesitan leer la configuración de avisos, que solo puede
+# leer root: sin esto upsmon los lanza como usuario nut y no llegan al móvil.
+RUN_AS_USER root
 SHUTDOWNCMD "/usr/bin/systemctl poweroff"
 NOTIFYCMD "$aviso"
 NOTIFYFLAG ONBATT SYSLOG+EXEC

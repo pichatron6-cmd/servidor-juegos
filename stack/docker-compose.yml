@@ -31,6 +31,12 @@ services:
       - SCAN_WORKERS=4
       - WEB_SERVER_CONCURRENCY=4
       - IPV4_ONLY=${ROMM_IPV4_ONLY:-false}
+      # La app sube juegos a la carpeta de su consola: RomM la vigila y los
+      # registra solo (las cuentas del grupo Editor no pueden lanzar escaneos).
+      - ENABLE_RESCAN_ON_FILESYSTEM_CHANGE=true
+      - RESCAN_ON_FILESYSTEM_CHANGE_DELAY=1
+      # La sesión de la app dura 30 días sin usarla (por defecto, 7).
+      - OAUTH_REFRESH_TOKEN_EXPIRE_SECONDS=2592000
     volumes:
       - romm_resources:/romm/resources
       - romm_redis_data:/redis-data

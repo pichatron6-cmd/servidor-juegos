@@ -7,6 +7,7 @@ Todo lo que hace falta para montar el servidor de la biblioteca y la parte servi
 | `arch/` | Scripts que dejan listo un Arch recién instalado con archinstall: paquetes, discos en RAID1, usuarios y carpetas, Samba, Docker, Tailscale y copias. |
 | `stack/` | `docker-compose.yml` con RomM, su base de datos, el servicio propio y Caddy como puerta única. |
 | `servicio/` | El servicio propio de la app (Node + Hono + SQLite): invitaciones, etiquetas del grupo, notas, emulador recomendado, novedades y catálogo de emuladores. |
+| `app/` | **La Estantería**, la app de escritorio para Windows, macOS y Linux (Tauri 2 + React, Tailscale integrado). Ver [app/README.md](app/README.md). |
 
 La biblioteca es para copias de juegos que cada persona posee legalmente. El servidor no guarda emuladores, BIOS ni firmware de terceros: el catálogo solo apunta a las publicaciones oficiales.
 

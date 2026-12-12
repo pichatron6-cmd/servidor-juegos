@@ -1,0 +1,106 @@
+# La Estantería: app de escritorio
+
+La app que se instala cada amigo para usar la biblioteca: se conecta sola al servidor por Tailscale (no hace falta instalar Tailscale), enseña las consolas y sus catálogos, descarga y sube juegos, instala emuladores y abre los juegos con el botón Jugar. Funciona en Windows, macOS y Linux.
+
+La biblioteca es para copias de juegos que cada persona posee legalmente. La app descarga emuladores solo de sus publicaciones oficiales y no reparte BIOS ni firmware.
+
+## Instalar (para los amigos)
+
+Los instaladores salen de GitHub Actions (ver "Compilar los instaladores"). Cada uno descarga el suyo:
+
+| Sistema | Archivo | Aviso al instalar |
+|---|---|---|
+| Windows 10/11 | `La Estantería_x.y.z_x64-setup.exe` (o el `.msi`) | La app no está firmada: Windows enseña "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**. |
+| macOS con chip Apple (M1 o posterior) | `..._aarch64.dmg` | No está firmada por Apple. Arrastra la app a Aplicaciones y, la primera vez, **clic derecho → Abrir → Abrir**. Si dice que "está dañada", en Terminal: `xattr -dr com.apple.quarantine "/Applications/La Estantería.app"`. |
+| macOS con Intel | `..._x64.dmg` | Igual que el anterior. |
+| Linux | `.AppImage` (cualquier distro) o `.deb` (Debian, Ubuntu, Mint) | AppImage: dale permiso de ejecución (`chmod +x`) y ábrelo. |
+
+Al abrirla por primera vez:
+
+1. **Código de invitación**: pega el código `BIBLIO1.…` que te ha pasado Ader. La app entra en la red privada con él (sirve una sola vez; luego se recuerda).
+2. **Usuario y contraseña** de tu cuenta de RomM.
+3. **Carpeta de juegos**: dónde se guardan las descargas, una subcarpeta por consola.
+
+Quien esté en casa, en la misma red que el servidor, puede elegir "Estoy en la red de casa" y poner `http://servidor` (o su IP) en vez de un código.
+
+## Invitar a un amigo (Ader)
+
+1. En la app, **Perfil → Invitar a un amigo**: escribe su nombre y pulsa **Crear código**. Si el servidor tiene el cliente OAuth de Tailscale configurado (`TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`), la clave se crea sola; si no, crea en la consola de Tailscale una clave de un solo uso, preaprobada y con `tag:amigos`, y pégala.
+2. Pásale el código por privado. Solo se enseña una vez.
+3. Créale su cuenta en RomM. Si va a subir juegos, mételo en el grupo **Editor**.
+
+Para quitarle el acceso: **Revocar** en la misma pantalla (si aún no la usó), borrar su dispositivo `estanteria-<nombre>` en la consola de Tailscale, o desactivar su cuenta de RomM.
+
+## Qué hace cada pantalla
+
+| Pantalla | Qué se puede hacer |
+|---|---|
+| Inicio | Una tarjeta por consola con su número de juegos, novedades de la semana y si su emulador está instalado. Buscar en todas. |
+| Catálogo de una consola | Portadas, búsqueda, filtros por etiquetas del grupo, por quién lo subió y por "descargados en este PC", orden. Botón para subir un juego de esa consola. |
+| Ficha | Descargar (con pausa y reanudación), Jugar, ver en la carpeta, borrar del PC, etiquetas del grupo, notas, emulador recomendado, BIOS, ajustes que funcionan. Editores: Editar datos. Admin: Destacar. |
+| Novedades | Destacado de la semana, subidos recientemente y actividad del grupo. |
+| Subir juego | Asistente en 4 pasos: Archivos (se sube en segundo plano por trozos de 10 MB y se reanuda si se corta, incluso tras cerrar la app), Identificar (IGDB y ScreenScraper a través de RomM), Imágenes (portada de las fuentes o la tuya) e Información (título, descripción, etiquetas, emulador, ajustes y nota). |
+| Emuladores | Instalar o actualizar en un clic desde GitHub, o indicar dónde está su programa si se instaló a mano. |
+| Descargas | Cola de descargas, subidas e instalaciones, y los juegos que hay en este PC. |
+| Perfil | Carpeta de juegos, cerrar sesión, desconectar el equipo. Admin: invitaciones. |
+
+## Cómo está hecha
+
+```
+app/
+├── src/              Interfaz (React + TypeScript + Vite, TanStack Query)
+├── src-tauri/        Núcleo (Rust, Tauri 2): conexión, sesión, descargas, subidas, emuladores, Jugar
+├── conector/         Conector de red (Go + tsnet): Tailscale dentro de la app
+├── scripts/          compilar-conector.mjs
+└── dev/romm-falso.mjs  RomM de mentira para probar la interfaz en el navegador
+```
+
+- **Conector**: la app arranca `biblioteca-conector` a su lado. Con la clave de la invitación entra en la tailnet como `estanteria-<nombre>` (identidad guardada en la carpeta de datos de la app) y abre un puerto local (`127.0.0.1`, puerto libre) que reenvía todo a `http://servidor:80` por Tailscale. Solo atiende peticiones con la clave aleatoria que le da la app en cada arranque. Si se cierra la app, se cierra él.
+- **Sesión**: la app pregunta a RomM los permisos de la cuenta (`/api/users/me`) y pide un token OAuth2 con ellos (`/api/token`). El token de refresco se guarda en el llavero del sistema (Administrador de credenciales en Windows, Llavero en macOS, Secret Service en Linux; si no hay, en un archivo de la carpeta de configuración). El token de acceso se renueva solo.
+- **Descargas**: `GET /api/roms/{id}/content/{archivo}` de RomM. Se escribe en un `.parcial` y se sigue con `Range` si se corta. Los juegos de varios archivos llegan como ZIP y se descomprimen.
+- **Subidas**: la subida por trozos de RomM 5.5 (`/api/roms/upload/start`, un `PUT` por trozo y `/complete`). Los trozos enviados se apuntan en disco. Al terminar, la app pide un escaneo (solo funciona para admin) y espera a que el juego aparezca: para el resto, RomM vigila la carpeta (`ENABLE_RESCAN_ON_FILESYSTEM_CHANGE`, ya puesto en `stack/docker-compose.yml`). Después aplica lo elegido en el asistente y llama a `POST /extra/juegos/{id}/subido` para que salga en Novedades.
+- **Emuladores**: el servicio propio da la última versión y el enlace oficial por sistema. La app solo descarga de `github.com`, descomprime (`.zip`, `.7z`, `.tar.xz`, `.dmg`, AppImage) en su carpeta de datos y busca el programa. Si el emulador solo publica instalador o no publica en GitHub (Dolphin, RetroArch), se instala desde su web y se indica su programa con "Elegir su programa".
+
+## Desarrollo
+
+Hace falta Node 22, Rust estable y Go (la versión de `conector/go.mod`; `go` la descarga solo). En Linux, además, las dependencias de Tauri: `libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libdbus-1-dev`.
+
+```bash
+cd app
+npm install
+npm run conector          # compila el conector para este equipo (src-tauri/binaries/)
+npm run tauri dev         # la app con recarga en caliente
+npm test                  # pruebas de la interfaz
+cd conector && go test ./...
+cd src-tauri && cargo test
+```
+
+Para trabajar en la interfaz sin servidor real, en el navegador:
+
+```bash
+cd servicio && RUTA_DB=/tmp/dev.db ROMM_URL=http://127.0.0.1:8787 npm run dev   # servicio propio
+cd app && npm run romm-falso                                                    # RomM de mentira en :8787
+cd app && npm run dev                                                           # http://localhost:1420
+```
+
+Elige "Estoy en la red de casa" y entra con cualquier usuario (`lector` entra sin permiso para subir). En el navegador no hay descargas, subidas ni emuladores.
+
+## Compilar los instaladores
+
+`.github/workflows/app.yml` lo hace en GitHub Actions para los cuatro sistemas cada vez que cambia `app/`. Los instaladores quedan en la ejecución, sección **Artifacts** (30 días). Para una versión que pasar a los amigos:
+
+```bash
+git tag app-v0.1.0 && git push origin app-v0.1.0
+```
+
+Crea un borrador en **Releases** con todos los instaladores; revísalo y publícalo. Con el repositorio privado, los amigos no pueden descargarlo de GitHub: pásales el archivo de su sistema (o haz público solo ese release en otro repositorio).
+
+Para compilar en tu PC: `npm run conector && npm run tauri build`.
+
+## Pendiente para próximas versiones
+
+- Firma de los instaladores y actualización automática de la app.
+- Subir un juego que es una carpeta sin comprimirlo antes (PS3, PC).
+- Capturas y fondo propios en el asistente (ahora los trae RomM con los metadatos).
+- RetroArch: elegir el núcleo de cada consola al pulsar Jugar (ahora se abre RetroArch con el juego y hay que elegirlo).
+- Versión Android (Fase 2 del diseño).

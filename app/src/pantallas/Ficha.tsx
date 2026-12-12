@@ -1,0 +1,267 @@
+import { revealItemInDir } from '@tauri-apps/plugin-opener';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import * as nucleo from '../api/nucleo.ts';
+import { enTauri } from '../api/plataforma.ts';
+import * as romm from '../api/romm.ts';
+import * as servicio from '../api/servicio.ts';
+import { Avatar, Cargando, Fallo, Icono, Imagen, Portada, Progreso } from '../componentes/piezas.tsx';
+import { useApp, useCola, useConsolas, useEmuladores, useEtiquetas, useLocales } from '../estado/contexto.tsx';
+import { bytes, haceCuanto } from '../util/formato.ts';
+import { EditarDatos } from './Subir.tsx';
+
+export function Ficha({ romId }: { romId: number }) {
+  const { atras, puedeAtras, ir, yo } = useApp();
+  const qc = useQueryClient();
+  const rom = useQuery({ queryKey: ['rom', romId], queryFn: () => romm.rom(romId) });
+  const ficha = useQuery({ queryKey: ['ficha', romId], queryFn: () => servicio.ficha(romId) });
+  const etiquetas = useEtiquetas();
+  const consolas = useConsolas();
+  const emuladores = useEmuladores();
+  const locales = useLocales();
+  const { lista } = useCola();
+  const [editando, setEditando] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [nota, setNota] = useState('');
+
+  if (rom.isLoading) return <Cargando />;
+  if (rom.error || !rom.data) return <Fallo error={rom.error ?? 'No existe ese juego'} reintentar={() => rom.refetch()} />;
+  const r = rom.data;
+  const titulo = romm.tituloRom(r);
+
+  if (editando) {
+    return (
+      <EditarDatos
+        rom={r}
+        alTerminar={() => {
+          setEditando(false);
+          qc.invalidateQueries({ queryKey: ['rom', romId] });
+          qc.invalidateQueries({ queryKey: ['ficha', romId] });
+        }}
+      />
+    );
+  }
+
+  const consola = consolas.data?.[r.platform_slug];
+  const idEmu = ficha.data?.info?.emulador ?? consola?.emulador ?? null;
+  const emu = emuladores.data?.find((e) => e.id === idEmu) ?? null;
+  const emuLocal = locales.data?.emuladores.find((e) => e.id === idEmu) ?? null;
+  const local = locales.data?.juegos.find((j) => j.rom_id === romId) ?? null;
+  const descarga = lista.find((t) => t.id === `descarga-${romId}`);
+  const descargando = descarga && (descarga.estado === 'en_curso' || descarga.estado === 'pausada');
+  const esPC = r.platform_slug === 'win';
+  const marcadas = new Set(ficha.data?.etiquetas.map((e) => e.id) ?? []);
+
+  async function hacer(f: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await f();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  const descargar = () =>
+    hacer(() =>
+      nucleo.descargarJuego({ rom_id: r.id, archivo: r.fs_name, nombre: titulo, consola: r.platform_slug, varios: r.has_multiple_files, tamano: r.fs_size_bytes }),
+    );
+
+  const alternarEtiqueta = (id: number) =>
+    hacer(async () => {
+      const nuevas = marcadas.has(id) ? [...marcadas].filter((x) => x !== id) : [...marcadas, id];
+      await servicio.ponerEtiquetas(romId, nuevas);
+      await qc.invalidateQueries({ queryKey: ['ficha', romId] });
+    });
+
+  const enviarNota = () =>
+    hacer(async () => {
+      if (!nota.trim()) return;
+      await servicio.crearNota(romId, nota.trim());
+      setNota('');
+      await qc.invalidateQueries({ queryKey: ['ficha', romId] });
+    });
+
+  const anio = romm.anio(r);
+  return (
+    <>
+      {puedeAtras && (
+        <button className="boton texto" style={{ alignSelf: 'flex-start' }} onClick={atras}>
+          <Icono n="atras" t={16} /> Volver a {r.platform_display_name}
+        </button>
+      )}
+      <div className="ficha">
+        <div className="col" style={{ gap: 10 }}>
+          <Portada rom={r} grande />
+        </div>
+        <div className="col" style={{ gap: 18 }}>
+          <div className="col" style={{ gap: 10 }}>
+            <h1>{titulo}</h1>
+            <div className="datos">
+              <span className="dato">{r.platform_display_name}</span>
+              {anio && <span className="dato">{anio}</span>}
+              {r.metadatum?.genres?.slice(0, 2).map((g) => (
+                <span key={g} className="dato">
+                  {g}
+                </span>
+              ))}
+              {r.regions?.map((g) => (
+                <span key={g} className="dato">
+                  {g}
+                </span>
+              ))}
+              <span className="dato">{bytes(r.fs_size_bytes)}</span>
+              {ficha.data?.info?.subido_por && <span className="dato">Subido por {ficha.data.info.subido_por}</span>}
+            </div>
+            {r.summary && <p style={{ margin: 0, color: 'var(--texto-2)', maxWidth: 760 }}>{r.summary}</p>}
+          </div>
+
+          <div className="fila" style={{ flexWrap: 'wrap' }}>
+            {!local && !descargando && (
+              <button className="boton primario grande" onClick={descargar} disabled={!enTauri} title={enTauri ? undefined : 'Solo en la app instalada'}>
+                <Icono n="descargas" /> Descargar · {bytes(r.fs_size_bytes)}
+              </button>
+            )}
+            {descargando && descarga && (
+              <div className="tarjeta col" style={{ minWidth: 340, padding: 14 }}>
+                <span className="pequeno">
+                  {descarga.estado === 'pausada' ? 'En pausa' : descarga.mensaje ?? 'Descargando'} · {bytes(descarga.hechos)} de {bytes(descarga.total)}
+                </span>
+                <Progreso hechos={descarga.hechos} total={descarga.total} />
+                <div className="fila">
+                  {descarga.estado === 'pausada' ? (
+                    <button className="boton" onClick={() => hacer(() => nucleo.reanudar(descarga.id))}>
+                      Reanudar
+                    </button>
+                  ) : (
+                    <button className="boton" onClick={() => hacer(() => nucleo.pausar(descarga.id))}>
+                      Pausar
+                    </button>
+                  )}
+                  <button className="boton peligro" onClick={() => hacer(() => nucleo.cancelar(descarga.id))}>
+                    Cancelar
+                  </button>
+                </div>
+              </div>
+            )}
+            {local && (
+              <button
+                className="boton primario grande"
+                onClick={() => hacer(() => nucleo.jugar(r.id, esPC ? null : idEmu))}
+                disabled={!esPC && !emuLocal?.ejecutable}
+                title={!esPC && !emuLocal?.ejecutable ? 'Instala antes el emulador' : undefined}
+              >
+                <Icono n="jugar" /> {esPC ? 'Abrir la carpeta del juego' : `Jugar con ${emu?.nombre ?? idEmu ?? 'el emulador'}`}
+              </button>
+            )}
+            {local && !esPC && (
+              <button className="boton" onClick={() => hacer(() => revealItemInDir(local.ruta))}>
+                <Icono n="carpeta" /> Ver en la carpeta
+              </button>
+            )}
+            {local && (
+              <button className="boton peligro" onClick={() => hacer(async () => (await nucleo.borrarJuegoLocal(r.id), qc.invalidateQueries({ queryKey: ['locales'] })))}>
+                Borrar de este PC
+              </button>
+            )}
+            {yo.nivel !== 'lector' && (
+              <button className="boton" onClick={() => setEditando(true)}>
+                Editar datos
+              </button>
+            )}
+            {yo.nivel === 'admin' && (
+              <button className="boton texto" onClick={() => hacer(async () => (await servicio.destacar(r.id, ''), qc.invalidateQueries({ queryKey: ['novedades'] })))}>
+                Destacar esta semana
+              </button>
+            )}
+          </div>
+          {local && !esPC && !emuLocal?.ejecutable && (
+            <div className="aviso-caja">
+              Para jugar falta instalar {emu?.nombre ?? 'su emulador'}.{' '}
+              <a href="#" onClick={(e) => (e.preventDefault(), ir({ p: 'emuladores' }))}>
+                Ir a Emuladores
+              </a>
+            </div>
+          )}
+          {error && <div className="error-caja">{error}</div>}
+
+          <div className="tres">
+            <div className="mini">
+              <span className="etq">Emulador recomendado</span>
+              <b>{esPC ? 'Ninguno' : (emu?.nombre ?? 'Sin definir')}</b>
+              <span className={`pequeno ${emuLocal?.ejecutable ? 'bien' : 'aviso'}`}>
+                {esPC ? 'Es un juego de PC' : emuLocal?.ejecutable ? 'Instalado en este PC' : 'Sin instalar en este PC'}
+              </span>
+            </div>
+            <div className="mini">
+              <span className="etq">BIOS</span>
+              <b>{consola?.bios ? 'Hace falta' : 'No hace falta'}</b>
+              <span className="pequeno tenue">{consola?.bios ? (emu?.necesita ?? 'La de tu consola') : 'El emulador funciona solo'}</span>
+            </div>
+            <div className="mini">
+              <span className="etq">Ajustes que funcionan</span>
+              <span className="pequeno" style={{ color: 'var(--texto-2)', whiteSpace: 'pre-wrap' }}>
+                {ficha.data?.info?.ajustes || 'Nadie ha apuntado ajustes todavía'}
+              </span>
+            </div>
+          </div>
+
+          {!!etiquetas.data?.etiquetas.length && (
+            <div className="col" style={{ gap: 10 }}>
+              <h3>Etiquetas del grupo</h3>
+              <div className="chips">
+                {etiquetas.data.etiquetas.map((t) => (
+                  <button key={t.id} className={`chip${marcadas.has(t.id) ? ' activa' : ''}`} aria-pressed={marcadas.has(t.id)} onClick={() => alternarEtiqueta(t.id)}>
+                    {marcadas.has(t.id) && <Icono n="ok" t={14} />}
+                    {t.nombre}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!!r.merged_screenshots?.length && (
+            <div className="col" style={{ gap: 10 }}>
+              <h3>Capturas</h3>
+              <div className="capturas">
+                {r.merged_screenshots.slice(0, 6).map((s) => (
+                  <Imagen key={s} ruta={s} alt={`Captura de ${titulo}`} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="col" style={{ gap: 6 }}>
+            <h3>Notas del grupo</h3>
+            {ficha.data?.notas.length === 0 && <span className="tenue pequeno">Nadie ha dejado notas. Cuenta qué tal va, qué versión es o qué ajustes usas.</span>}
+            {ficha.data?.notas.map((n) => (
+              <div key={n.id} className="nota">
+                <Avatar nombre={n.autor} />
+                <div className="col" style={{ gap: 2, flex: 1 }}>
+                  <span className="pequeno tenue">
+                    <b style={{ color: 'var(--texto)' }}>{n.autor}</b> · {haceCuanto(n.creada_en)}
+                  </span>
+                  <span style={{ whiteSpace: 'pre-wrap' }}>{n.texto}</span>
+                </div>
+                {(n.autor === yo.nombre || yo.nivel === 'admin') && (
+                  <button
+                    className="boton texto"
+                    aria-label="Borrar nota"
+                    onClick={() => hacer(async () => (await servicio.borrarNota(n.id), qc.invalidateQueries({ queryKey: ['ficha', romId] })))}
+                  >
+                    <Icono n="cerrar" t={14} />
+                  </button>
+                )}
+              </div>
+            ))}
+            <div className="fila" style={{ marginTop: 8, alignItems: 'flex-start' }}>
+              <textarea className="entrada" style={{ minHeight: 44 }} placeholder="Añade una nota para el grupo" aria-label="Nueva nota" value={nota} onChange={(e) => setNota(e.target.value)} />
+              <button className="boton" onClick={enviarNota} disabled={!nota.trim()}>
+                Publicar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}

@@ -1,0 +1,134 @@
+// Servicio propio de la biblioteca (/extra): etiquetas, notas, emuladores,
+// novedades e invitaciones. Ver la tabla de la API en el README del repo.
+import { consulta, pedir } from './http.ts';
+
+export type Nivel = 'lector' | 'editor' | 'admin';
+
+export interface Yo {
+  id: number;
+  nombre: string;
+  nivel: Nivel;
+}
+
+export interface Consola {
+  nombre: string;
+  emulador: string | null;
+  bios: boolean;
+}
+
+export interface Descarga {
+  sistema: 'windows' | 'linux' | 'macos';
+  nombre: string;
+  url: string;
+  tamano: number;
+}
+
+export interface Emulador {
+  id: string;
+  nombre: string;
+  web: string;
+  sistemas: string[];
+  necesita: string | null;
+  consolas: string[];
+  version: string | null;
+  publicada_en: string | null;
+  pagina_version: string | null;
+  descargas: Descarga[];
+  comprobado_en: string | null;
+  error: string | null;
+}
+
+export interface Etiqueta {
+  id: number;
+  nombre: string;
+  categoria: string;
+  color: string | null;
+  juegos?: number;
+}
+
+export interface Nota {
+  id: number;
+  autor: string;
+  texto: string;
+  creada_en: string;
+  editada_en: string | null;
+}
+
+export interface Ficha {
+  rom_id: number;
+  info: { emulador: string | null; ajustes: string | null; subido_por: string | null } | null;
+  etiquetas: Array<Etiqueta & { marcada_por: string }>;
+  notas: Nota[];
+}
+
+export interface Resumen {
+  etiquetas: number[];
+  emulador: string | null;
+  subido_por: string | null;
+  notas: number;
+}
+
+export interface Actividad {
+  id: number;
+  tipo: 'subida' | 'nota' | 'etiquetas' | 'destacado' | string;
+  usuario: string;
+  rom_id: number | null;
+  detalle: Record<string, unknown> | null;
+  creada_en: string;
+}
+
+export interface Novedades {
+  destacado: { rom_id: number; texto: string | null; puesto_por: string; desde: string } | null;
+  subidas: Array<{ rom_id: number; usuario: string; creada_en: string }>;
+  actividad: Actividad[];
+}
+
+export interface Invitacion {
+  id: number;
+  para: string;
+  creada_por: string;
+  creada_en: string;
+  expira_en: string | null;
+  origen: string;
+  estado: string;
+}
+
+export const salud = () => pedir<{ ok: boolean; nombre: string; version: string }>('/extra/salud', { anonimo: true });
+export const yo = () => pedir<Yo>('/extra/yo');
+export const consolas = () => pedir<Record<string, Consola>>('/extra/consolas');
+export const emuladores = () => pedir<Emulador[]>('/extra/emuladores');
+export const comprobarEmuladores = () => pedir<Emulador[]>('/extra/emuladores/comprobar', { metodo: 'POST' });
+
+export const etiquetas = () => pedir<{ categorias: string[]; etiquetas: Etiqueta[] }>('/extra/etiquetas');
+export const crearEtiqueta = (nombre: string, categoria: string) =>
+  pedir<Etiqueta>('/extra/etiquetas', { metodo: 'POST', cuerpo: { nombre, categoria } });
+
+export const juegosFiltrados = (p: { etiquetas?: number[]; subido_por?: string }) =>
+  pedir<{ roms: number[] }>('/extra/juegos' + consulta({ etiquetas: p.etiquetas?.join(','), subido_por: p.subido_por }));
+export const resumen = (roms: number[]) =>
+  roms.length
+    ? pedir<Record<string, Resumen>>('/extra/juegos/resumen' + consulta({ roms: roms.join(',') }))
+    : Promise.resolve({} as Record<string, Resumen>);
+export const ficha = (romId: number) => pedir<Ficha>(`/extra/juegos/${romId}`);
+export const ponerEtiquetas = (romId: number, ids: number[]) =>
+  pedir(`/extra/juegos/${romId}/etiquetas`, { metodo: 'PUT', cuerpo: { etiquetas: ids } });
+export const ponerEmulador = (romId: number, emulador: string | null, ajustes: string | null) =>
+  pedir(`/extra/juegos/${romId}/emulador`, { metodo: 'PUT', cuerpo: { emulador, ajustes } });
+export const marcarSubido = (romId: number, nombre: string, consola: string) =>
+  pedir(`/extra/juegos/${romId}/subido`, { metodo: 'POST', cuerpo: { nombre, consola } });
+export const crearNota = (romId: number, texto: string) => pedir<Nota>(`/extra/juegos/${romId}/notas`, { metodo: 'POST', cuerpo: { texto } });
+export const borrarNota = (id: number) => pedir(`/extra/juegos/notas/${id}`, { metodo: 'DELETE' });
+
+export const novedades = () => pedir<Novedades>('/extra/novedades');
+export const destacar = (romId: number, texto: string) => pedir('/extra/novedades/destacado', { metodo: 'PUT', cuerpo: { rom_id: romId, texto } });
+
+export const invitaciones = () => pedir<{ tailscale_configurado: boolean; invitaciones: Invitacion[] }>('/extra/invitaciones');
+export const crearInvitacion = (para: string, clave?: string) =>
+  pedir<{ id: number; codigo: string }>('/extra/invitaciones', { metodo: 'POST', cuerpo: clave ? { para, clave } : { para, dias: 7 } });
+export const revocarInvitacion = (id: number) => pedir(`/extra/invitaciones/${id}`, { metodo: 'DELETE' });
+
+export const NOMBRES_CATEGORIA: Record<string, string> = {
+  'como-se-juega': 'Cómo se juega',
+  'estado-emulador': 'Estado en el emulador',
+  grupo: 'Del grupo',
+};

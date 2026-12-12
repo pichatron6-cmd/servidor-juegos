@@ -83,6 +83,11 @@ else
 fi
 
 tailscale status | head -5
+if tailscale status 2>&1 | grep -q "access controls don't allow anyone"; then
+  amarillo "El aviso de Tailscale SSH es normal por ahora: la política solo deja entrar por SSH"
+  amarillo "desde los equipos de tu cuenta, y aún no hay ninguno en la red. Desaparece cuando"
+  amarillo "instales Tailscale en tu PC o móvil con la misma cuenta."
+fi
 echo
 verde "Paso 6 terminado. Activa MagicDNS en https://login.tailscale.com/admin/dns"
 if [[ $CON_ETIQUETA == si ]]; then

@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# Cambia el escritorio estilo Mac a claro de día y a oscuro de noche, sin tocar
+# paneles ni widgets. Lo instala el paso 14 y lo lanza cada 15 min un
+# temporizador de la sesión. Horas en /usr/local/share/escritorio-mac/tema-hora.
+#   tema-segun-hora            aplica el que toca si ha cambiado
+#   tema-segun-hora --apagar   deja de cambiarlo en esta cuenta
+#   tema-segun-hora --encender vuelve a cambiarlo
+set -euo pipefail
+ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/escritorio-mac"
+mkdir -p "$ESTADO"
+case "${1:-}" in
+  --apagar) touch "$ESTADO/tema-fijo"; echo "Tema automático desactivado en esta cuenta."; exit 0 ;;
+  --encender) rm -f "$ESTADO/tema-fijo" "$ESTADO/tema-actual"; ;;
+esac
+[[ -f "$ESTADO/tema-fijo" ]] && exit 0
+CLARO_DESDE=08:00
+OSCURO_DESDE=20:00
+# shellcheck source=/dev/null
+[[ -f /usr/local/share/escritorio-mac/tema-hora ]] && source /usr/local/share/escritorio-mac/tema-hora
+
+ahora=$(date +%H%M); claro=${CLARO_DESDE/:/}; oscuro=${OSCURO_DESDE/:/}
+if (( 10#$ahora >= 10#$claro && 10#$ahora < 10#$oscuro )); then color=claro; else color=oscuro; fi
+[[ "$(cat "$ESTADO/tema-actual" 2>/dev/null)" == "$color" ]] && exit 0
+
+if [[ $color == claro ]]; then
+  ASPECTO=com.github.vinceliuice.MacTahoe-Light; ICONOS=MacTahoe-light; CURSOR=MacTahoe-cursors
+  KVANTUM=MacTahoe; ESTILO=kvantum
+else
+  ASPECTO=com.github.vinceliuice.MacTahoe-Dark; ICONOS=MacTahoe-dark; CURSOR=MacTahoe-dark-cursors
+  KVANTUM=MacTahoeDark; ESTILO=kvantum-dark
+fi
+plasma-apply-lookandfeel --apply "$ASPECTO" >/dev/null 2>&1 || true
+plasma-apply-colorscheme "MacTahoe${ASPECTO##*-}" >/dev/null 2>&1 || true
+plasma-apply-cursortheme "$CURSOR" >/dev/null 2>&1 || true
+kwriteconfig6 --file kdeglobals --group Icons --key Theme "$ICONOS"
+kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "$ESTILO"
+kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "$CURSOR"
+mkdir -p "$HOME/.config/Kvantum"
+kwriteconfig6 --file "$HOME/.config/Kvantum/kvantum.kvconfig" --group General --key theme "$KVANTUM"
+# Iconos nuevos en las aplicaciones abiertas
+dbus-send --session --type=signal /KIconLoader org.kde.KIconLoader.iconChanged int32:0 2>/dev/null || true
+echo "$color" > "$ESTADO/tema-actual"

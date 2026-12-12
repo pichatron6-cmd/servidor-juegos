@@ -6,6 +6,7 @@ import * as nucleo from '../api/nucleo.ts';
 import { enTauri } from '../api/plataforma.ts';
 import * as servicio from '../api/servicio.ts';
 import type { Emulador } from '../api/servicio.ts';
+import { PartidasEmuladores } from '../componentes/Partidas.tsx';
 import { Cargando, Fallo, Progreso } from '../componentes/piezas.tsx';
 import { useApp, useCola, useConsolas, useEmuladores, useLocales } from '../estado/contexto.tsx';
 import { bytes, haceCuanto } from '../util/formato.ts';
@@ -144,6 +145,7 @@ export function Emuladores() {
           );
         })}
       </div>
+      {enTauri && <PartidasEmuladores nombres={Object.fromEntries(emuladores.data?.map((e) => [e.id, e.nombre]) ?? [])} />}
     </>
   );
 }

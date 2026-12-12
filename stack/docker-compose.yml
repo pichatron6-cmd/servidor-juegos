@@ -84,8 +84,11 @@ services:
       - TS_OAUTH_CLIENT_SECRET=${TS_OAUTH_CLIENT_SECRET:-}
       - TS_ETIQUETA_AMIGOS=${TS_ETIQUETA_AMIGOS:-tag:amigos}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - PARTIDAS_DIR=/partidas/app
     volumes:
       - ${DATOS_DIR:-/srv/romm}/servicio:/datos
+      # Partidas que sube la app (en partidas/app, con las copias diarias)
+      - ${JUEGOS_DIR:-/srv/juegos}/partidas:/partidas
     depends_on:
       - romm
 

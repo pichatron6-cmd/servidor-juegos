@@ -62,6 +62,22 @@ app/
 - **Descargas**: `GET /api/roms/{id}/content/{archivo}` de RomM. Se escribe en un `.parcial` y se sigue con `Range` si se corta. Los juegos de varios archivos llegan como ZIP y se descomprimen.
 - **Subidas**: la subida por trozos de RomM 5.5 (`/api/roms/upload/start`, un `PUT` por trozo y `/complete`). Los trozos enviados se apuntan en disco. Al terminar, la app pide un escaneo (solo funciona para admin) y espera a que el juego aparezca: para el resto, RomM vigila la carpeta (`ENABLE_RESCAN_ON_FILESYSTEM_CHANGE`, ya puesto en `stack/docker-compose.yml`). Después aplica lo elegido en el asistente y llama a `POST /extra/juegos/{id}/subido` para que salga en Novedades.
 - **Emuladores**: el servicio propio da la última versión y el enlace oficial por sistema. La app solo descarga de `github.com`, descomprime (`.zip`, `.7z`, `.tar.xz`, `.dmg`, AppImage) en su carpeta de datos y busca el programa. Si el emulador solo publica instalador o no publica en GitHub (Dolphin, RetroArch), se instala desde su web y se indica su programa con "Elegir su programa".
+- **Partidas guardadas**: al pulsar Jugar, la app mira en el servidor (`/extra/partidas`) si hay partidas más nuevas de ese emulador y, si en este PC no se ha jugado desde la última vez, las trae. Al cerrar el emulador, si algo cambió, empaqueta la carpeta de partidas en un ZIP y la sube como versión nueva. Si se jugó en dos PC sin sincronizar, no pisa ninguna: pregunta con cuáles seguir. Antes de reemplazar las de este PC guarda una copia (las 5 últimas, botón «Ver copias»), y el servidor guarda las 10 últimas versiones. Se sincroniza por emulador, en su modo portátil si lo tiene activado o en su carpeta del sistema:
+
+  | Emulador | Qué se sincroniza |
+  |---|---|
+  | PCSX2, DuckStation | `memcards/` |
+  | RPCS3 | `dev_hdd0/home/00000001/savedata/` |
+  | PPSSPP | `PSP/SAVEDATA/` |
+  | Dolphin | `GC/` y `Wii/title/` |
+  | Cemu | `mlc01/usr/save/` |
+  | Azahar | `sdmc/Nintendo 3DS/` |
+  | shadPS4 | `savedata/` |
+  | Xenia | `content/` |
+  | RetroArch | `saves/` |
+  | xemu | No: guarda todo en una imagen de disco de varios GB. |
+
+  Si la carpeta detectada no es la buena, en Emuladores → Partidas guardadas → «Cambiar carpeta» se elige la carpeta de datos del emulador (la que contiene, por ejemplo, `memcards`). Las partidas son de cada cuenta: nadie ve las de otro.
 
 ## Desarrollo
 

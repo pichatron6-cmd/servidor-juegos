@@ -22,6 +22,7 @@ export function Ficha({ romId }: { romId: number }) {
   const { lista } = useCola();
   const [editando, setEditando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [partidas, setPartidas] = useState<nucleo.AntesDeJugar | null>(null);
   const [nota, setNota] = useState('');
 
   if (rom.isLoading) return <Cargando />;
@@ -59,6 +60,22 @@ export function Ficha({ romId }: { romId: number }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  // Antes de abrir el emulador se traen las partidas del servidor si son más nuevas.
+  async function jugar(forma: 'normal' | 'servidor' | 'local' = 'normal') {
+    setPartidas(null);
+    await hacer(async () => {
+      if (esPC || !idEmu) return nucleo.jugar(r.id, null);
+      if (forma === 'servidor') await nucleo.partidasBajar(idEmu);
+      if (forma === 'local') await nucleo.partidasSubir(idEmu, true);
+      if (forma === 'normal') {
+        const a = await nucleo.partidasAntesDeJugar(idEmu);
+        if (a.estado === 'conflicto') return setPartidas(a);
+        if (a.estado === 'bajadas' || a.estado === 'sin_conexion') setPartidas(a);
+      }
+      await nucleo.jugar(r.id, idEmu);
+    });
   }
 
   const descargar = () =>
@@ -146,7 +163,7 @@ export function Ficha({ romId }: { romId: number }) {
             {local && (
               <button
                 className="boton primario grande"
-                onClick={() => hacer(() => nucleo.jugar(r.id, esPC ? null : idEmu))}
+                onClick={() => jugar()}
                 disabled={!esPC && !emuLocal?.ejecutable}
                 title={!esPC && !emuLocal?.ejecutable ? 'Instala antes el emulador' : undefined}
               >
@@ -183,6 +200,30 @@ export function Ficha({ romId }: { romId: number }) {
             </div>
           )}
           {error && <div className="error-caja">{error}</div>}
+          {partidas?.estado === 'bajadas' && (
+            <div className="aviso-caja">
+              Traídas tus partidas del servidor{partidas.servidor?.equipo ? ` (guardadas en ${partidas.servidor.equipo} ${haceCuanto(partidas.servidor.creada_en)})` : ''}. Al cerrar el emulador se suben solas.
+            </div>
+          )}
+          {partidas?.estado === 'sin_conexion' && <div className="aviso-caja">No se pudo mirar si hay partidas más nuevas en el servidor: {partidas.mensaje}</div>}
+          {partidas?.estado === 'conflicto' && (
+            <div className="aviso-caja col" style={{ gap: 10 }}>
+              <span>
+                Has jugado en este PC y en otro{partidas.servidor?.equipo ? ` (${partidas.servidor.equipo}, ${haceCuanto(partidas.servidor.creada_en)})` : ''} sin sincronizar. ¿Con qué partidas sigues? Las otras no se pierden: quedan como copia.
+              </span>
+              <div className="fila">
+                <button className="boton primario" onClick={() => jugar('servidor')}>
+                  Las del servidor
+                </button>
+                <button className="boton" onClick={() => jugar('local')}>
+                  Las de este PC
+                </button>
+                <button className="boton texto" onClick={() => setPartidas(null)}>
+                  Ahora no
+                </button>
+              </div>
+            </div>
+          )}
 
           <div className="tres">
             <div className="mini">

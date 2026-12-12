@@ -63,3 +63,40 @@ export interface InfoArchivo {
   carpeta: boolean;
 }
 export const infoArchivo = (ruta: string) => llamar<InfoArchivo>('info_archivo', { ruta });
+
+// Partidas guardadas en el servidor (ver src-tauri/src/partidas.rs)
+export interface VersionPartidas {
+  version: number;
+  tamano: number;
+  equipo: string | null;
+  creada_en: string;
+}
+export interface EstadoPartidas {
+  emulador: string;
+  soportado: boolean;
+  carpeta: string | null;
+  carpeta_propia: boolean;
+  hay_partidas: boolean;
+  cambiadas: boolean;
+  version_local: number;
+  sincronizadas_en: number;
+  conflicto: boolean;
+  servidor: VersionPartidas | null;
+}
+export interface AntesDeJugar {
+  estado: 'al_dia' | 'bajadas' | 'conflicto' | 'sin_soporte' | 'sin_conexion';
+  mensaje?: string;
+  servidor?: VersionPartidas;
+}
+export interface AvisoPartidas {
+  emulador: string;
+  estado: 'subidas' | 'sin_cambios' | 'sin_partidas' | 'conflicto' | 'error';
+  mensaje?: string;
+}
+export const partidasEstado = () => llamar<EstadoPartidas[]>('partidas_estado');
+export const partidasAntesDeJugar = (emulador: string) => llamar<AntesDeJugar>('partidas_antes_de_jugar', { emulador });
+export const partidasSubir = (emulador: string, forzar: boolean) => llamar<{ estado: string }>('partidas_subir', { emulador, forzar });
+export const partidasBajar = (emulador: string) => llamar('partidas_bajar', { emulador });
+export const partidasFijarCarpeta = (emulador: string, carpeta: string | null) => llamar('partidas_fijar_carpeta', { emulador, carpeta });
+export const partidasAbrirCopias = (emulador: string) => llamar('partidas_abrir_copias', { emulador });
+export const alAvisoPartidas = (f: (a: AvisoPartidas) => void) => escuchar<AvisoPartidas>('partidas', f);

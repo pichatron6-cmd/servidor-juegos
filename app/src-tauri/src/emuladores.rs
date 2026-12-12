@@ -356,11 +356,13 @@ pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: O
     let e = a.emuladores.get(&emu).ok_or("Instala primero su emulador en la pantalla Emuladores.")?;
     let exe = e.ejecutable.clone().ok_or("Falta indicar dónde está el programa del emulador (pantalla Emuladores).")?;
     let juego = archivo_a_abrir(&emu, &j.ruta);
-    std::process::Command::new(&exe)
+    let hijo = std::process::Command::new(&exe)
         .args(argumentos(&emu, &juego))
         .current_dir(exe.parent().unwrap_or(Path::new(".")))
         .spawn()
         .map_err(|e| format!("No se pudo abrir el emulador: {e}"))?;
+    // Al cerrarlo, las partidas suben solas al servidor.
+    crate::partidas::al_cerrar(app, emu, hijo);
     Ok(())
 }
 

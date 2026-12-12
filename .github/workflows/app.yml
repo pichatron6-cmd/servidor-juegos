@@ -1,0 +1,107 @@
+# Compila los instaladores de La Estantería para Windows, macOS y Linux.
+# - En cada cambio de app/ (push o PR): pruebas y los instaladores como artefactos
+#   descargables desde la pestaña Actions (caducan a los 30 días).
+# - Al subir una etiqueta app-v* (p. ej. app-v0.1.0): además, un borrador de
+#   publicación (Releases) con los instaladores, para pasar el enlace a los amigos.
+name: App de escritorio
+
+on:
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/workflows/app.yml']
+    tags: ['app-v*']
+  pull_request:
+    paths: ['app/**', '.github/workflows/app.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-22.04
+    defaults: { run: { working-directory: app } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: app/conector/go.mod, cache-dependency-path: app/conector/go.sum }
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: app/src-tauri }
+      - name: Dependencias de Linux
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libdbus-1-dev
+      - run: npm ci
+      - name: Interfaz (tipos y pruebas)
+        run: npx tsc --noEmit && npm test
+      - name: Conector (Go)
+        working-directory: app/conector
+        run: go vet ./... && go test ./...
+      - name: Núcleo (Rust)
+        run: node scripts/compilar-conector.mjs && npm run build && cd src-tauri && cargo test
+
+  instaladores:
+    needs: pruebas
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - nombre: windows
+            so: windows-latest
+            triple: x86_64-pc-windows-msvc
+            paquetes: nsis,msi
+          - nombre: macos-apple-silicon
+            so: macos-latest
+            triple: aarch64-apple-darwin
+            paquetes: dmg
+          - nombre: macos-intel
+            so: macos-latest
+            triple: x86_64-apple-darwin
+            paquetes: dmg
+          - nombre: linux
+            so: ubuntu-22.04
+            triple: x86_64-unknown-linux-gnu
+            paquetes: deb,appimage
+    runs-on: ${{ matrix.so }}
+    defaults: { run: { working-directory: app, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: app/package-lock.json }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: app/conector/go.mod, cache-dependency-path: app/conector/go.sum }
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: '${{ matrix.triple }}' }
+      - uses: swatinem/rust-cache@v2
+        with: { workspaces: app/src-tauri, key: '${{ matrix.triple }}' }
+      - name: Dependencias de Linux
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libssl-dev libdbus-1-dev patchelf
+      - run: npm ci
+      - name: Conector para ${{ matrix.triple }}
+        run: node scripts/compilar-conector.mjs ${{ matrix.triple }}
+      - name: Compilar la app
+        run: npx tauri build --target ${{ matrix.triple }} --bundles ${{ matrix.paquetes }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: la-estanteria-${{ matrix.nombre }}
+          retention-days: 30
+          path: |
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*.exe
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/msi/*.msi
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/dmg/*.dmg
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/deb/*.deb
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/appimage/*.AppImage
+      - name: Borrador de publicación
+        if: startsWith(github.ref, 'refs/tags/app-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          name: La Estantería ${{ github.ref_name }}
+          files: |
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*.exe
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/msi/*.msi
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/dmg/*.dmg
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/deb/*.deb
+            app/src-tauri/target/${{ matrix.triple }}/release/bundle/appimage/*.AppImage

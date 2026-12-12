@@ -1,0 +1,17 @@
+{
+  "name": "biblioteca-servicio",
+  "version": "0.1.0",
+  "description": "Servicio propio de la biblioteca de juegos: invitaciones, etiquetas, notas, novedades y emuladores. Complementa a RomM.",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": {
+    "start": "node src/index.ts",
+    "dev": "node --watch src/index.ts",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.2"
+  }
+}

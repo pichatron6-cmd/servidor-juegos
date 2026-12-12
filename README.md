@@ -1,0 +1,114 @@
+# Servidor de juegos: Arch Linux + RomM + servicio propio
+
+Todo lo que hace falta para montar el servidor de la biblioteca y la parte servidor de la app:
+
+| Carpeta | Qué es |
+|---|---|
+| `arch/` | Scripts que dejan listo un Arch recién instalado con archinstall: paquetes, discos en RAID1, usuarios y carpetas, Samba, Docker, Tailscale y copias. |
+| `stack/` | `docker-compose.yml` con RomM, su base de datos, el servicio propio y Caddy como puerta única. |
+| `servicio/` | El servicio propio de la app (Node + Hono + SQLite): invitaciones, etiquetas del grupo, notas, emulador recomendado, novedades y catálogo de emuladores. |
+
+La biblioteca es para copias de juegos que cada persona posee legalmente. El servidor no guarda emuladores, BIOS ni firmware de terceros: el catálogo solo apunta a las publicaciones oficiales.
+
+## 1. Instalar Arch
+
+Sigue la sección "Instalación de Arch Linux" de la guía: archinstall con KDE Plasma, solo en el SSD del sistema, usuario administrador con sudo (por ejemplo `admin`), `linux-lts`, y si quieres snapshots, elige **Snapper**. No toques los discos de juegos en archinstall.
+
+## 2. Configurar el servidor con los scripts
+
+```bash
+sudo pacman -S --needed git
+git clone https://github.com/pichatron6-cmd/servidor-juegos ~/servidor-juegos   # repo privado: pide usuario y token
+cd ~/servidor-juegos/arch
+cp config.env.ejemplo config.env
+nano config.env                                      # personas, discos, red...
+ls -l /dev/disk/by-id/ | grep -v part                # para rellenar DISCOS_JUEGOS
+sudo ./instalar.sh                                   # todos los pasos
+```
+
+Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./instalar.sh 3 7`). Todos se pueden repetir sin romper nada.
+
+| Paso | Qué hace |
+|---|---|
+| 01-base | Actualiza, instala paquetes, SSH, nombre y hora, desactiva la suspensión, TRIM y SMART. Opcional: paru, Steam y mandos. |
+| 02-discos | Crea el pool btrfs RAID1 con la etiqueta `juegos` en `/srv/juegos` (pide escribir BORRAR) y los subvolúmenes `biblioteca`, `bios`, `partidas` y `personal`. Si el pool ya existe, no formatea. |
+| 03-usuarios | Grupo `jugadores`, una cuenta por persona, carpetas de consolas y permisos (lo común para el grupo, lo personal solo para su dueño, y escritura para RomM). |
+| 04-samba | Comparte `biblioteca`, `bios` (solo lectura), `partidas` y `personal`; contraseñas de red; cortafuegos (solo casa y Tailscale). |
+| 05-docker | Docker con registros limitados. |
+| 06-tailscale | Conecta el servidor a Tailscale con la etiqueta `tag:servidor`. Antes pega `arch/tailscale-acl.hujson` en la consola de Tailscale. |
+| 07-servidor-app | Copia el código a `/opt/servidor-juegos`, genera `stack/.env` con claves nuevas y arranca RomM, el servicio y Caddy. |
+| 08-copias | Scrub mensual, fotos instantáneas diarias con btrbk (14 días) y copia diaria con restic de partidas, BIOS y bases de datos (si `RESTIC_REPO` está relleno). |
+
+## 3. Después de instalar
+
+1. Abre `http://servidor` (o la IP del servidor) y crea la cuenta de administrador de RomM. Ahora RomM está en el puerto 80 detrás de Caddy, no en el 8080 de la guía.
+2. Crea una cuenta de RomM por persona. En RomM 5.5 las cuentas son "user" y los permisos van por grupos: mete en el grupo **Editor** a quien vaya a subir juegos. El servicio propio lee esos permisos de RomM, no tiene cuentas propias.
+3. Añade las claves de metadatos en `/opt/servidor-juegos/stack/.env` (IGDB, ScreenScraper, SteamGridDB, RetroAchievements) y reinicia: `cd /opt/servidor-juegos/stack && docker compose up -d`.
+4. Copia los juegos a `/srv/juegos/biblioteca/roms/<consola>/` (por Samba o en el propio servidor) y pulsa Escanear en RomM.
+5. Para crear invitaciones desde la app sin entrar a la consola de Tailscale, crea un cliente OAuth en https://login.tailscale.com/admin/settings/oauth con el ámbito **Auth Keys (write)** y la etiqueta `tag:amigos`, y pon su id y secreto en `TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`. Sin él, las invitaciones se crean pegando una clave hecha a mano en la consola (de un solo uso, preaprobada, con `tag:amigos`).
+
+Si RomM no arranca y en los registros sale `Address family not supported by protocol`, el equipo no tiene IPv6: pon `ROMM_IPV4_ONLY=true` en `.env`.
+
+Actualizar: `cd /opt/servidor-juegos/stack && docker compose pull && docker compose up -d --build`. Para actualizar el código, vuelve a ejecutar `sudo ./instalar.sh 7` desde la copia nueva del repositorio (no toca `.env`).
+
+## Cómo encajan las piezas
+
+```
+App (Tauri) ── Tailscale integrado (tag:amigos) ──► servidor:80 ── Caddy ─┬─ /extra/*  → servicio (Node + Hono + SQLite)
+Navegador en casa ────────────────────────────────►                       └─ todo lo demás → RomM (web, API, descargas, subidas)
+Explorador de archivos ── Samba (casa o Tailscale) ──► /srv/juegos
+```
+
+La app usa `http` y el puerto 80: el tráfico ya va cifrado dentro de Tailscale y la regla de acceso deja a los amigos llegar solo a ese puerto. Es un cambio sobre el diseño, que decía 443; si más adelante queréis HTTPS con certificado de `*.ts.net`, se añade en Caddy sin tocar la app.
+
+## API del servicio propio
+
+Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que se usa con RomM (`Bearer <token de /api/token>` o usuario y contraseña). El servicio pregunta a RomM quién es (`/api/users/me`) y guarda la respuesta 60 segundos. Niveles: **admin** (rol admin en RomM), **editor** (grupo Editor o ámbito `roms.write`) y **lector** (el resto). Los errores vuelven como `{"error": "mensaje"}`.
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /extra/salud` | sin sesión | Comprueba que el servidor responde; devuelve el nombre de la biblioteca. |
+| `GET /extra/yo` | todos | Usuario y nivel. |
+| `GET /extra/consolas` | todos | Por consola de RomM: nombre, emulador recomendado y si necesita BIOS. |
+| `GET /extra/emuladores` | todos | Catálogo con versión más reciente, enlaces oficiales y descargas por sistema. Se comprueba en GitHub una vez al día. |
+| `POST /extra/emuladores/comprobar` | admin | Comprueba las versiones ahora. |
+| `GET /extra/etiquetas` | todos | Etiquetas del grupo con su categoría y número de juegos. |
+| `POST /extra/etiquetas` | admin | Crea una etiqueta: `{nombre, categoria?, color?}`. |
+| `PATCH /extra/etiquetas/:id`, `DELETE /extra/etiquetas/:id` | admin | Renombrar o borrar. |
+| `GET /extra/juegos?etiquetas=1,2&subido_por=ana` | todos | Ids de RomM que cumplen los filtros (todas las etiquetas a la vez). |
+| `GET /extra/juegos/resumen?roms=1,2,3` | todos | Etiquetas, emulador, quién lo subió y número de notas de varios juegos, para la rejilla del catálogo. |
+| `GET /extra/juegos/:romId` | todos | Ficha: info, etiquetas y notas. |
+| `PUT /extra/juegos/:romId/etiquetas` | todos | Deja exactamente las etiquetas `{etiquetas: [ids]}`. |
+| `PUT /extra/juegos/:romId/emulador` | editor | Emulador recomendado y ajustes: `{emulador, ajustes}`. |
+| `POST /extra/juegos/:romId/subido` | editor | La app lo llama al terminar el asistente de subida: `{nombre?, consola?}`. Guarda quién lo subió y lo anuncia en novedades. |
+| `GET/POST /extra/juegos/:romId/notas` | todos | Notas del juego; crear con `{texto}`. |
+| `PATCH/DELETE /extra/juegos/notas/:id` | autor (borrar: también admin) | Editar o borrar una nota. |
+| `DELETE /extra/juegos/:romId` | admin | Limpia los datos de un juego borrado en RomM. |
+| `GET /extra/novedades` | todos | Destacado, últimas subidas y actividad del grupo. Los "subidos recientemente" con portada salen de RomM. |
+| `PUT /extra/novedades/destacado` | admin | `{rom_id, texto?}` |
+| `GET /extra/invitaciones` | admin | Invitaciones creadas (nunca muestra las claves). |
+| `POST /extra/invitaciones` | admin | `{para, dias?: 7}` crea la clave con la API de Tailscale; o `{para, clave: "tskey-..."}` con una clave hecha a mano. Devuelve el `codigo` para el amigo. |
+| `DELETE /extra/invitaciones/:id` | admin | Revoca la clave en Tailscale. |
+
+### Formato del código de invitación
+
+`BIBLIO1.` seguido de JSON en base64url:
+
+```json
+{ "v": 1, "k": "tskey-auth-…", "h": "servidor", "p": 80, "n": "Biblioteca", "para": "Luis" }
+```
+
+La app lo decodifica, arranca su conector `tsnet` con la clave `k` y a partir de ahí habla con `http://h:p`. La clave es de un solo uso: una vez dentro, el dispositivo del amigo queda en la red con `tag:amigos`. Para quitarle el acceso, borra su dispositivo en la consola de Tailscale o desactiva su cuenta de RomM.
+
+## Desarrollo del servicio
+
+Hace falta Node 22.18 o superior (ejecuta TypeScript directamente, sin compilar).
+
+```bash
+cd servicio
+npm install
+npm test                                   # 7 pruebas con RomM, Tailscale y GitHub simulados
+RUTA_DB=./dev.db ROMM_URL=http://servidor npm run dev
+```
+
+El catálogo de emuladores está en `servicio/catalogo/emuladores.json`: para añadir uno o cambiar el recomendado de una consola, se edita ese archivo y se reconstruye (`docker compose up -d --build`).

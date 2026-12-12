@@ -1,0 +1,95 @@
+# Servidor de la biblioteca: RomM + su base de datos + el servicio propio + Caddy.
+# Caddy es la única puerta: /extra/* va al servicio propio y todo lo demás a RomM.
+# Rellena .env con ./preparar.sh antes del primer arranque.
+
+name: biblioteca
+
+volumes:
+  mysql_data:
+  romm_resources:
+  romm_redis_data:
+  caddy_data:
+
+services:
+  romm:
+    image: rommapp/romm:${ROMM_VERSION:-latest}
+    container_name: romm
+    restart: unless-stopped
+    environment:
+      - DB_HOST=romm-db
+      - DB_NAME=romm
+      - DB_USER=romm-user
+      - DB_PASSWD=${ROMM_DB_PASSWD:?Falta ROMM_DB_PASSWD en .env}
+      - ROMM_AUTH_SECRET_KEY=${ROMM_AUTH_SECRET_KEY:?Falta ROMM_AUTH_SECRET_KEY en .env}
+      - IGDB_CLIENT_ID=${IGDB_CLIENT_ID:-}
+      - IGDB_CLIENT_SECRET=${IGDB_CLIENT_SECRET:-}
+      - SCREENSCRAPER_USER=${SCREENSCRAPER_USER:-}
+      - SCREENSCRAPER_PASSWORD=${SCREENSCRAPER_PASSWORD:-}
+      - STEAMGRIDDB_API_KEY=${STEAMGRIDDB_API_KEY:-}
+      - RETROACHIEVEMENTS_API_KEY=${RETROACHIEVEMENTS_API_KEY:-}
+      - HASHEOUS_API_ENABLED=true
+      - SCAN_WORKERS=4
+      - WEB_SERVER_CONCURRENCY=4
+      - IPV4_ONLY=${ROMM_IPV4_ONLY:-false}
+    volumes:
+      - romm_resources:/romm/resources
+      - romm_redis_data:/redis-data
+      - ${JUEGOS_DIR:-/srv/juegos}/biblioteca:/romm/library
+      - ${JUEGOS_DIR:-/srv/juegos}/partidas:/romm/assets
+      - ${DATOS_DIR:-/srv/romm}/config:/romm/config
+    depends_on:
+      romm-db:
+        condition: service_healthy
+        restart: true
+
+  romm-db:
+    image: mariadb:11
+    container_name: romm-db
+    restart: unless-stopped
+    environment:
+      - MARIADB_ROOT_PASSWORD=${MARIADB_ROOT_PASSWORD:?Falta MARIADB_ROOT_PASSWORD en .env}
+      - MARIADB_DATABASE=romm
+      - MARIADB_USER=romm-user
+      - MARIADB_PASSWORD=${ROMM_DB_PASSWD}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      start_period: 30s
+      start_interval: 10s
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  servicio:
+    build: ../servicio
+    image: biblioteca-servicio:local
+    container_name: biblioteca-servicio
+    restart: unless-stopped
+    environment:
+      - ROMM_URL=http://romm:8080
+      - RUTA_DB=/datos/servicio.db
+      - BIBLIOTECA_NOMBRE=${BIBLIOTECA_NOMBRE:-Biblioteca}
+      - SERVIDOR_TAILNET=${SERVIDOR_TAILNET:-servidor}
+      - SERVIDOR_PUERTO=${CADDY_PUERTO:-80}
+      - TS_OAUTH_CLIENT_ID=${TS_OAUTH_CLIENT_ID:-}
+      - TS_OAUTH_CLIENT_SECRET=${TS_OAUTH_CLIENT_SECRET:-}
+      - TS_ETIQUETA_AMIGOS=${TS_ETIQUETA_AMIGOS:-tag:amigos}
+      - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+    volumes:
+      - ${DATOS_DIR:-/srv/romm}/servicio:/datos
+    depends_on:
+      - romm
+
+  caddy:
+    image: caddy:2
+    container_name: biblioteca-caddy
+    restart: unless-stopped
+    ports:
+      - "${CADDY_PUERTO:-80}:80"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+    depends_on:
+      - romm
+      - servicio

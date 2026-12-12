@@ -1,0 +1,197 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { abrirDB } from '../src/db.ts';
+import { crearApp } from '../src/app.ts';
+import { cargarCatalogo } from '../src/emuladores.ts';
+import { crearTailscale } from '../src/tailscale.ts';
+import { decodificar } from '../src/rutas/invitaciones.ts';
+
+const USUARIOS: Record<string, unknown> = {
+  'Bearer t-admin': { id: 1, username: 'ader', role: 'admin', oauth_scopes: [], enabled: true },
+  'Bearer t-ana': { id: 2, username: 'ana', role: 'editor', oauth_scopes: ['roms.read', 'roms.write'], enabled: true },
+  'Bearer t-luis': { id: 3, username: 'luis', role: 'viewer', oauth_scopes: ['roms.read'], enabled: true },
+  'Bearer t-nuevo': { id: 4, username: 'marta', role: 'user', oauth_scopes: ['roms.read', 'roms.write'], enabled: true },
+};
+
+const llamadas: string[] = [];
+const fetchFalso: typeof fetch = async (entrada, init) => {
+  const url = String(entrada);
+  llamadas.push(`${init?.method ?? 'GET'} ${url}`);
+  const h = new Headers(init?.headers);
+  if (url === 'http://romm.test/api/users/me') {
+    const u = USUARIOS[h.get('authorization') ?? ''];
+    return u ? Response.json(u) : new Response('no', { status: 401 });
+  }
+  if (url === 'https://api.tailscale.com/api/v2/oauth/token') return Response.json({ access_token: 'tok', expires_in: 3600 });
+  if (url === 'https://api.tailscale.com/api/v2/tailnet/-/keys' && init?.method === 'POST') {
+    const b = JSON.parse(String(init.body));
+    assert.deepEqual(b.capabilities.devices.create.tags, ['tag:amigos']);
+    assert.equal(b.capabilities.devices.create.reusable, false);
+    return Response.json({ id: 'kABC', key: 'tskey-auth-kABC-secreto', expires: '2026-12-19T18:00:00Z' });
+  }
+  if (url.startsWith('https://api.tailscale.com/api/v2/tailnet/-/keys/') && init?.method === 'DELETE') return new Response(null, { status: 200 });
+  if (url === 'https://api.github.com/repos/PCSX2/pcsx2/releases/latest')
+    return Response.json({
+      tag_name: 'v2.8.2',
+      html_url: 'https://github.com/PCSX2/pcsx2/releases/tag/v2.8.2',
+      published_at: '2026-11-01T00:00:00Z',
+      assets: [
+        { name: 'pcsx2-v2.8.2-windows-x64-Qt.7z', browser_download_url: 'https://x/w.7z', size: 10 },
+        { name: 'pcsx2-v2.8.2-windows-x64-Qt-symbols.7z', browser_download_url: 'https://x/s.7z', size: 10 },
+        { name: 'pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage', browser_download_url: 'https://x/l.AppImage', size: 20 },
+        { name: 'pcsx2-v2.8.2-macos-Qt.tar.xz', browser_download_url: 'https://x/m.tar.xz', size: 30 },
+      ],
+    });
+  if (url.startsWith('https://api.github.com/')) return new Response('limite', { status: 403 });
+  throw new Error(`URL inesperada en el test: ${url}`);
+};
+
+function montar(tsConfigurado = true) {
+  const db = abrirDB(':memory:');
+  const { app, emuladores } = crearApp({
+    db,
+    rommUrl: 'http://romm.test',
+    catalogo: cargarCatalogo(fileURLToPath(new URL('../catalogo/emuladores.json', import.meta.url))),
+    tailscale: crearTailscale({
+      clientId: tsConfigurado ? 'id' : undefined,
+      clientSecret: tsConfigurado ? 'secreto' : undefined,
+      etiqueta: 'tag:amigos',
+      fetcher: fetchFalso,
+    }),
+    servidor: { host: 'servidor', puerto: 80, nombre: 'Biblioteca de prueba' },
+    fetcher: fetchFalso,
+  });
+  const pedir = async (metodo: string, ruta: string, quien?: string, cuerpo?: unknown) => {
+    const headers: Record<string, string> = {};
+    if (quien) headers.authorization = `Bearer t-${quien}`;
+    if (cuerpo !== undefined) headers['content-type'] = 'application/json';
+    const res = await app.request(`/extra${ruta}`, { method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+    const txt = await res.text();
+    return { status: res.status, json: txt ? JSON.parse(txt) : null };
+  };
+  return { db, pedir, emuladores };
+}
+
+test('salud sin sesión y rechazo sin token', async () => {
+  const { pedir } = montar();
+  assert.equal((await pedir('GET', '/salud')).status, 200);
+  assert.equal((await pedir('GET', '/yo')).status, 401);
+  assert.equal((await pedir('GET', '/yo', 'desconocido')).status, 401);
+});
+
+test('niveles a partir de RomM', async () => {
+  const { pedir } = montar();
+  assert.equal((await pedir('GET', '/yo', 'admin')).json.nivel, 'admin');
+  assert.equal((await pedir('GET', '/yo', 'ana')).json.nivel, 'editor');
+  assert.equal((await pedir('GET', '/yo', 'luis')).json.nivel, 'lector');
+  assert.equal((await pedir('GET', '/yo', 'nuevo')).json.nivel, 'editor');
+});
+
+test('etiquetas: iniciales, crear solo admin, marcar cualquiera, filtrar', async () => {
+  const { pedir } = montar();
+  const lista = await pedir('GET', '/etiquetas', 'luis');
+  assert.equal(lista.json.etiquetas.length, 8);
+  assert.equal((await pedir('POST', '/etiquetas', 'ana', { nombre: 'Favorito' })).status, 403);
+  const nueva = await pedir('POST', '/etiquetas', 'admin', { nombre: 'Favorito', color: '#ff8800' });
+  assert.equal(nueva.status, 201);
+  assert.equal((await pedir('POST', '/etiquetas', 'admin', { nombre: 'favorito' })).status, 409);
+
+  const ids = lista.json.etiquetas.map((e: { id: number }) => e.id);
+  assert.equal((await pedir('PUT', '/juegos/10/etiquetas', 'luis', { etiquetas: [ids[0], ids[1]] })).status, 200);
+  await pedir('PUT', '/juegos/11/etiquetas', 'luis', { etiquetas: [ids[0]] });
+  assert.equal((await pedir('PUT', '/juegos/12/etiquetas', 'luis', { etiquetas: [9999] })).status, 400);
+
+  assert.deepEqual((await pedir('GET', `/juegos?etiquetas=${ids[0]}`, 'luis')).json.roms, [10, 11]);
+  assert.deepEqual((await pedir('GET', `/juegos?etiquetas=${ids[0]},${ids[1]}`, 'luis')).json.roms, [10]);
+
+  // quitar una
+  await pedir('PUT', '/juegos/10/etiquetas', 'luis', { etiquetas: [ids[1]] });
+  assert.deepEqual((await pedir('GET', `/juegos?etiquetas=${ids[0]}`, 'luis')).json.roms, [11]);
+
+  // borrar la etiqueta la quita de los juegos
+  assert.equal((await pedir('DELETE', `/etiquetas/${ids[1]}`, 'admin')).status, 204);
+  assert.deepEqual((await pedir('GET', '/juegos/10', 'luis')).json.etiquetas, []);
+});
+
+test('subida, emulador, notas, resumen y novedades', async () => {
+  const { pedir } = montar();
+  assert.equal((await pedir('POST', '/juegos/20/subido', 'luis', { nombre: 'Okami' })).status, 403);
+  assert.equal((await pedir('POST', '/juegos/20/subido', 'ana', { nombre: 'Okami', consola: 'ps2' })).status, 201);
+  assert.deepEqual((await pedir('GET', '/juegos?subido_por=ana', 'luis')).json.roms, [20]);
+
+  assert.equal((await pedir('PUT', '/juegos/20/emulador', 'ana', { emulador: 'nope' })).status, 400);
+  assert.equal((await pedir('PUT', '/juegos/20/emulador', 'ana', { emulador: 'pcsx2', ajustes: 'Vulkan, x3' })).status, 200);
+
+  const nota = await pedir('POST', '/juegos/20/notas', 'luis', { texto: 'Va perfecto' });
+  assert.equal(nota.status, 201);
+  assert.equal((await pedir('PATCH', `/juegos/notas/${nota.json.id}`, 'ana', { texto: 'x' })).status, 403);
+  assert.equal((await pedir('PATCH', `/juegos/notas/${nota.json.id}`, 'luis', { texto: 'Va perfecto en Vulkan' })).json.texto, 'Va perfecto en Vulkan');
+
+  const ficha = await pedir('GET', '/juegos/20', 'luis');
+  assert.equal(ficha.json.info.emulador, 'pcsx2');
+  assert.equal(ficha.json.info.subido_por, 'ana');
+  assert.equal(ficha.json.notas.length, 1);
+
+  const resumen = await pedir('GET', '/juegos/resumen?roms=20,21', 'luis');
+  assert.deepEqual(resumen.json['20'], { etiquetas: [], emulador: 'pcsx2', subido_por: 'ana', notas: 1 });
+  assert.deepEqual(resumen.json['21'], { etiquetas: [], emulador: null, subido_por: null, notas: 0 });
+
+  assert.equal((await pedir('PUT', '/novedades/destacado', 'ana', { rom_id: 20 })).status, 403);
+  await pedir('PUT', '/novedades/destacado', 'admin', { rom_id: 20, texto: 'Juego de la semana' });
+  const nov = await pedir('GET', '/novedades', 'luis');
+  assert.equal(nov.json.destacado.rom_id, 20);
+  assert.equal(nov.json.subidas[0].usuario, 'ana');
+  assert.deepEqual(nov.json.actividad.map((a: { tipo: string }) => a.tipo), ['destacado', 'nota', 'subida']);
+
+  assert.equal((await pedir('DELETE', `/juegos/notas/${nota.json.id}`, 'admin')).status, 204);
+  assert.equal((await pedir('DELETE', '/juegos/20', 'admin')).status, 204);
+  assert.equal((await pedir('GET', '/juegos/20', 'luis')).json.info, null);
+});
+
+test('invitaciones con la API de Tailscale', async () => {
+  const { pedir } = montar();
+  assert.equal((await pedir('POST', '/invitaciones', 'ana', { para: 'Luis' })).status, 403);
+  const inv = await pedir('POST', '/invitaciones', 'admin', { para: 'Luis', dias: 7 });
+  assert.equal(inv.status, 201);
+  const c = decodificar(inv.json.codigo);
+  assert.equal(c.k, 'tskey-auth-kABC-secreto');
+  assert.equal(c.h, 'servidor');
+  assert.equal(c.para, 'Luis');
+
+  const lista = await pedir('GET', '/invitaciones', 'admin');
+  assert.equal(lista.json.invitaciones.length, 1);
+  assert.ok(!JSON.stringify(lista.json).includes('secreto'), 'la clave no se guarda ni se lista');
+
+  assert.equal((await pedir('DELETE', `/invitaciones/${inv.json.id}`, 'admin')).json.estado, 'revocada');
+  assert.ok(llamadas.includes('DELETE https://api.tailscale.com/api/v2/tailnet/-/keys/kABC'));
+});
+
+test('invitaciones sin Tailscale configurado: clave pegada a mano', async () => {
+  const { pedir } = montar(false);
+  assert.equal((await pedir('POST', '/invitaciones', 'admin', { para: 'Marta' })).status, 503);
+  assert.equal((await pedir('POST', '/invitaciones', 'admin', { para: 'Marta', clave: 'hola' })).status, 400);
+  const inv = await pedir('POST', '/invitaciones', 'admin', { para: 'Marta', clave: 'tskey-auth-manual' });
+  assert.equal(inv.status, 201);
+  assert.equal(decodificar(inv.json.codigo).k, 'tskey-auth-manual');
+});
+
+test('emuladores: versiones de GitHub y errores', async () => {
+  const { pedir, emuladores } = montar();
+  await emuladores.comprobarTodos();
+  const lista = (await pedir('GET', '/emuladores', 'luis')).json;
+  const pcsx2 = lista.find((e: { id: string }) => e.id === 'pcsx2');
+  assert.equal(pcsx2.version, 'v2.8.2');
+  assert.deepEqual(pcsx2.descargas.map((d: { sistema: string; url: string }) => [d.sistema, d.url]), [
+    ['windows', 'https://x/w.7z'],
+    ['linux', 'https://x/l.AppImage'],
+    ['macos', 'https://x/m.tar.xz'],
+  ]);
+  assert.deepEqual(pcsx2.consolas, ['ps2']);
+  const cemu = lista.find((e: { id: string }) => e.id === 'cemu');
+  assert.equal(cemu.version, null);
+  assert.match(cemu.error, /403/);
+  const dolphin = lista.find((e: { id: string }) => e.id === 'dolphin');
+  assert.equal(dolphin.error, null);
+  assert.equal((await pedir('GET', '/consolas', 'luis')).json.ps2.emulador, 'pcsx2');
+});

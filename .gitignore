@@ -1,0 +1,5 @@
+node_modules/
+arch/config.env
+stack/.env
+*.db
+*.db-*

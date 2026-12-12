@@ -1,0 +1,99 @@
+#!/usr/bin/env bash
+# Paso 8: mantenimiento y copias de seguridad.
+#  - scrub mensual del pool (detecta y repara errores con la otra copia)
+#  - fotos instantáneas diarias con btrbk (14 días)
+#  - copia diaria con restic de partidas, BIOS y datos de RomM y del servicio
+source "$(dirname "$0")/../lib.sh"
+requiere_root
+cargar_config
+
+paso "Scrub mensual"
+UNIDAD="btrfs-scrub@$(systemd-escape -p "$JUEGOS_DIR").timer"
+systemctl enable --now "$UNIDAD"
+
+paso "Fotos instantáneas diarias (btrbk)"
+instalar btrbk
+cat > /etc/btrbk/btrbk.conf <<CONF
+# Generado por servidor-juegos/arch/pasos/08-copias.sh
+timestamp_format        long
+snapshot_preserve_min   2d
+snapshot_preserve       14d
+
+volume ${JUEGOS_DIR}
+  snapshot_dir .snapshots
+  subvolume biblioteca
+  subvolume bios
+  subvolume partidas
+  subvolume personal
+CONF
+btrbk -n run >/dev/null && echo "Configuración de btrbk correcta"
+systemctl enable --now btrbk.timer
+
+paso "Copia diaria con restic"
+install -m 700 -d /etc/servidor-juegos
+cat > /usr/local/bin/copia-servidor-juegos <<SCRIPT
+#!/usr/bin/env bash
+# Copia de lo que no se puede volver a descargar: partidas, BIOS y bases de datos.
+set -euo pipefail
+source /etc/servidor-juegos/restic.env
+cd "${CODIGO_DIR}/stack"
+# Volcado de la base de datos de RomM
+docker compose exec -T romm-db sh -c 'mariadb-dump -u root -p"\$MARIADB_ROOT_PASSWORD" --single-transaction romm' > "${DATOS_DIR}/romm.sql"
+# Copia consistente de la base SQLite del servicio
+docker compose exec -T servicio node -e "const {DatabaseSync}=require('node:sqlite');new DatabaseSync('/datos/servicio.db').exec(\"VACUUM INTO '/datos/copia.db'\")" 2>/dev/null || true
+restic backup --tag diaria "${JUEGOS_DIR}/partidas" "${JUEGOS_DIR}/bios" "${DATOS_DIR}" "${CODIGO_DIR}/stack/.env"
+restic forget --prune --keep-daily 14 --keep-weekly 8 --keep-monthly 12
+rm -f "${DATOS_DIR}/servicio/copia.db"
+SCRIPT
+chmod 750 /usr/local/bin/copia-servidor-juegos
+
+cat > /etc/systemd/system/copia-servidor-juegos.service <<'UNIT'
+[Unit]
+Description=Copia de partidas, BIOS y datos de la biblioteca
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/copia-servidor-juegos
+UNIT
+cat > /etc/systemd/system/copia-servidor-juegos.timer <<'UNIT'
+[Unit]
+Description=Copia diaria de la biblioteca
+
+[Timer]
+OnCalendar=*-*-* 04:30
+Persistent=true
+RandomizedDelaySec=15m
+
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+
+if [[ -n "${RESTIC_REPO:-}" ]]; then
+  if [[ ! -f /etc/servidor-juegos/restic.env ]]; then
+    openssl rand -base64 32 > /etc/servidor-juegos/restic.pass
+    chmod 600 /etc/servidor-juegos/restic.pass
+    cat > /etc/servidor-juegos/restic.env <<CONF
+export RESTIC_REPOSITORY='${RESTIC_REPO}'
+export RESTIC_PASSWORD_FILE=/etc/servidor-juegos/restic.pass
+# Para Backblaze B2 añade también:
+# export B2_ACCOUNT_ID=...
+# export B2_ACCOUNT_KEY=...
+CONF
+    chmod 600 /etc/servidor-juegos/restic.env
+  fi
+  # shellcheck source=/dev/null
+  source /etc/servidor-juegos/restic.env
+  restic cat config >/dev/null 2>&1 || restic init
+  systemctl enable --now copia-servidor-juegos.timer
+  rojo "GUARDA la contraseña de las copias fuera del servidor: /etc/servidor-juegos/restic.pass"
+  rojo "Sin ella las copias no se pueden recuperar."
+else
+  amarillo "RESTIC_REPO está vacío: el temporizador de copias queda instalado pero apagado."
+  amarillo "Rellénalo en config.env y vuelve a ejecutar este paso."
+fi
+
+systemctl list-timers --no-pager | grep -E 'scrub|btrbk|copia' || true
+verde "Paso 8 terminado."

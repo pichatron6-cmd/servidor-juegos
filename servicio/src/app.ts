@@ -1,0 +1,60 @@
+// Monta la API del servicio bajo /extra. Caddy manda aquí todo lo que empieza
+// por /extra y el resto a RomM.
+import { Hono } from 'hono';
+import { HTTPException } from 'hono/http-exception';
+import type { DB } from './db.ts';
+import { crearAutenticador, requiere, type Variables } from './auth.ts';
+import type { Catalogo } from './emuladores.ts';
+import { crearComprobador } from './emuladores.ts';
+import type { Tailscale } from './tailscale.ts';
+import { rutasEtiquetas } from './rutas/etiquetas.ts';
+import { rutasJuegos } from './rutas/juegos.ts';
+import { rutasNovedades } from './rutas/novedades.ts';
+import { rutasInvitaciones } from './rutas/invitaciones.ts';
+
+export const VERSION = '0.1.0';
+
+export interface Opciones {
+  db: DB;
+  rommUrl: string;
+  catalogo: Catalogo;
+  tailscale: Tailscale;
+  servidor: { host: string; puerto: number; nombre: string };
+  githubToken?: string;
+  fetcher?: typeof fetch;
+}
+
+export function crearApp(o: Opciones) {
+  const app = new Hono<{ Variables: Variables }>().basePath('/extra');
+  const auth = crearAutenticador(o.rommUrl, o.fetcher);
+  const emuladores = crearComprobador(o.db, o.catalogo, { githubToken: o.githubToken, fetcher: o.fetcher });
+  const idsEmuladores = new Set(o.catalogo.emuladores.map((e) => e.id));
+
+  app.onError((err, c) => {
+    if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
+    console.error('[error]', err);
+    return c.json({ error: 'Error interno del servicio' }, 500);
+  });
+  app.notFound((c) => c.json({ error: 'No existe esa ruta' }, 404));
+
+  // Sin sesión: la app lo usa para comprobar que llega al servidor.
+  app.get('/salud', (c) => c.json({ ok: true, servicio: 'biblioteca-servicio', version: VERSION, nombre: o.servidor.nombre }));
+
+  app.use('*', auth.middleware);
+
+  app.get('/yo', (c) => c.json(c.get('usuario')));
+
+  app.get('/consolas', (c) => c.json(o.catalogo.consolas));
+  app.get('/emuladores', (c) => c.json(emuladores.listar()));
+  app.post('/emuladores/comprobar', requiere('admin'), async (c) => {
+    await emuladores.comprobarTodos();
+    return c.json(emuladores.listar());
+  });
+
+  app.route('/etiquetas', rutasEtiquetas(o.db));
+  app.route('/juegos', rutasJuegos(o.db, () => idsEmuladores));
+  app.route('/novedades', rutasNovedades(o.db));
+  app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
+
+  return { app, emuladores };
+}

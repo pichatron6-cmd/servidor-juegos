@@ -1,0 +1,155 @@
+// Base de datos SQLite del servicio. Usa el módulo node:sqlite que trae Node,
+// así la imagen no necesita compilar nada nativo.
+import { DatabaseSync } from 'node:sqlite';
+import { mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+export type DB = DatabaseSync;
+
+const MIGRACIONES: string[] = [
+  // 1: esquema inicial
+  `
+  CREATE TABLE etiquetas (
+    id          INTEGER PRIMARY KEY,
+    nombre      TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    categoria   TEXT NOT NULL DEFAULT 'grupo',
+    color       TEXT,
+    creada_por  TEXT,
+    creada_en   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE juego_etiquetas (
+    rom_id       INTEGER NOT NULL,
+    etiqueta_id  INTEGER NOT NULL REFERENCES etiquetas(id) ON DELETE CASCADE,
+    marcada_por  TEXT,
+    marcada_en   TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (rom_id, etiqueta_id)
+  );
+  CREATE INDEX juego_etiquetas_etiqueta ON juego_etiquetas(etiqueta_id);
+
+  CREATE TABLE juego_info (
+    rom_id          INTEGER PRIMARY KEY,
+    emulador        TEXT,
+    ajustes         TEXT,
+    subido_por      TEXT,
+    actualizado_por TEXT,
+    actualizado_en  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX juego_info_subido_por ON juego_info(subido_por);
+
+  CREATE TABLE notas (
+    id          INTEGER PRIMARY KEY,
+    rom_id      INTEGER NOT NULL,
+    autor       TEXT NOT NULL,
+    texto       TEXT NOT NULL,
+    creada_en   TEXT NOT NULL DEFAULT (datetime('now')),
+    editada_en  TEXT
+  );
+  CREATE INDEX notas_rom ON notas(rom_id);
+
+  CREATE TABLE actividad (
+    id         INTEGER PRIMARY KEY,
+    tipo       TEXT NOT NULL,
+    usuario    TEXT NOT NULL,
+    rom_id     INTEGER,
+    detalle    TEXT,
+    creada_en  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX actividad_fecha ON actividad(creada_en DESC);
+
+  CREATE TABLE destacados (
+    id         INTEGER PRIMARY KEY,
+    rom_id     INTEGER NOT NULL,
+    texto      TEXT,
+    puesto_por TEXT NOT NULL,
+    desde      TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+
+  CREATE TABLE invitaciones (
+    id          INTEGER PRIMARY KEY,
+    para        TEXT NOT NULL,
+    creada_por  TEXT NOT NULL,
+    creada_en   TEXT NOT NULL DEFAULT (datetime('now')),
+    expira_en   TEXT,
+    ts_clave_id TEXT,
+    origen      TEXT NOT NULL,
+    estado      TEXT NOT NULL DEFAULT 'activa'
+  );
+
+  CREATE TABLE emulador_versiones (
+    emulador     TEXT PRIMARY KEY,
+    version      TEXT,
+    publicada_en TEXT,
+    pagina       TEXT,
+    descargas    TEXT,
+    error        TEXT,
+    comprobado_en TEXT NOT NULL
+  );
+  `,
+];
+
+// Etiquetas iniciales, las del diseño de la app.
+const ETIQUETAS_INICIALES: Array<[string, string]> = [
+  ['Multijugador local', 'como-se-juega'],
+  ['Cooperativo', 'como-se-juega'],
+  ['Corto (menos de 10 h)', 'como-se-juega'],
+  ['Funciona perfecto', 'estado-emulador'],
+  ['Tiene fallos', 'estado-emulador'],
+  ['Con parches o mods', 'estado-emulador'],
+  ['En español', 'grupo'],
+  ['Recomendado', 'grupo'],
+];
+
+export function abrirDB(ruta: string): DB {
+  if (ruta !== ':memory:') mkdirSync(dirname(ruta), { recursive: true });
+  const db = new DatabaseSync(ruta);
+  db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000;');
+  migrar(db);
+  return db;
+}
+
+function migrar(db: DB): void {
+  const version = (db.prepare('PRAGMA user_version').get() as { user_version: number }).user_version;
+  for (let i = version; i < MIGRACIONES.length; i++) {
+    db.exec('BEGIN');
+    try {
+      db.exec(MIGRACIONES[i]);
+      if (i === 0) {
+        const ins = db.prepare('INSERT INTO etiquetas (nombre, categoria, creada_por) VALUES (?, ?, ?)');
+        for (const [nombre, cat] of ETIQUETAS_INICIALES) ins.run(nombre, cat, 'sistema');
+      }
+      db.exec(`PRAGMA user_version = ${i + 1}`);
+      db.exec('COMMIT');
+    } catch (e) {
+      db.exec('ROLLBACK');
+      throw e;
+    }
+  }
+}
+
+export function enTransaccion<T>(db: DB, fn: () => T): T {
+  db.exec('BEGIN');
+  try {
+    const r = fn();
+    db.exec('COMMIT');
+    return r;
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+export function registrarActividad(
+  db: DB,
+  tipo: string,
+  usuario: string,
+  romId: number | null,
+  detalle?: Record<string, unknown>,
+): void {
+  db.prepare('INSERT INTO actividad (tipo, usuario, rom_id, detalle) VALUES (?, ?, ?, ?)').run(
+    tipo,
+    usuario,
+    romId,
+    detalle ? JSON.stringify(detalle) : null,
+  );
+}

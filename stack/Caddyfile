@@ -1,0 +1,17 @@
+# Puerta única del servidor. Se entra por la red de casa o por Tailscale
+# (que ya cifra el tráfico), así que basta con HTTP.
+:80 {
+	encode zstd gzip
+
+	# Servicio propio de la app: invitaciones, etiquetas, notas, novedades, emuladores
+	handle /extra/* {
+		reverse_proxy servicio:3000
+	}
+
+	# Todo lo demás es RomM (web, API, descargas y subidas por trozos)
+	handle {
+		reverse_proxy romm:8080 {
+			flush_interval -1
+		}
+	}
+}

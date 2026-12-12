@@ -1,0 +1,125 @@
+{
+  "_comentario": "Catálogo de emuladores de la app. 'github' es el repositorio oficial donde se publican las versiones (puede ser uno por sistema). Si un emulador no publica binarios en GitHub, la app enlaza a su web oficial. 'descargas' son expresiones regulares opcionales para elegir el archivo de cada sistema; si faltan se usan las genéricas. Los slugs de 'consolas' son los nombres de carpeta de RomM.",
+  "emuladores": [
+    {
+      "id": "duckstation",
+      "nombre": "DuckStation",
+      "web": "https://www.duckstation.org/",
+      "github": "stenzek/duckstation",
+      "sistemas": ["windows", "linux", "macos"],
+      "necesita": "BIOS de tu PS1"
+    },
+    {
+      "id": "pcsx2",
+      "nombre": "PCSX2",
+      "web": "https://pcsx2.net/downloads",
+      "github": "PCSX2/pcsx2",
+      "sistemas": ["windows", "linux", "macos"],
+      "necesita": "BIOS de tu PS2",
+      "descargas": {
+        "windows": "windows-x64-Qt\\.7z$",
+        "linux": "\\.AppImage$",
+        "macos": "macos.*\\.tar\\.xz$"
+      }
+    },
+    {
+      "id": "rpcs3",
+      "nombre": "RPCS3",
+      "web": "https://rpcs3.net/download",
+      "github": {
+        "windows": "RPCS3/rpcs3-binaries-win",
+        "linux": "RPCS3/rpcs3-binaries-linux",
+        "macos": "RPCS3/rpcs3-binaries-mac"
+      },
+      "sistemas": ["windows", "linux", "macos"],
+      "necesita": "Firmware oficial de PS3 (se descarga de la web de Sony)"
+    },
+    {
+      "id": "shadps4",
+      "nombre": "shadPS4",
+      "web": "https://shadps4.net/",
+      "github": "shadps4-emu/shadPS4",
+      "sistemas": ["windows", "linux", "macos"],
+      "necesita": "Juegos descifrados de tu PS4; compatibilidad limitada",
+      "descargas": {
+        "windows": "win64.*\\.zip$",
+        "linux": "linux.*\\.(zip|AppImage)$",
+        "macos": "macos.*\\.zip$"
+      }
+    },
+    {
+      "id": "ppsspp",
+      "nombre": "PPSSPP",
+      "web": "https://www.ppsspp.org/download/",
+      "github": "hrydgard/ppsspp",
+      "sistemas": ["windows", "linux", "macos", "android"],
+      "necesita": null
+    },
+    {
+      "id": "dolphin",
+      "nombre": "Dolphin",
+      "web": "https://dolphin-emu.org/download/",
+      "github": null,
+      "sistemas": ["windows", "linux", "macos", "android"],
+      "necesita": null
+    },
+    {
+      "id": "cemu",
+      "nombre": "Cemu",
+      "web": "https://cemu.info/",
+      "github": "cemu-project/Cemu",
+      "sistemas": ["windows", "linux", "macos"],
+      "necesita": "Claves de tu Wii U"
+    },
+    {
+      "id": "azahar",
+      "nombre": "Azahar",
+      "web": "https://azahar-emu.org/",
+      "github": "azahar-emu/azahar",
+      "sistemas": ["windows", "linux", "macos", "android"],
+      "necesita": null
+    },
+    {
+      "id": "xemu",
+      "nombre": "xemu",
+      "web": "https://xemu.app/",
+      "github": "xemu-project/xemu",
+      "sistemas": ["windows", "linux", "macos"],
+      "necesita": "BIOS, MCPX y disco duro de tu Xbox"
+    },
+    {
+      "id": "xenia",
+      "nombre": "Xenia Canary",
+      "web": "https://xenia.jp/",
+      "github": "xenia-canary/xenia-canary-releases",
+      "sistemas": ["windows"],
+      "necesita": "Solo Windows; compatibilidad limitada"
+    },
+    {
+      "id": "retroarch",
+      "nombre": "RetroArch",
+      "web": "https://www.retroarch.com/?page=platforms",
+      "github": null,
+      "sistemas": ["windows", "linux", "macos", "android"],
+      "necesita": "Algunos núcleos necesitan la BIOS de la consola"
+    }
+  ],
+  "consolas": {
+    "psx": { "nombre": "PlayStation", "emulador": "duckstation", "bios": true },
+    "ps2": { "nombre": "PlayStation 2", "emulador": "pcsx2", "bios": true },
+    "ps3": { "nombre": "PlayStation 3", "emulador": "rpcs3", "bios": true },
+    "ps4": { "nombre": "PlayStation 4", "emulador": "shadps4", "bios": false },
+    "psp": { "nombre": "PSP", "emulador": "ppsspp", "bios": false },
+    "ngc": { "nombre": "GameCube", "emulador": "dolphin", "bios": false },
+    "wii": { "nombre": "Wii", "emulador": "dolphin", "bios": false },
+    "wiiu": { "nombre": "Wii U", "emulador": "cemu", "bios": true },
+    "3ds": { "nombre": "Nintendo 3DS", "emulador": "azahar", "bios": false },
+    "xbox": { "nombre": "Xbox", "emulador": "xemu", "bios": true },
+    "xbox360": { "nombre": "Xbox 360", "emulador": "xenia", "bios": false },
+    "nes": { "nombre": "NES", "emulador": "retroarch", "bios": false },
+    "snes": { "nombre": "Super Nintendo", "emulador": "retroarch", "bios": false },
+    "n64": { "nombre": "Nintendo 64", "emulador": "retroarch", "bios": false },
+    "gba": { "nombre": "Game Boy Advance", "emulador": "retroarch", "bios": false },
+    "win": { "nombre": "PC", "emulador": null, "bios": false }
+  }
+}

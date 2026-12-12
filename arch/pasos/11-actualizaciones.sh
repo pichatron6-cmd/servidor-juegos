@@ -49,7 +49,7 @@ seccion() { printf '\n== %s ==\n' "$1" >> "$tmp"; }
 linea() { printf '%s\n' "$*" >> "$tmp"; }
 
 {
-  echo "Actualizaciones de $(hostname)"
+  echo "Actualizaciones de $(uname -n)"
   echo "Buscado el $(date '+%d/%m/%Y a las %H:%M')"
 } > "$tmp"
 
@@ -263,6 +263,9 @@ if command -v plasmashell >/dev/null; then
 RESUMEN=/var/lib/servidor-juegos/actualizaciones.resumen
 [[ -f /var/lib/servidor-juegos/actualizaciones.txt ]] || echo "Aún no se ha buscado. Pulsa Buscar otra vez." > "${XDG_RUNTIME_DIR:-/tmp}/actualizaciones.txt"
 total=0; [[ -f $RESUMEN ]] && total=$(grep -oP '^total=\K\d+' "$RESUMEN")
+noticias=0; [[ -f $RESUMEN ]] && noticias=$(grep -oP '^noticias=\K\d+' "$RESUMEN")
+mensaje="Todo al día."
+(( noticias > 0 )) && mensaje="No hay actualizaciones, pero sí $noticias noticias de Arch que conviene leer."
 puede_sudo=no; id -nG | grep -qwE 'wheel|sudo' && puede_sudo=si
 terminal() { konsole --hold -e bash -c "$1" 2>/dev/null || xterm -hold -e bash -c "$1"; }
 
@@ -276,7 +279,7 @@ if (( total > 0 )); then
   r=$?
 else
   kdialog --title "Actualizaciones" --icon system-software-update \
-    --yes-label "Buscar otra vez" --no-label "Cerrar" --yesno "Todo al día."
+    --yes-label "Buscar otra vez" --no-label "Cerrar" --yesno "$mensaje"
   r=$(( $? == 0 ? 1 : 2 ))
 fi
 case $r in
@@ -298,8 +301,8 @@ source "$RESUMEN"
 firma="$total-$noticias-$(sha1sum /var/lib/servidor-juegos/actualizaciones.txt | cut -c1-12)"
 [[ "$(cat "$VISTO" 2>/dev/null)" == "$firma" ]] && exit 0
 mkdir -p "$(dirname "$VISTO")"; echo "$firma" > "$VISTO"
-texto="$total pendientes."
-(( noticias > 0 )) && texto="$texto Hay noticias de Arch que leer antes."
+texto="$total pendientes."; (( total == 0 )) && texto=""
+(( noticias > 0 )) && texto="${texto:+$texto }Hay noticias de Arch que leer antes de actualizar."
 accion=$(timeout 3600 notify-send -a Actualizaciones -i system-software-update \
   --action=ver=Ver "Actualizaciones disponibles" "$texto")
 [[ "$accion" == ver ]] && ventana-actualizaciones

@@ -75,3 +75,20 @@ Lo que se ve depende del hardware:
 - **En una máquina virtual** no hay temperaturas, ventiladores ni consumo: los widgets solo muestran uso y frecuencia. Activa la aceleración 3D de la máquina virtual o las transparencias irán lentas.
 
 Si algo falla al aplicarse, el registro está en `~/.local/state/escritorio-mac/registro.txt`.
+
+## Bajo consumo (paso 12)
+
+`sudo ./instalar.sh 12` aplica lo que se ajusta en la sección "Bajo consumo" de `config.env`:
+
+| Qué | Cómo | Ajuste |
+|---|---|---|
+| Intercambio en memoria comprimida | zram con zstd (hasta la mitad de la RAM, máximo 8 GB) y los valores de `sysctl` recomendados para zram. Más rápido que usar el disco y sin desgastar el SSD. | Siempre |
+| Perfil de energía | `power-profiles-daemon`, el mismo que enseña Plasma en la bandeja (se puede cambiar ahí). | `PERFIL_ENERGIA` |
+| SATA, PCI y audio sin uso | El enlace SATA pasa a bajo consumo sin actividad, los dispositivos PCI sin uso se duermen y la tarjeta de sonido se apaga a los 10 s. No toca el USB, así que teclados y mandos no se cortan. | `AHORRO_PCI` |
+| Discos de juegos en reposo | `hdparm` para los discos mecánicos tras N minutos sin uso. Los SSD no se tocan. Al pedir un juego tardan unos segundos en arrancar. | `DISCOS_REPOSO_MIN` |
+| Wake-on-LAN | Activado en la conexión por cable de NetworkManager. El paso dice la MAC; enciéndelo con `wakeonlan <MAC>` desde otro equipo de casa o con una app de Wake-on-LAN del móvil en la wifi de casa. Actívalo también en la BIOS. Desde fuera de casa no llega: hace falta otro equipo encendido en casa. | `WAKE_ON_LAN` |
+| Apagado programado | A la hora indicada se apaga, salvo que alguien tenga archivos abiertos por Samba, haya una sesión SSH, una copia o pacman en marcha, o más de 200 KB/s de tráfico (descargas de la app). Si está ocupado, lo reintenta cada hora hasta tres veces. | `APAGADO_HORA` |
+| Encendido automático | Antes de apagarse programa el reloj de la placa (`rtcwake`) para encenderse a la hora indicada. Si no se enciende, activa "RTC wake" o "Power on by RTC" en la BIOS. | `ENCENDIDO_HORA` |
+| SAI | NUT con el controlador `usbhid-ups` (sirve para la mayoría de SAI por USB). Avisa cuando se va o vuelve la luz y apaga el servidor ordenadamente cuando el SAI dice que queda poca batería. Comprueba el estado con `upsc sai@localhost`. | `SAI` |
+
+Para ver el consumo real del equipo hace falta un enchufe medidor; los widgets del paso 9 solo enseñan el de la gráfica y, en algunas placas, el de la CPU.

@@ -145,3 +145,21 @@ Si algo falla al aplicarse, el registro está en `~/.local/state/escritorio-mac/
 | SAI | NUT con el controlador `usbhid-ups` (sirve para la mayoría de SAI por USB). Avisa cuando se va o vuelve la luz y apaga el servidor ordenadamente cuando el SAI dice que queda poca batería. Comprueba el estado con `upsc sai@localhost`. | `SAI` |
 
 Para ver el consumo real del equipo hace falta un enchufe medidor; los widgets del paso 9 solo enseñan el de la gráfica y, en algunas placas, el de la CPU.
+
+## Copia fuera de casa
+
+La copia del paso 8 protege de un disco roto o de borrar algo sin querer, pero si está en casa no protege de un robo, un incendio o una subida de tensión que se lleve todo. Con `RESTIC_REPO_FUERA` se hace cada día una segunda copia, cifrada, en otro sitio. Solo se suben partidas, BIOS y bases de datos (unos pocos GB), no los juegos.
+
+Con [Backblaze B2](https://www.backblaze.com/cloud-storage) (unos céntimos al mes para ese tamaño):
+
+1. Crea un bucket privado y una clave de aplicación con acceso solo a ese bucket.
+2. Pon `RESTIC_REPO_FUERA=b2:<bucket>:servidor` en `config.env` y ejecuta `sudo ./instalar.sh 8`.
+3. Quita el `#` de `B2_ACCOUNT_ID` y `B2_ACCOUNT_KEY` en `/etc/servidor-juegos/restic.env`, rellénalos y vuelve a ejecutar `sudo ./instalar.sh 8`.
+
+Usa la misma contraseña que la copia de casa (`/etc/servidor-juegos/restic.pass`): **guárdala fuera del servidor**. Sin ella no se puede recuperar ninguna de las dos. Para recuperar desde la de fuera: `restic -r "$RESTIC_REPO_FUERA" snapshots` después de `source /etc/servidor-juegos/restic.env`.
+
+## Seguridad (paso 13)
+
+- **SSH solo con clave**: sin contraseñas, sin entrar como root y solo para cuentas con sudo. Solo se aplica cuando el administrador ya tiene su clave en `~/.ssh/authorized_keys`; si no, el paso explica cómo ponerla desde Windows y no cambia nada. Antes de cerrar la sesión, comprueba en otra ventana que entras. SSH sigue abierto solo a la red de casa y a Tailscale (paso 4). El SSH de Tailscale no cambia.
+- **Núcleo**: oculta direcciones del núcleo y `dmesg` a usuarios normales, ignora redirecciones ICMP y protege enlaces en carpetas compartidas.
+- **Intentos fallidos**: 5 seguidos bloquean la cuenta 10 minutos (`sudo faillock --user <cuenta> --reset` para desbloquearla).

@@ -43,7 +43,7 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 
 ## 3. Después de instalar
 
-1. Abre `http://servidor` (o la IP del servidor) y crea la cuenta de administrador de RomM. Ahora RomM está en el puerto 80 detrás de Caddy, no en el 8080 de la guía.
+1. Abre `http://servidor` (o la IP del servidor) y crea la cuenta de administrador de RomM. Ahora RomM está en el puerto 80 detrás de Caddy, no en el 8080 de la guía. **Hazlo en cuanto termine el paso 7**: mientras RomM no tiene administrador, cualquiera que llegue a la web (red de casa o Tailscale) puede crear cuentas sin iniciar sesión.
 2. Crea una cuenta de RomM por persona. En RomM 5.5 las cuentas son "user" y los permisos van por grupos: mete en el grupo **Editor** a quien vaya a subir juegos. El servicio propio lee esos permisos de RomM, no tiene cuentas propias.
 3. Añade las claves de metadatos en `/opt/servidor-juegos/stack/.env` (IGDB, ScreenScraper, SteamGridDB, RetroAchievements) y reinicia: `cd /opt/servidor-juegos/stack && docker compose up -d`.
 4. Copia los juegos a `/srv/juegos/biblioteca/roms/<consola>/` (por Samba o en el propio servidor) y pulsa Escanear en RomM.

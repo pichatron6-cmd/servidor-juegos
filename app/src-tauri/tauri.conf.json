@@ -37,5 +37,8 @@
       "nsis": { "languages": ["Spanish"], "installMode": "currentUser" },
       "wix": { "language": "es-ES" }
     }
+  },
+  "plugins": {
+    "updater": { "pubkey": "", "dangerousInsecureTransportProtocol": true, "requireSignedVersion": true }
   }
 }

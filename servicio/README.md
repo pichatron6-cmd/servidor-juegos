@@ -11,7 +11,7 @@ servicio/
 │   ├── db.ts            SQLite
 │   ├── emuladores.ts    Catálogo y versiones de GitHub
 │   ├── tailscale.ts     Claves de invitación con la API de Tailscale
-│   └── rutas/           etiquetas, invitaciones, juegos, novedades
+│   └── rutas/           actualizaciones, etiquetas, invitaciones, juegos, novedades
 ├── catalogo/emuladores.json
 └── test/api.test.ts     Pruebas con RomM, Tailscale y GitHub simulados
 ```
@@ -44,6 +44,10 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `GET /extra/invitaciones` | admin | Invitaciones creadas (nunca muestra las claves). |
 | `POST /extra/invitaciones` | admin | `{para, dias?: 7}` crea la clave con la API de Tailscale; o `{para, clave: "tskey-..."}` con una clave hecha a mano. Devuelve el `codigo` para el amigo. |
 | `DELETE /extra/invitaciones/:id` | admin | Revoca la clave en Tailscale. |
+| `GET /extra/app` | todos | Versión de la app que tiene el servidor y si hubo error al bajarla. |
+| `POST /extra/app/comprobar` | admin | Baja ya la última versión publicada en GitHub (`APP_REPO`). Si no, se mira cada 6 horas. |
+| `GET /extra/app/actualizacion/:plataforma/:version?base=` | todos | Para el actualizador de la app (formato de Tauri). 204 si no hay nada más nuevo. |
+| `GET /extra/app/archivos/:version/:archivo` | todos | El paquete de actualización. |
 
 ### Formato del código de invitación
 
@@ -62,7 +66,7 @@ Hace falta Node 22.18 o superior (ejecuta TypeScript directamente, sin compilar)
 ```bash
 cd servicio
 npm install
-npm test                                   # 7 pruebas con RomM, Tailscale y GitHub simulados
+npm test                                   # 9 pruebas con RomM, Tailscale y GitHub simulados
 RUTA_DB=./dev.db ROMM_URL=http://servidor npm run dev
 ```
 

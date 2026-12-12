@@ -99,9 +99,31 @@ Crea un borrador en **Releases** con todos los instaladores; revísalo y publíc
 
 Para compilar en tu PC: `npm run conector && npm run tauri build`.
 
+## Actualización automática
+
+La app mira en el servidor si hay una versión nueva al entrar y cada 6 horas. Si la hay, sale «Versión X disponible · Actualizar y reiniciar» en la barra de arriba: la baja por Tailscale, comprueba la firma, la instala y se reinicia. En Linux se actualiza el `.deb` (pide la contraseña de administrador) o el AppImage.
+
+Cómo llega una versión nueva a los amigos:
+
+1. La CI firma los paquetes de actualización con la clave del actualizador de Tauri (no es la firma de Windows o Apple: es gratis).
+2. Al publicar el borrador de **Releases**, el servicio del servidor la baja de GitHub (cada 6 horas, o al momento con `POST /extra/app/comprobar` como admin) y la guarda en `/srv/romm/servicio/app/`.
+3. Las apps de los amigos la ven y se actualizan. Nadie necesita cuenta de GitHub.
+
+Puesta en marcha (una vez):
+
+1. En tu PC, dentro de `app/`: `npx tauri signer generate -w ~/.tauri/el-baul.key`. Pide una contraseña. **Guarda el archivo y la contraseña**: si se pierden, las apps ya instaladas no aceptarán actualizaciones y habrá que reinstalarlas a mano.
+2. En GitHub, **Settings → Secrets and variables → Actions**:
+   - Secreto `TAURI_SIGNING_PRIVATE_KEY`: el contenido de `~/.tauri/el-baul.key`.
+   - Secreto `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: la contraseña.
+   - Variable `CLAVE_ACTUALIZACION_PUBLICA`: el contenido de `~/.tauri/el-baul.key.pub`.
+3. En el servidor, en `stack/.env`: `APP_REPO=pichatron6-cmd/servidor-juegos` y un `GITHUB_TOKEN` *fine-grained* con permiso de lectura de **Contents** en ese repositorio. Luego `docker compose up -d`.
+4. Publica una versión (`git tag app-v0.2.0 && git push origin app-v0.2.0`, y publica el borrador). La versión sale de la etiqueta.
+
+Solo se actualizan solas las apps instaladas desde una versión compilada con la clave: los instaladores de antes hay que cambiarlos a mano una vez.
+
 ## Pendiente para próximas versiones
 
-- Firma de los instaladores y actualización automática de la app.
+- Firma de los instaladores (de momento no: cuesta dinero y el aviso solo sale al instalar).
 - Subir un juego que es una carpeta sin comprimirlo antes (PS3, PC).
 - Capturas y fondo propios en el asistente (ahora los trae RomM con los metadatos).
 - RetroArch: elegir el núcleo de cada consola al pulsar Jugar (ahora se abre RetroArch con el juego y hay que elegirlo).

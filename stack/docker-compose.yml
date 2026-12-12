@@ -84,6 +84,8 @@ services:
       - TS_OAUTH_CLIENT_SECRET=${TS_OAUTH_CLIENT_SECRET:-}
       - TS_ETIQUETA_AMIGOS=${TS_ETIQUETA_AMIGOS:-tag:amigos}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      # De dónde salen las actualizaciones de la app (necesita GITHUB_TOKEN con lectura si es privado)
+      - APP_REPO=${APP_REPO:-}
     volumes:
       - ${DATOS_DIR:-/srv/romm}/servicio:/datos
     depends_on:

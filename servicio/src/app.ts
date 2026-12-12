@@ -11,6 +11,7 @@ import { rutasEtiquetas } from './rutas/etiquetas.ts';
 import { rutasJuegos } from './rutas/juegos.ts';
 import { rutasNovedades } from './rutas/novedades.ts';
 import { rutasInvitaciones } from './rutas/invitaciones.ts';
+import { crearActualizaciones } from './rutas/actualizaciones.ts';
 
 export const VERSION = '0.1.0';
 
@@ -21,6 +22,8 @@ export interface Opciones {
   tailscale: Tailscale;
   servidor: { host: string; puerto: number; nombre: string };
   githubToken?: string;
+  // Actualizaciones de la app: carpeta donde se guardan y repositorio de GitHub de donde salen.
+  app?: { dir: string; repo?: string };
   fetcher?: typeof fetch;
 }
 
@@ -28,6 +31,7 @@ export function crearApp(o: Opciones) {
   const app = new Hono<{ Variables: Variables }>().basePath('/extra');
   const auth = crearAutenticador(o.rommUrl, o.fetcher);
   const emuladores = crearComprobador(o.db, o.catalogo, { githubToken: o.githubToken, fetcher: o.fetcher });
+  const actualizaciones = crearActualizaciones({ dir: o.app?.dir ?? '/datos/app', repo: o.app?.repo, githubToken: o.githubToken, fetcher: o.fetcher });
   const idsEmuladores = new Set(o.catalogo.emuladores.map((e) => e.id));
 
   app.onError((err, c) => {
@@ -55,6 +59,7 @@ export function crearApp(o: Opciones) {
   app.route('/juegos', rutasJuegos(o.db, () => idsEmuladores));
   app.route('/novedades', rutasNovedades(o.db));
   app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
+  app.route('/app', actualizaciones.rutas());
 
-  return { app, emuladores };
+  return { app, emuladores, actualizaciones };
 }

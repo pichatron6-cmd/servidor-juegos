@@ -42,14 +42,31 @@ jq -n --arg t "$AVISOS_NTFY_TEMA" --arg ti "$titulo" --arg m "$mensaje" --argjso
 SCRIPT
 chmod 755 /usr/local/bin/aviso-servidor
 
-# Servicio que avisa cuando falla otro (se engancha con OnFailure=)
+# Servicio que avisa cuando falla otro (se engancha con OnFailure=).
+# Manda solo el registro de la ejecución que ha fallado, no el de ejecuciones anteriores.
+cat > /usr/local/bin/aviso-fallo <<'SCRIPT'
+#!/usr/bin/env bash
+# aviso-fallo NOMBRE: NOMBRE es la unidad sin instancia (btrfs-scrub, copia-servidor-juegos)
+patron="$1"
+unidad=$(systemctl list-units --failed --all --plain --no-legend "$patron*" | awk 'NR==1{print $1}')
+id=""
+[[ -n "$unidad" ]] && id=$(systemctl show -p InvocationID --value "$unidad")
+if [[ -n "$id" ]]; then
+  registro=$(journalctl _SYSTEMD_INVOCATION_ID="$id" + INVOCATION_ID="$id" -n 15 --no-pager -o cat)
+else
+  registro=$(journalctl -u "$patron*" -n 15 --no-pager -o cat)
+fi
+unidad=${unidad:-$patron}
+exec aviso-servidor "Ha fallado ${unidad%.service}" "$registro" 5
+SCRIPT
+chmod 755 /usr/local/bin/aviso-fallo
 cat > /etc/systemd/system/aviso-fallo@.service <<'UNIT'
 [Unit]
 Description=Aviso de fallo de %i
 
 [Service]
 Type=oneshot
-ExecStart=/bin/sh -c 'aviso-servidor "Ha fallado %i" "$(journalctl -u "%i*" -n 15 --no-pager -o cat)" 5'
+ExecStart=/usr/local/bin/aviso-fallo %i
 UNIT
 
 paso "Avisos si fallan la copia diaria o el scrub"

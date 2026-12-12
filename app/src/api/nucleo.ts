@@ -66,6 +66,17 @@ export interface InfoArchivo {
 }
 export const infoArchivo = (ruta: string) => llamar<InfoArchivo>('info_archivo', { ruta });
 
+// Actualización de la app desde el servidor (ver src-tauri/src/actualizacion.rs)
+export interface Novedad {
+  version: string;
+  actual: string;
+  notas: string | null;
+}
+export const buscarActualizacion = () => llamar<Novedad | null>('buscar_actualizacion');
+export const instalarActualizacion = () => llamar('instalar_actualizacion');
+export const alAvanceActualizacion = (f: (a: { hechos: number; total: number | null }) => void) =>
+  escuchar<{ hechos: number; total: number | null }>('actualizacion', f);
+
 // Partidas guardadas en el servidor (ver src-tauri/src/partidas.rs)
 export interface VersionPartidas {
   version: number;

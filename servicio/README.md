@@ -11,7 +11,7 @@ servicio/
 │   ├── db.ts            SQLite
 │   ├── emuladores.ts    Catálogo y versiones de GitHub
 │   ├── tailscale.ts     Claves de invitación con la API de Tailscale
-│   └── rutas/           carpetas, etiquetas, invitaciones, juegos, novedades, partidas
+│   └── rutas/           actualizaciones, carpetas, etiquetas, invitaciones, juegos, novedades, partidas
 ├── catalogo/emuladores.json
 └── test/               Pruebas con RomM, Tailscale y GitHub simulados
 ```
@@ -44,6 +44,10 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `GET /extra/invitaciones` | admin | Invitaciones creadas (nunca muestra las claves). |
 | `POST /extra/invitaciones` | admin | `{para, dias?: 7}` crea la clave con la API de Tailscale; o `{para, clave: "tskey-..."}` con una clave hecha a mano. Devuelve el `codigo` para el amigo. |
 | `DELETE /extra/invitaciones/:id` | admin | Revoca la clave en Tailscale. |
+| `GET /extra/app` | todos | Versión de la app que tiene el servidor y si hubo error al bajarla. |
+| `POST /extra/app/comprobar` | admin | Baja ya la última versión publicada en GitHub (`APP_REPO`). Si no, se mira cada 6 horas. |
+| `GET /extra/app/actualizacion/:plataforma/:version?base=` | todos | Para el actualizador de la app (formato de Tauri). 204 si no hay nada más nuevo. |
+| `GET /extra/app/archivos/:version/:archivo` | todos | El paquete de actualización. |
 | `POST /extra/carpetas` | editor | Empieza a subir un juego que es una carpeta: `{consola: "<fs_slug>", nombre, archivos: [{ruta, tamano}]}`. Las rutas van con `/` y no pueden salir de la carpeta. Devuelve `{id}`. |
 | `PUT /extra/carpetas/:id/archivos/:indice?desde=N` | quien la empezó | Añade un trozo (como mucho 64 MiB, cuerpo en bruto) al archivo `indice`. `desde` tiene que ser lo que ya hay; si no, 409 con `recibido`. |
 | `GET /extra/carpetas/:id` | quien la empezó | Lo recibido de cada archivo, para reanudar. |

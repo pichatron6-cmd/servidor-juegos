@@ -11,7 +11,7 @@ const puerto = Number(env.PUERTO ?? 3000);
 const db = abrirDB(env.RUTA_DB ?? '/datos/servicio.db');
 const catalogo = cargarCatalogo(env.RUTA_CATALOGO ?? fileURLToPath(new URL('../catalogo/emuladores.json', import.meta.url)));
 
-const { app, emuladores } = crearApp({
+const { app, emuladores, actualizaciones } = crearApp({
   db,
   rommUrl: (env.ROMM_URL ?? 'http://romm:8080').replace(/\/$/, ''),
   catalogo,
@@ -26,11 +26,13 @@ const { app, emuladores } = crearApp({
     nombre: env.BIBLIOTECA_NOMBRE ?? 'Biblioteca',
   },
   githubToken: env.GITHUB_TOKEN || undefined,
+  app: { dir: env.APP_DIR ?? '/datos/app', repo: env.APP_REPO || undefined },
   libreria: env.LIBRERIA_DIR ?? '/biblioteca',
   partidas: env.PARTIDAS_DIR ?? '/datos/partidas',
 });
 
 if (env.COMPROBAR_EMULADORES !== 'no') emuladores.programar(24);
+if (env.APP_REPO && env.COMPROBAR_APP !== 'no') actualizaciones.programar(6);
 
 const servidor = serve({ fetch: app.fetch, port: puerto }, () => {
   console.log(`biblioteca-servicio ${VERSION} escuchando en el puerto ${puerto}`);

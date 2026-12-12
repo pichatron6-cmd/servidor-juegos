@@ -11,6 +11,7 @@ import { rutasEtiquetas } from './rutas/etiquetas.ts';
 import { rutasJuegos } from './rutas/juegos.ts';
 import { rutasNovedades } from './rutas/novedades.ts';
 import { rutasInvitaciones } from './rutas/invitaciones.ts';
+import { crearActualizaciones } from './rutas/actualizaciones.ts';
 import { rutasCarpetas } from './rutas/carpetas.ts';
 import { rutasPartidas } from './rutas/partidas.ts';
 
@@ -23,6 +24,8 @@ export interface Opciones {
   tailscale: Tailscale;
   servidor: { host: string; puerto: number; nombre: string };
   githubToken?: string;
+  // Actualizaciones de la app: carpeta donde se guardan y repositorio de GitHub de donde salen.
+  app?: { dir: string; repo?: string };
   // Carpeta de la biblioteca de RomM (la que tiene roms/), para subir juegos que son carpetas.
   libreria?: string;
   // Dónde se guardan las partidas que sube la app.
@@ -34,6 +37,7 @@ export function crearApp(o: Opciones) {
   const app = new Hono<{ Variables: Variables }>().basePath('/extra');
   const auth = crearAutenticador(o.rommUrl, o.fetcher);
   const emuladores = crearComprobador(o.db, o.catalogo, { githubToken: o.githubToken, fetcher: o.fetcher });
+  const actualizaciones = crearActualizaciones({ dir: o.app?.dir ?? '/datos/app', repo: o.app?.repo, githubToken: o.githubToken, fetcher: o.fetcher });
   const idsEmuladores = new Set(o.catalogo.emuladores.map((e) => e.id));
 
   app.onError((err, c) => {
@@ -61,8 +65,9 @@ export function crearApp(o: Opciones) {
   app.route('/juegos', rutasJuegos(o.db, () => idsEmuladores));
   app.route('/novedades', rutasNovedades(o.db));
   app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
+  app.route('/app', actualizaciones.rutas());
   app.route('/carpetas', rutasCarpetas(o.libreria));
   app.route('/partidas', rutasPartidas(o.db, o.partidas ?? '/datos/partidas'));
 
-  return { app, emuladores };
+  return { app, emuladores, actualizaciones };
 }

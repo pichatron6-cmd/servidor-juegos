@@ -1,3 +1,4 @@
+mod actualizacion;
 mod ajustes;
 mod conexion;
 mod emuladores;
@@ -16,16 +17,19 @@ struct EstadoApp {
     carpeta_juegos: Option<std::path::PathBuf>,
     version: &'static str,
     sistema: &'static str,
+    /// Si esta compilación sabe actualizarse sola (lleva la clave pública de la CI)
+    actualizable: bool,
 }
 
 /// Lo que la interfaz necesita al arrancar para decidir qué pantalla enseñar.
 #[tauri::command]
-fn estado_app(estado: State<'_, Estado>) -> EstadoApp {
+fn estado_app(app: tauri::AppHandle, estado: State<'_, Estado>) -> EstadoApp {
     let a = estado.ajustes();
     EstadoApp {
         servidor: a.servidor,
         carpeta_juegos: a.carpeta_juegos,
         version: env!("CARGO_PKG_VERSION"),
+        actualizable: actualizacion::activa(&app),
         sistema: if cfg!(windows) {
             "windows"
         } else if cfg!(target_os = "macos") {
@@ -72,6 +76,7 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
             let config = app.path().app_config_dir()?;
             let datos = app.path().app_local_data_dir()?;
@@ -92,6 +97,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             estado_app,
+            actualizacion::buscar_actualizacion,
+            actualizacion::instalar_actualizacion,
             info_archivo,
             conexion::conectar_invitacion,
             conexion::conectar_directo,

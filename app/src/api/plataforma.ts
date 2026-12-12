@@ -25,6 +25,8 @@ export interface EstadoApp {
   carpeta_juegos: string | null;
   version: string;
   sistema: 'windows' | 'linux' | 'macos';
+  /** Si esta compilación sabe actualizarse sola desde el servidor */
+  actualizable: boolean;
 }
 
 export class ErrorApp extends Error {
@@ -77,6 +79,7 @@ export async function estadoApp(): Promise<EstadoApp> {
     carpeta_juegos: null,
     version: 'dev',
     sistema: 'windows',
+    actualizable: false,
   };
 }
 

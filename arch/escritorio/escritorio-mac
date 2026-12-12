@@ -1,0 +1,137 @@
+#!/usr/bin/env bash
+# Aplica a la cuenta actual el escritorio estilo Mac (tema MacTahoe, barra
+# superior, dock y widgets del estado del equipo). Lo instala el paso 9.
+#   escritorio-mac            aplica si aún no se aplicó esta versión
+#   escritorio-mac --forzar   vuelve a aplicarlo (reemplaza paneles y widgets)
+#   escritorio-mac --claro / --oscuro   cambia el color y lo aplica
+# Se ejecuta como tu usuario, dentro de la sesión de Plasma, nunca con sudo.
+set -euo pipefail
+
+DATOS=/usr/local/share/escritorio-mac
+# shellcheck source=/dev/null
+source "$DATOS/config"
+ESTADO="${XDG_STATE_HOME:-$HOME/.local/state}/escritorio-mac"
+REGISTRO="$ESTADO/registro.txt"
+mkdir -p "$ESTADO"
+
+modo=normal
+case "${1:-}" in
+  --auto) modo=auto ;;
+  --forzar) modo=forzar ;;
+  --claro) modo=forzar; COLOR=claro ;;
+  --oscuro) modo=forzar; COLOR=oscuro ;;
+  "") ;;
+  *) echo "Uso: escritorio-mac [--forzar|--claro|--oscuro]"; exit 1 ;;
+esac
+
+[[ $EUID -ne 0 ]] || { echo "Ejecútalo con tu usuario, sin sudo."; exit 1; }
+if [[ $modo != forzar && "$(cat "$ESTADO/version" 2>/dev/null)" == "$VERSION" ]]; then
+  exit 0
+fi
+[[ $modo == auto ]] && exec >>"$REGISTRO" 2>&1
+echo "== $(date '+%F %T') aplicando escritorio estilo Mac ($COLOR)"
+
+if [[ $COLOR == claro ]]; then
+  ASPECTO=com.github.vinceliuice.MacTahoe-Light
+  ICONOS=MacTahoe-light
+  CURSOR=MacTahoe-cursors
+  KVANTUM=MacTahoe
+  ESTILO=kvantum
+else
+  ASPECTO=com.github.vinceliuice.MacTahoe-Dark
+  ICONOS=MacTahoe-dark
+  CURSOR=MacTahoe-dark-cursors
+  KVANTUM=MacTahoeDark
+  ESTILO=kvantum-dark
+fi
+
+kw() { kwriteconfig6 "$@"; }
+
+# Espera a que la shell de Plasma esté en el bus de sesión (máx. 60 s)
+plasma_listo() {
+  dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
+    org.freedesktop.DBus.NameHasOwner string:org.kde.plasmashell 2>/dev/null | grep -q true
+}
+for _ in $(seq 60); do plasma_listo && break; sleep 1; done
+plasma_listo || { echo "Plasma no responde; vuelve a probar con: escritorio-mac --forzar"; exit 1; }
+
+# 1. Aspecto global (colores, tema de Plasma, decoración, iconos) sin tocar paneles
+plasma-apply-lookandfeel --apply "$ASPECTO" || true
+plasma-apply-colorscheme "MacTahoe${ASPECTO##*-}" >/dev/null || true
+plasma-apply-cursortheme "$CURSOR" >/dev/null || true
+kw --file kdeglobals --group Icons --key Theme "$ICONOS"
+kw --file kdeglobals --group KDE --key widgetStyle "$ESTILO"
+kw --file kcminputrc --group Mouse --key cursorTheme "$CURSOR"
+mkdir -p "$HOME/.config/Kvantum"
+kw --file "$HOME/.config/Kvantum/kvantum.kvconfig" --group General --key theme "$KVANTUM"
+
+# 2. Botones de ventana a la izquierda (cerrar, minimizar, maximizar) y transparencias
+kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
+kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnRight ""
+kw --file kwinrc --group Plugins --key blurEnabled true
+kw --file kwinrc --group Plugins --key contrastEnabled true
+# Animaciones algo más cortas: se nota más ágil y gasta menos
+kw --file kdeglobals --group KDE --key AnimationDurationFactor 0.7
+
+# 3. Fuente Inter, parecida a la del sistema de Mac
+if fc-list | grep -qi 'Inter'; then
+  for clave in font menuFont toolBarFont; do
+    kw --file kdeglobals --group General --key "$clave" "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  done
+  kw --file kdeglobals --group General --key smallestReadableFont "Inter,8,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
+  kw --file kdeglobals --group WM --key activeFont "Inter,10,-1,5,600,0,0,0,0,0,0,0,0,0,0,1"
+fi
+
+# 4. Menos consumo: sin indexador de archivos en esta cuenta
+kw --file baloofilerc --group "Basic Settings" --key Indexing-Enabled false
+command -v balooctl6 >/dev/null && balooctl6 disable >/dev/null 2>&1 || true
+
+# 5. Sensores disponibles en este equipo (en una máquina virtual saldrán pocos)
+SENSORES=$(timeout 20 kstatsviewer --list 2>/dev/null | awk '{print $1}' || true)
+hay() { grep -qxF "$1" <<<"$SENSORES"; }
+json() { # lista de ids -> ["a","b"]
+  local primero=1
+  printf '['
+  for s in "$@"; do
+    [[ $primero -eq 1 ]] || printf ','
+    printf '"%s"' "$s"
+    primero=0
+  done
+  printf ']'
+}
+
+uso=(cpu/all/usage memory/physical/usedPercent)
+temps=(cpu/all/averageFrequency)
+consumo=()
+hay cpu/all/maximumTemperature && temps+=(cpu/all/maximumTemperature)
+while read -r g; do
+  [[ -n $g ]] || continue
+  uso+=("$g/usage")
+  for p in temperature coreFrequency; do hay "$g/$p" && temps+=("$g/$p"); done
+  hay "$g/power" && consumo+=("$g/power")
+done < <(grep -oE '^gpu/gpu[0-9]+' <<<"$SENSORES" | sort -u)
+mapfile -t ventiladores < <(grep -E '^lmsensors/.+/fan[0-9]+$' <<<"$SENSORES" | head -6)
+mapfile -t potencias < <(grep -E '^lmsensors/.+/power[0-9]+$' <<<"$SENSORES" | head -4)
+consumo+=("${ventiladores[@]}" "${potencias[@]}")
+barra=(cpu/all/usage)
+hay cpu/all/maximumTemperature && barra+=(cpu/all/maximumTemperature)
+
+echo "Uso: ${uso[*]}"
+echo "Temperaturas y frecuencias: ${temps[*]}"
+echo "Ventiladores y consumo: ${consumo[*]:-ninguno (normal en una máquina virtual)}"
+
+# 6. Paneles y widgets
+js=$(sed \
+  -e "s|__BARRA__|$(json "${barra[@]}")|" \
+  -e "s|__USO__|$(json "${uso[@]}")|" \
+  -e "s|__TEMPS__|$(json "${temps[@]}")|" \
+  -e "s|__CONSUMO__|$(json "${consumo[@]}")|" \
+  "$DATOS/disposicion.js")
+dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell \
+  org.kde.PlasmaShell.evaluateScript "string:$js" >/dev/null
+
+# Recarga KWin para que tome decoración y efectos
+dbus-send --session --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null || true
+
+echo "$VERSION" > "$ESTADO/version"
+echo "Listo. Si algo no cambia (cursor, fuente), cierra sesión y vuelve a entrar."

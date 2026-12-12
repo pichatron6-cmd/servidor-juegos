@@ -2214,7 +2214,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "la-estanteria"
+name = "el-baul"
 version = "0.1.0"
 dependencies = [
  "base64 0.22.1",

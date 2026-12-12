@@ -28,7 +28,7 @@ impl Estado {
             sesion: tokio::sync::Mutex::new(Sesion::default()),
             transferencias: Registro::default(),
             http: reqwest::Client::builder()
-                .user_agent(concat!("la-estanteria/", env!("CARGO_PKG_VERSION")))
+                .user_agent(concat!("el-baul/", env!("CARGO_PKG_VERSION")))
                 .connect_timeout(std::time::Duration::from_secs(20))
                 .build()
                 .expect("cliente HTTP"),

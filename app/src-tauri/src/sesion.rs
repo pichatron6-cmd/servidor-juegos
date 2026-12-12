@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, State};
 
+// Nombre interno de antes del cambio a El Baúl: así nadie tiene que volver a iniciar sesión.
 const SERVICIO_LLAVERO: &str = "la-estanteria";
 const CUENTA_LLAVERO: &str = "sesion-romm";
 

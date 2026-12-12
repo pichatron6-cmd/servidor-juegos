@@ -1,4 +1,4 @@
-# Compila los instaladores de La Estantería para Windows, macOS y Linux.
+# Compila los instaladores de El Baúl para Windows, macOS y Linux.
 # - En cada cambio de app/ (push o PR): pruebas y los instaladores como artefactos
 #   descargables desde la pestaña Actions (caducan a los 30 días).
 # - Al subir una etiqueta app-v* (p. ej. app-v0.1.0): además, un borrador de
@@ -43,6 +43,9 @@ jobs:
 
   instaladores:
     needs: pruebas
+    # A nivel de trabajo: el `if` de un paso no ve el `env` de ese mismo paso
+    env:
+      HAY_CLAVE: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -98,12 +101,10 @@ jobs:
           npx tauri build --target ${{ matrix.triple }} --bundles ${{ matrix.paquetes }} "${extra[@]}"
       - name: Paquetes de actualización
         if: env.HAY_CLAVE == 'true'
-        env:
-          HAY_CLAVE: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
         run: node scripts/paquetes-actualizacion.mjs ${{ matrix.triple }}
       - uses: actions/upload-artifact@v4
         with:
-          name: la-estanteria-${{ matrix.nombre }}
+          name: el-baul-${{ matrix.nombre }}
           retention-days: 30
           path: |
             app/src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*.exe
@@ -117,7 +118,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          name: La Estantería ${{ github.ref_name }}
+          name: El Baúl ${{ github.ref_name }}
           files: |
             app/actualizacion/*
             app/src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*.exe

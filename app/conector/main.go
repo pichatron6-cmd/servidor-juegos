@@ -1,4 +1,4 @@
-// Conector de La Estantería: lleva las peticiones de la app al servidor de la
+// Conector de El Baúl: lleva las peticiones de la app al servidor de la
 // biblioteca por la red privada de Tailscale, sin que el amigo tenga que
 // instalar Tailscale.
 //
@@ -142,7 +142,7 @@ func main() {
 	estado := flag.String("estado", "", "carpeta donde Tailscale guarda la identidad de este equipo")
 	servidor := flag.String("servidor", "", "servidor y puerto dentro de Tailscale, p. ej. servidor:80")
 	claveTS := flag.String("clave-ts", "", "clave de Tailscale de la invitación (solo la primera vez)")
-	nombre := flag.String("nombre", "estanteria", "nombre de este equipo en Tailscale")
+	nombre := flag.String("nombre", "baul", "nombre de este equipo en Tailscale")
 	directo := flag.String("directo", "", "URL del servidor sin Tailscale (red de casa o pruebas)")
 	flag.Parse()
 	log.SetOutput(os.Stderr)

@@ -12,7 +12,7 @@ volumes:
 
 services:
   romm:
-    image: rommapp/romm:${ROMM_VERSION:-latest}
+    image: rommapp/romm:${ROMM_VERSION:-5.5.2}
     container_name: romm
     restart: unless-stopped
     environment:

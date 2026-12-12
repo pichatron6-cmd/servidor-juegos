@@ -7,6 +7,7 @@ cargar_config
 paso "Copiando el código a $CODIGO_DIR"
 mkdir -p "$CODIGO_DIR"
 rsync -a --delete --exclude node_modules --exclude .git --exclude 'stack/.env' --exclude 'arch/config.env' \
+  --exclude /app --exclude /vm --exclude /.github \
   "$REPO/" "$CODIGO_DIR/"
 
 cd "$CODIGO_DIR/stack" || exit 1

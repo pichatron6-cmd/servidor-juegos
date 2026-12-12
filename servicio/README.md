@@ -1,0 +1,70 @@
+# servicio/: el servicio propio de la biblioteca
+
+Complementa a RomM con lo que la app necesita y RomM no tiene: invitaciones de Tailscale, etiquetas del grupo, notas, emulador recomendado por juego, novedades y catálogo de emuladores. Node + [Hono](https://hono.dev) + SQLite, sin cuentas propias: la sesión es la de RomM. Corre en el contenedor `biblioteca-servicio` de [stack/](../stack/README.md), detrás de Caddy en `/extra`.
+
+```
+servicio/
+├── src/
+│   ├── index.ts         Arranque
+│   ├── app.ts           Rutas y errores
+│   ├── auth.ts          Quién es cada petición (pregunta a RomM) y su nivel
+│   ├── db.ts            SQLite
+│   ├── emuladores.ts    Catálogo y versiones de GitHub
+│   ├── tailscale.ts     Claves de invitación con la API de Tailscale
+│   └── rutas/           etiquetas, invitaciones, juegos, novedades
+├── catalogo/emuladores.json
+└── test/api.test.ts     Pruebas con RomM, Tailscale y GitHub simulados
+```
+
+## API
+
+Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que se usa con RomM (`Bearer <token de /api/token>` o usuario y contraseña). El servicio pregunta a RomM quién es (`/api/users/me`) y guarda la respuesta 60 segundos. Niveles: **admin** (rol admin en RomM), **editor** (grupo Editor o ámbito `roms.write`) y **lector** (el resto). Los errores vuelven como `{"error": "mensaje"}`.
+
+| Método y ruta | Quién | Qué hace |
+|---|---|---|
+| `GET /extra/salud` | sin sesión | Comprueba que el servidor responde; devuelve el nombre de la biblioteca. |
+| `GET /extra/yo` | todos | Usuario y nivel. |
+| `GET /extra/consolas` | todos | Por consola de RomM: nombre, emulador recomendado y si necesita BIOS. |
+| `GET /extra/emuladores` | todos | Catálogo con versión más reciente, enlaces oficiales y descargas por sistema. Se comprueba en GitHub una vez al día. |
+| `POST /extra/emuladores/comprobar` | admin | Comprueba las versiones ahora. |
+| `GET /extra/etiquetas` | todos | Etiquetas del grupo con su categoría y número de juegos. |
+| `POST /extra/etiquetas` | admin | Crea una etiqueta: `{nombre, categoria?, color?}`. |
+| `PATCH /extra/etiquetas/:id`, `DELETE /extra/etiquetas/:id` | admin | Renombrar o borrar. |
+| `GET /extra/juegos?etiquetas=1,2&subido_por=ana` | todos | Ids de RomM que cumplen los filtros (todas las etiquetas a la vez). |
+| `GET /extra/juegos/resumen?roms=1,2,3` | todos | Etiquetas, emulador, quién lo subió y número de notas de varios juegos, para la rejilla del catálogo. |
+| `GET /extra/juegos/:romId` | todos | Ficha: info, etiquetas y notas. |
+| `PUT /extra/juegos/:romId/etiquetas` | todos | Deja exactamente las etiquetas `{etiquetas: [ids]}`. |
+| `PUT /extra/juegos/:romId/emulador` | editor | Emulador recomendado y ajustes: `{emulador, ajustes}`. |
+| `POST /extra/juegos/:romId/subido` | editor | La app lo llama al terminar el asistente de subida: `{nombre?, consola?}`. Guarda quién lo subió y lo anuncia en novedades. |
+| `GET/POST /extra/juegos/:romId/notas` | todos | Notas del juego; crear con `{texto}`. |
+| `PATCH/DELETE /extra/juegos/notas/:id` | autor (borrar: también admin) | Editar o borrar una nota. |
+| `DELETE /extra/juegos/:romId` | admin | Limpia los datos de un juego borrado en RomM. |
+| `GET /extra/novedades` | todos | Destacado, últimas subidas y actividad del grupo. Los "subidos recientemente" con portada salen de RomM. |
+| `PUT /extra/novedades/destacado` | admin | `{rom_id, texto?}` |
+| `GET /extra/invitaciones` | admin | Invitaciones creadas (nunca muestra las claves). |
+| `POST /extra/invitaciones` | admin | `{para, dias?: 7}` crea la clave con la API de Tailscale; o `{para, clave: "tskey-..."}` con una clave hecha a mano. Devuelve el `codigo` para el amigo. |
+| `DELETE /extra/invitaciones/:id` | admin | Revoca la clave en Tailscale. |
+
+### Formato del código de invitación
+
+`BIBLIO1.` seguido de JSON en base64url:
+
+```json
+{ "v": 1, "k": "tskey-auth-…", "h": "servidor", "p": 80, "n": "Biblioteca", "para": "Luis" }
+```
+
+La app lo decodifica, arranca su conector `tsnet` con la clave `k` y a partir de ahí habla con `http://h:p`. La clave es de un solo uso: una vez dentro, el dispositivo del amigo queda en la red con `tag:amigos`. Para quitarle el acceso, borra su dispositivo en la consola de Tailscale o desactiva su cuenta de RomM.
+
+## Desarrollo
+
+Hace falta Node 22.18 o superior (ejecuta TypeScript directamente, sin compilar).
+
+```bash
+cd servicio
+npm install
+npm test                                   # 7 pruebas con RomM, Tailscale y GitHub simulados
+RUTA_DB=./dev.db ROMM_URL=http://servidor npm run dev
+```
+
+El catálogo de emuladores está en `servicio/catalogo/emuladores.json`: para añadir uno o cambiar el recomendado de una consola, se edita ese archivo y se reconstruye (`docker compose up -d --build`).
+

@@ -2,6 +2,7 @@ mod ajustes;
 mod conexion;
 mod emuladores;
 mod estado;
+mod partidas;
 mod sesion;
 mod transferencias;
 
@@ -107,6 +108,12 @@ pub fn run() {
             transferencias::reanudar_transferencia,
             transferencias::cancelar_transferencia,
             transferencias::quitar_transferencia,
+            partidas::partidas_estado,
+            partidas::partidas_antes_de_jugar,
+            partidas::partidas_subir,
+            partidas::partidas_bajar,
+            partidas::partidas_fijar_carpeta,
+            partidas::partidas_abrir_copias,
             emuladores::instalar_emulador,
             emuladores::fijar_ejecutable_emulador,
             emuladores::quitar_emulador,

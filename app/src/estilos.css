@@ -204,3 +204,7 @@ textarea.entrada { height: auto; min-height: 88px; padding: 10px 14px; resize: v
   .ficha { grid-template-columns: 220px minmax(0, 1fr); }
   .dos { grid-template-columns: minmax(0, 1fr); }
 }
+
+.aviso-partidas { margin-right: 8px; border: 1px solid #2a2f39; background: #161a21; border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; color: inherit; }
+.aviso-partidas.bien { color: var(--bien); }
+.aviso-partidas.aviso { color: #f5d9a8; border-color: #4a3a1c; }

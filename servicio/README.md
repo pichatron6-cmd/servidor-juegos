@@ -11,7 +11,7 @@ servicio/
 │   ├── db.ts            SQLite
 │   ├── emuladores.ts    Catálogo y versiones de GitHub
 │   ├── tailscale.ts     Claves de invitación con la API de Tailscale
-│   └── rutas/           carpetas, etiquetas, invitaciones, juegos, novedades
+│   └── rutas/           carpetas, etiquetas, invitaciones, juegos, novedades, partidas
 ├── catalogo/emuladores.json
 └── test/               Pruebas con RomM, Tailscale y GitHub simulados
 ```
@@ -49,8 +49,12 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `GET /extra/carpetas/:id` | quien la empezó | Lo recibido de cada archivo, para reanudar. |
 | `POST /extra/carpetas/:id/terminar` | quien la empezó | Comprueba que está todo y mueve la carpeta a `roms/<consola>/<nombre>`; RomM la registra al vigilar la carpeta. |
 | `DELETE /extra/carpetas/:id` | quien la empezó | Cancela y borra lo recibido. Las subidas abandonadas se borran solas a la semana. |
+| `GET /extra/partidas` | todos | Última versión de las partidas de cada emulador de quien pregunta. |
+| `GET /extra/partidas/:emulador/versiones` | todos | Versiones guardadas (las 10 últimas). |
+| `GET /extra/partidas/:emulador/:version` | todos | Baja el ZIP de una versión (`ultima` para la más nueva). |
+| `PUT /extra/partidas/:emulador?base=N` | todos | Sube un ZIP como versión nueva. `base` es la versión de la que partía el equipo; si ya hay otra más nueva responde 409 con `version`. Cabecera opcional `x-equipo`. |
 
-#Las carpetas se reciben en `.estanteria-subidas/` dentro de la biblioteca (`LIBRERIA_DIR`, montada en `/biblioteca`), en el mismo disco que `roms/`, así que al terminar solo se mueven, sin copiar.
+Las carpetas se reciben en `.estanteria-subidas/` dentro de la biblioteca (`LIBRERIA_DIR`, montada en `/biblioteca`), en el mismo disco que `roms/`, así que al terminar solo se mueven, sin copiar.
 
 ### Formato del código de invitación
 
@@ -69,7 +73,7 @@ Hace falta Node 22.18 o superior (ejecuta TypeScript directamente, sin compilar)
 ```bash
 cd servicio
 npm install
-npm test                                   # 11 pruebas con RomM, Tailscale y GitHub simulados
+npm test                                   # pruebas con RomM, Tailscale y GitHub simulados
 RUTA_DB=./dev.db ROMM_URL=http://servidor npm run dev
 ```
 

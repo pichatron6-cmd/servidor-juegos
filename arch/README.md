@@ -41,6 +41,7 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | 07-servidor-app | Copia el código a `/opt/servidor-juegos`, genera `stack/.env` con claves nuevas y arranca RomM, el servicio y Caddy. |
 | 08-copias | Scrub mensual, fotos instantáneas diarias con btrbk (14 días) y copia diaria con restic de partidas, BIOS y bases de datos (si `RESTIC_REPO` está relleno). |
 | 09-escritorio-mac | Opcional (`ESCRITORIO_MAC=si`). Escritorio de Plasma con aspecto de Mac moderno y widgets del estado del equipo. Ver [Escritorio estilo Mac](#escritorio-estilo-mac). |
+| 11-actualizaciones | Busca cada 6 horas actualizaciones del sistema y librerías (pacman), AUR, Flatpak, contenedores, versión nueva de RomM, cambios del repositorio y noticias de Arch. Ventana **Actualizaciones** en el menú y el dock, aviso en la bandeja y `sudo actualizar-servidor` para actualizarlo todo. Ver [Actualizaciones](#actualizaciones). |
 
 ## Después de instalar
 
@@ -51,6 +52,28 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 5. Para crear invitaciones desde la app sin entrar a la consola de Tailscale, crea un cliente OAuth en https://login.tailscale.com/admin/settings/oauth con el ámbito **Auth Keys (write)** y la etiqueta `tag:amigos`, y pon su id y secreto en `TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`. Sin él, las invitaciones se crean pegando una clave hecha a mano en la consola (de un solo uso, preaprobada, con `tag:amigos`).
 
 Para actualizar RomM o el código, y si RomM no arranca, mira [stack/README.md](../stack/README.md).
+
+## Actualizaciones
+
+El paso 11 busca actualizaciones cada 6 horas, con prioridad baja y unos segundos de red, y deja el informe en `/var/lib/servidor-juegos/actualizaciones.txt`:
+
+| Qué mira | Cómo |
+|---|---|
+| Noticias de Arch publicadas desde la última actualización | https://archlinux.org/feeds/news/. Algunas piden pasos a mano antes de actualizar: salen las primeras, marcadas con `!`. |
+| Sistema y librerías | `checkupdates` (no toca la base de datos de pacman). Avisa si hace falta reiniciar (núcleo, systemd, glibc, gráficos). |
+| AUR | `paru -Qua`, si paru está instalado. |
+| Aplicaciones Flatpak | `flatpak remote-ls --updates`, si hay alguna instalada. |
+| Contenedores | Si RomM, MariaDB o Caddy tienen una imagen nueva con la misma etiqueta. Además, si hay una versión de RomM más nueva que la fijada en `ROMM_VERSION`. |
+| Este repositorio | Cambios nuevos en GitHub sobre la copia desde la que ejecutaste `instalar.sh`. |
+
+Dónde se ve:
+
+- **Ventana Actualizaciones** (menú de aplicaciones y dock del paso 9): enseña el informe y, para quien tiene sudo, ofrece **Actualizar ahora** o **Buscar otra vez**.
+- **Aviso en la bandeja de Plasma** cuando aparece algo nuevo; pulsando **Ver** se abre la ventana.
+- **Terminal**: `actualizaciones --ver` (último informe) o `sudo actualizaciones` (buscar ahora).
+- **Móvil**: si está el paso 10 con ntfy, solo cuando hay noticias de Arch que leer antes de actualizar.
+
+`sudo actualizar-servidor` lo actualiza todo en orden, preguntando en cada parte: enseña antes las noticias, después `pacman -Syu`, AUR, Flatpak, el código del repositorio (`git pull` y paso 7) y los contenedores (`docker compose pull` y `up -d`). Al acabar avisa si hay que reiniciar. RomM no cambia de versión solo: para pasar a una nueva, pruébala en la VM y cambia `ROMM_VERSION` en `stack/.env`.
 
 ## Escritorio estilo Mac
 

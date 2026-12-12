@@ -132,7 +132,7 @@ echo "Ventiladores y consumo: ${consumo[*]:-ninguno (normal en una máquina virt
 
 # Lanzadores del dock: solo los de programas instalados (Steam puede no estarlo)
 lanzadores=(preferred://filemanager preferred://browser)
-for app in org.kde.konsole org.kde.plasma-systemmonitor steam systemsettings; do
+for app in org.kde.konsole org.kde.plasma-systemmonitor actualizaciones steam systemsettings; do
   for d in "${XDG_DATA_HOME:-$HOME/.local/share}" /usr/local/share /usr/share; do
     if [[ -f "$d/applications/$app.desktop" ]]; then lanzadores+=("applications:$app.desktop"); break; fi
   done

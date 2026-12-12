@@ -1,0 +1,7 @@
+#cloud-config
+# Lo lee cloud-init del ISO en vivo de Arch: deja entrar por SSH como root con la clave de la VM.
+# crear-vm.ps1 cambia @CLAVE_SSH@ por la clave pública de ~/.ssh/servidor-juegos-vm.pub
+users:
+  - name: root
+    ssh_authorized_keys:
+      - @CLAVE_SSH@

@@ -112,3 +112,15 @@ RUTA_DB=./dev.db ROMM_URL=http://servidor npm run dev
 ```
 
 El catálogo de emuladores está en `servicio/catalogo/emuladores.json`: para añadir uno o cambiar el recomendado de una consola, se edita ese archivo y se reconstruye (`docker compose up -d --build`).
+
+## Probar los scripts en una VM (Windows + Hyper-V)
+
+`vm/` crea una máquina virtual con Arch para probar los pasos sin tocar el servidor real: disco de sistema de 60 GB y dos de 30 GB para el RAID1.
+
+```powershell
+# Necesita Hyper-V y el usuario en "Administradores de Hyper-V".
+# Deja el ISO de Arch en D:\VMs\servidor-juegos\iso\archlinux-x86_64.iso
+powershell -ExecutionPolicy Bypass -File vm\crear-vm.ps1
+```
+
+Al terminar, la VM tiene Arch limpio, el usuario `admin` (contraseña en `D:\VMs\servidor-juegos\credenciales.txt`), la clave SSH `~/.ssh/servidor-juegos-vm` y un punto de control `arch-limpio` para volver a empezar. Dentro de la VM se usa `vm/config.env.vm` como `arch/config.env`, después de poner las rutas `by-id` de los discos de 30 GB en `DISCOS_JUEGOS`. El paso 6 (Tailscale) se salta en la VM para no añadir un segundo servidor a la tailnet. Si se copian los `.sh` desde Windows, hay que pasarlos a finales de línea LF.

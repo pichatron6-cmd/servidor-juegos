@@ -55,7 +55,9 @@ services:
       - mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
-      start_period: 30s
+      # El primer arranque crea la base y carga las zonas horarias: en discos
+      # lentos tarda varios minutos. Los fallos dentro de este margen no cuentan.
+      start_period: 5m
       start_interval: 10s
       interval: 10s
       timeout: 5s

@@ -28,8 +28,8 @@ paso "Arrancando los contenedores (la primera vez tarda unos minutos)"
 docker compose pull --ignore-buildable
 docker compose up -d --build
 
-paso "Esperando a que responda"
-for _ in $(seq 1 60); do
+paso "Esperando a que responda (la primera vez RomM prepara su base de datos y tarda más)"
+for _ in $(seq 1 180); do
   if curl -fsS http://127.0.0.1/extra/salud >/dev/null 2>&1 && curl -fsS http://127.0.0.1/api/heartbeat >/dev/null 2>&1; then
     docker compose ps
     verde "Paso 7 terminado."
@@ -39,4 +39,4 @@ for _ in $(seq 1 60); do
   sleep 5
 done
 docker compose ps
-fallo "No responde tras 5 minutos. Mira los registros con: cd $CODIGO_DIR/stack && docker compose logs --tail 50"
+fallo "No responde tras 15 minutos. Mira los registros con: cd $CODIGO_DIR/stack && docker compose logs --tail 50"

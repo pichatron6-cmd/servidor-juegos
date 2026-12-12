@@ -1,0 +1,9 @@
+# Lo que se ejecuta o se lee en Linux va siempre con LF, aunque se clone en Windows
+*.sh            text eol=lf
+*.env.*         text eol=lf
+env.ejemplo     text eol=lf
+Caddyfile       text eol=lf
+Dockerfile      text eol=lf
+*.yml           text eol=lf
+*.hujson        text eol=lf
+vm/cidata/*     text eol=lf

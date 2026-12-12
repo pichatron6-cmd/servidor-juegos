@@ -35,6 +35,7 @@ cat > /usr/local/bin/copia-servidor-juegos <<SCRIPT
 #!/usr/bin/env bash
 # Copia de lo que no se puede volver a descargar: partidas, BIOS y bases de datos.
 set -euo pipefail
+umask 077   # el volcado de la base lleva los hashes de las contraseñas
 source /etc/servidor-juegos/restic.env
 cd "${CODIGO_DIR}/stack"
 # Volcado de la base de datos de RomM
@@ -55,6 +56,9 @@ Wants=network-online.target
 
 [Service]
 Type=oneshot
+# systemd no define $HOME y restic lo necesita para su caché
+CacheDirectory=restic
+Environment=RESTIC_CACHE_DIR=/var/cache/restic
 ExecStart=/usr/local/bin/copia-servidor-juegos
 UNIT
 cat > /etc/systemd/system/copia-servidor-juegos.timer <<'UNIT'

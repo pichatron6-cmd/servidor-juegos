@@ -39,3 +39,10 @@ describe('formato', () => {
     expect(porcentaje(1, 0)).toBe(0);
   });
 });
+
+it('deducir: una carpeta no tiene extensión y la consola sale de lo que hay dentro', () => {
+  const d = deducir('Juego v1.02 (Europe)', 30e9, ['ps3', 'win'], ['ps3']);
+  expect(d.titulo).toBe('Juego v1 02');
+  expect(d.region).not.toBeNull();
+  expect(d.consolas).toEqual(['ps3']);
+});

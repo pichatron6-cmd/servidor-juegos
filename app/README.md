@@ -61,6 +61,7 @@ app/
 - **Sesión**: la app pregunta a RomM los permisos de la cuenta (`/api/users/me`) y pide un token OAuth2 con ellos (`/api/token`). El token de refresco se guarda en el llavero del sistema (Administrador de credenciales en Windows, Llavero en macOS, Secret Service en Linux; si no hay, en un archivo de la carpeta de configuración). El token de acceso se renueva solo.
 - **Descargas**: `GET /api/roms/{id}/content/{archivo}` de RomM. Se escribe en un `.parcial` y se sigue con `Range` si se corta. Los juegos de varios archivos llegan como ZIP y se descomprimen.
 - **Subidas**: la subida por trozos de RomM 5.5 (`/api/roms/upload/start`, un `PUT` por trozo y `/complete`). Los trozos enviados se apuntan en disco. Al terminar, la app pide un escaneo (solo funciona para admin) y espera a que el juego aparezca: para el resto, RomM vigila la carpeta (`ENABLE_RESCAN_ON_FILESYSTEM_CHANGE`, ya puesto en `stack/docker-compose.yml`). Después aplica lo elegido en el asistente y llama a `POST /extra/juegos/{id}/subido` para que salga en Novedades.
+- **Subida de carpetas** (PS3, PC, Wii U): la API de RomM no crea un juego-carpeta, así que la app manda la carpeta al servicio propio (`/extra/carpetas`), archivo a archivo y en trozos de 10 MiB. Si se corta o se pausa, pregunta al servidor cuánto tiene de cada archivo y sigue desde ahí. Al terminar, el servidor coloca la carpeta en `roms/<consola>/<nombre>` y RomM la registra. Se saltan `.DS_Store`, `Thumbs.db` y `desktop.ini`.
 - **Emuladores**: el servicio propio da la última versión y el enlace oficial por sistema. La app solo descarga de `github.com`, descomprime (`.zip`, `.7z`, `.tar.xz`, `.dmg`, AppImage) en su carpeta de datos y busca el programa. Si el emulador solo publica instalador o no publica en GitHub (Dolphin, RetroArch), se instala desde su web y se indica su programa con "Elegir su programa". Con RetroArch, al pulsar Jugar la app elige el núcleo de la consola (por ejemplo Mesen o FCEUmm para NES, Snes9x para Super Nintendo, mGBA para Game Boy Advance) entre los que estén instalados desde el Actualizador en línea de RetroArch; si no hay ninguno, dice cuál instalar.
 
 ## Desarrollo
@@ -102,6 +103,5 @@ Para compilar en tu PC: `npm run conector && npm run tauri build`.
 ## Pendiente para próximas versiones
 
 - Firma de los instaladores y actualización automática de la app.
-- Subir un juego que es una carpeta sin comprimirlo antes (PS3, PC).
 - Capturas y fondo propios en el asistente (ahora los trae RomM con los metadatos).
 - Versión Android (Fase 2 del diseño).

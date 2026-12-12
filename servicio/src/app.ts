@@ -12,6 +12,7 @@ import { rutasJuegos } from './rutas/juegos.ts';
 import { rutasNovedades } from './rutas/novedades.ts';
 import { rutasInvitaciones } from './rutas/invitaciones.ts';
 import { crearActualizaciones } from './rutas/actualizaciones.ts';
+import { rutasCarpetas } from './rutas/carpetas.ts';
 
 export const VERSION = '0.1.0';
 
@@ -24,6 +25,8 @@ export interface Opciones {
   githubToken?: string;
   // Actualizaciones de la app: carpeta donde se guardan y repositorio de GitHub de donde salen.
   app?: { dir: string; repo?: string };
+  // Carpeta de la biblioteca de RomM (la que tiene roms/), para subir juegos que son carpetas.
+  libreria?: string;
   fetcher?: typeof fetch;
 }
 
@@ -60,6 +63,7 @@ export function crearApp(o: Opciones) {
   app.route('/novedades', rutasNovedades(o.db));
   app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
   app.route('/app', actualizaciones.rutas());
+  app.route('/carpetas', rutasCarpetas(o.libreria));
 
   return { app, emuladores, actualizaciones };
 }

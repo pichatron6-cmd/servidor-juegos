@@ -45,17 +45,26 @@ struct InfoArchivo {
     nombre: String,
     tamano: u64,
     carpeta: bool,
+    /// Consolas probables de una carpeta por lo que tiene dentro (ps3, win...).
+    consolas: Vec<String>,
 }
 
 /// Nombre y tamaño de un archivo elegido para subir (la interfaz no puede leer el disco).
 #[tauri::command]
-fn info_archivo(ruta: String) -> Result<InfoArchivo, String> {
+async fn info_archivo(ruta: String) -> Result<InfoArchivo, String> {
     let p = std::path::Path::new(&ruta);
     let m = std::fs::metadata(p).map_err(|e| format!("No se puede leer {ruta}: {e}"))?;
+    let (tamano, consolas) = if m.is_dir() {
+        let archivos = transferencias::listar_carpeta(p)?;
+        (archivos.iter().map(|a| a.tamano).sum(), transferencias::pistas_carpeta(&archivos))
+    } else {
+        (m.len(), Vec::new())
+    };
     Ok(InfoArchivo {
         nombre: p.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default(),
-        tamano: m.len(),
+        tamano,
         carpeta: m.is_dir(),
+        consolas,
         ruta,
     })
 }

@@ -1,6 +1,6 @@
 import { HTTPException } from 'hono/http-exception';
 
-export function error(status: 400 | 403 | 404 | 409 | 502 | 503, mensaje: string): never {
+export function error(status: 400 | 403 | 404 | 409 | 502 | 503 | 507, mensaje: string): never {
   throw new HTTPException(status, { message: mensaje });
 }
 

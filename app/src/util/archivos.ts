@@ -52,9 +52,10 @@ const REGIONES: Array<[RegExp, string]> = [
   [/\b(world)\b/i, 'Mundial'],
 ];
 
-export function deducir(nombre: string, tamano: number, disponibles?: string[]): Deduccion {
-  const ext = (nombre.match(/\.([^.]+)$/)?.[1] ?? '').toLowerCase();
-  const base = nombre.replace(/\.[^.]+$/, '');
+/** Con `pistas` se trata como una carpeta: no tiene extensión y la consola sale de lo que hay dentro. */
+export function deducir(nombre: string, tamano: number, disponibles?: string[], pistas?: string[]): Deduccion {
+  const ext = pistas ? '' : (nombre.match(/\.([^.]+)$/)?.[1] ?? '').toLowerCase();
+  const base = pistas ? nombre : nombre.replace(/\.[^.]+$/, '');
   const etiquetas = [...base.matchAll(/[([]([^)\]]+)[)\]]/g)].map((m) => m[1]);
   let region: string | null = null;
   for (const e of etiquetas) {
@@ -65,7 +66,7 @@ export function deducir(nombre: string, tamano: number, disponibles?: string[]):
     .replace(/[_.]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
-  let consolas = ext === 'iso' || ext === 'bin' ? porIso(tamano) : (POR_EXTENSION[ext] ?? []);
+  let consolas = pistas ? [...pistas] : ext === 'iso' || ext === 'bin' ? porIso(tamano) : (POR_EXTENSION[ext] ?? []);
   if (disponibles) {
     const quedan = consolas.filter((c) => disponibles.includes(c));
     consolas = quedan.length ? quedan : consolas;

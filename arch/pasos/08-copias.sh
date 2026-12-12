@@ -45,6 +45,11 @@ docker compose exec -T servicio node -e "const {DatabaseSync}=require('node:sqli
 restic backup --tag diaria "${JUEGOS_DIR}/partidas" "${JUEGOS_DIR}/bios" "${DATOS_DIR}" "${CODIGO_DIR}/stack/.env"
 restic forget --prune --keep-daily 14 --keep-weekly 8 --keep-monthly 12
 rm -f "${DATOS_DIR}/servicio/copia.db"
+# Segunda copia fuera de casa (RESTIC_REPO_FUERA): copia las fotos nuevas
+if [[ -n "\${RESTIC_REPO_FUERA:-}" ]]; then
+  restic -r "\$RESTIC_REPO_FUERA" copy --from-repo "\$RESTIC_REPOSITORY" --from-password-file "\$RESTIC_PASSWORD_FILE"
+  restic -r "\$RESTIC_REPO_FUERA" forget --prune --keep-daily 7 --keep-weekly 8 --keep-monthly 12
+fi
 SCRIPT
 chmod 750 /usr/local/bin/copia-servidor-juegos
 
@@ -91,6 +96,19 @@ CONF
   # shellcheck source=/dev/null
   source /etc/servidor-juegos/restic.env
   restic cat config >/dev/null 2>&1 || restic init
+  # Copia fuera de casa: mismo contenido, en otro sitio (por ejemplo Backblaze B2)
+  sed -i '/^export RESTIC_REPO_FUERA=/d' /etc/servidor-juegos/restic.env
+  if [[ -n "${RESTIC_REPO_FUERA:-}" ]]; then
+    echo "export RESTIC_REPO_FUERA='${RESTIC_REPO_FUERA}'" >> /etc/servidor-juegos/restic.env
+    # shellcheck source=/dev/null
+    source /etc/servidor-juegos/restic.env
+    if ! restic -r "$RESTIC_REPO_FUERA" cat config >/dev/null 2>&1; then
+      paso "Creando el repositorio de fuera de casa ($RESTIC_REPO_FUERA)"
+      restic -r "$RESTIC_REPO_FUERA" init --from-repo "$RESTIC_REPOSITORY" \
+        --from-password-file "$RESTIC_PASSWORD_FILE" --copy-chunker-params ||
+        amarillo "No se pudo crear. Si es B2, revisa B2_ACCOUNT_ID y B2_ACCOUNT_KEY en /etc/servidor-juegos/restic.env y repite el paso 8."
+    fi
+  fi
   systemctl enable --now copia-servidor-juegos.timer
   rojo "GUARDA la contraseña de las copias fuera del servidor: /etc/servidor-juegos/restic.pass"
   rojo "Sin ella las copias no se pueden recuperar."

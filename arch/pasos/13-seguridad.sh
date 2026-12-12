@@ -12,6 +12,12 @@ CLAVES="$(getent passwd "$ADMIN_USUARIO" | cut -d: -f6)/.ssh/authorized_keys"
 grep -q '^Include /etc/ssh/sshd_config.d/\*.conf' /etc/ssh/sshd_config ||
   sed -i '1i Include /etc/ssh/sshd_config.d/*.conf' /etc/ssh/sshd_config
 mkdir -p /etc/ssh/sshd_config.d
+# AllowGroups wheel dejaría fuera al administrador si no está en wheel: compruébalo antes
+SOLO_WHEEL="AllowGroups wheel"
+if ! id -nG "$ADMIN_USUARIO" | grep -qw wheel; then
+  SOLO_WHEEL=""
+  amarillo "$ADMIN_USUARIO no está en el grupo wheel: SSH no se limita a ese grupo para no dejarte fuera."
+fi
 if [[ "${SSH_SOLO_CLAVE:-si}" == "si" ]] && [[ -s "$CLAVES" ]]; then
   cat > /etc/ssh/sshd_config.d/10-servidor-juegos.conf <<CONF
 # Generado por servidor-juegos/arch/pasos/13-seguridad.sh
@@ -19,7 +25,7 @@ PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
 MaxAuthTries 3
-AllowGroups wheel
+${SOLO_WHEEL}
 CONF
   sshd -t || { rm -f /etc/ssh/sshd_config.d/10-servidor-juegos.conf; fallo "La configuración de SSH no es válida; no se ha cambiado nada."; }
   systemctl reload sshd

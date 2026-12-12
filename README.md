@@ -38,6 +38,7 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | 06-tailscale | Conecta el servidor a Tailscale con la etiqueta `tag:servidor`. Antes pega `arch/tailscale-acl.hujson` en la consola de Tailscale. |
 | 07-servidor-app | Copia el código a `/opt/servidor-juegos`, genera `stack/.env` con claves nuevas y arranca RomM, el servicio y Caddy. |
 | 08-copias | Scrub mensual, fotos instantáneas diarias con btrbk (14 días) y copia diaria con restic de partidas, BIOS y bases de datos (si `RESTIC_REPO` está relleno). |
+| 09-escritorio-mac | Opcional (`ESCRITORIO_MAC=si`). Escritorio de Plasma con aspecto de Mac moderno y widgets del estado del equipo. Ver "Escritorio estilo Mac" más abajo. |
 
 ## 3. Después de instalar
 
@@ -50,6 +51,30 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 Si RomM no arranca y en los registros sale `Address family not supported by protocol`, el equipo no tiene IPv6: pon `ROMM_IPV4_ONLY=true` en `.env`.
 
 Actualizar: `cd /opt/servidor-juegos/stack && docker compose pull && docker compose up -d --build`. Para actualizar el código, vuelve a ejecutar `sudo ./instalar.sh 7` desde la copia nueva del repositorio (no toca `.env`).
+
+## Escritorio estilo Mac
+
+El paso 9 deja KDE Plasma con aspecto de Mac moderno y muestra el estado del equipo sin programas pesados.
+
+- **Tema**: [MacTahoe](https://github.com/vinceliuice/MacTahoe-kde) (libre, sin recursos de Apple) para Plasma, colores, Kvantum, decoraciones de ventana, [iconos y cursores](https://github.com/vinceliuice/MacTahoe-icon-theme). Se descarga en un commit fijo (variables `TEMA_KDE_COMMIT` y `TEMA_ICONOS_COMMIT` del script) y se instala en `/usr/share` para todas las cuentas.
+- **Barra superior**: menú de aplicaciones, menú global de la ventana activa, uso y temperatura de la CPU, bandeja y reloj. **Dock** abajo, flotante y centrado, que se aparta cuando una ventana lo tapa. Botones de ventana a la izquierda, transparencias con el desenfoque de KWin y fuente Inter.
+- **Widgets en el escritorio** (arriba a la derecha): uso de CPU, memoria y gráfica; temperatura y frecuencia de CPU y gráfica; ventiladores y consumo. Usan `ksystemstats`, el servicio de sensores que Plasma ya trae, con `lm_sensors` para leer la placa. Se refrescan cada 2 segundos. Para verlo todo en detalle, abre **Monitor del sistema** desde el dock.
+- **Consumo bajo**: no añade ningún servicio nuevo, desactiva el indexador de archivos Baloo (recorrería los discos de juegos) y acorta las animaciones.
+
+Se aplica a cada cuenta la primera vez que entra en Plasma después del paso 9. Para repetirlo o cambiar de color, con tu usuario (sin sudo):
+
+```sh
+escritorio-mac --forzar     # vuelve a poner paneles y widgets
+escritorio-mac --claro      # o --oscuro
+```
+
+Lo que se ve depende del hardware:
+
+- **Consumo**: sale el de la gráfica (AMD y NVIDIA) y el de la placa o CPU solo si su chip de sensores lo publica. Muchas placas no dan el consumo total del equipo; para eso hace falta un enchufe medidor.
+- **Ventiladores**: se ven si `sensors` los muestra. Si no aparecen, ejecuta `sudo sensors-detect` y reinicia. El paso no toca el control de ventiladores; si quieres curvas propias, `sudo pwmconfig` y luego `sudo systemctl enable --now fancontrol`.
+- **En una máquina virtual** no hay temperaturas, ventiladores ni consumo: los widgets solo muestran uso y frecuencia. Activa la aceleración 3D de la máquina virtual o las transparencias irán lentas.
+
+Si algo falla al aplicarse, el registro está en `~/.local/state/escritorio-mac/registro.txt`.
 
 ## Cómo encajan las piezas
 

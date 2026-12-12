@@ -8,3 +8,4 @@ Dockerfile      text eol=lf
 *.hujson        text eol=lf
 vm/cidata/*     text eol=lf
 arch/escritorio/*  text eol=lf
+*.py            text eol=lf

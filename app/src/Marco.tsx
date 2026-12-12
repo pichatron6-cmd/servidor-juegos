@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { escuchar } from './api/plataforma.ts';
 import { AvisoActualizacion } from './componentes/Actualizacion.tsx';
+import { AvisoPartidas } from './componentes/Partidas.tsx';
 import { Avatar, Icono } from './componentes/piezas.tsx';
 import { useApp, useCola, type Vista } from './estado/contexto.tsx';
 import { Catalogo } from './pantallas/Catalogo.tsx';
@@ -38,6 +39,7 @@ export function Marco() {
         <b>{app.servidor?.nombre ?? 'Biblioteca'}</b>
         <span className="fila" style={{ gap: 8 }}>
           <AvisoActualizacion />
+          <AvisoPartidas />
           <span className={`punto${caido ? ' mal' : ''}`} />
           {caido ? 'Conexión perdida: se reintentará al pedir algo' : app.servidor?.modo === 'directo' ? 'Conectado en la red de casa' : 'Conectado por la red privada'}
         </span>

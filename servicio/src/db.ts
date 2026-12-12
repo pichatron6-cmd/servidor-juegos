@@ -86,6 +86,20 @@ const MIGRACIONES: string[] = [
     comprobado_en TEXT NOT NULL
   );
   `,
+  // 2: partidas guardadas de cada persona, por emulador
+  `
+  CREATE TABLE partidas (
+    usuario_id  INTEGER NOT NULL,
+    usuario     TEXT NOT NULL,
+    emulador    TEXT NOT NULL,
+    version     INTEGER NOT NULL,
+    tamano      INTEGER NOT NULL,
+    sha256      TEXT NOT NULL,
+    equipo      TEXT,
+    creada_en   TEXT NOT NULL DEFAULT (datetime('now')),
+    PRIMARY KEY (usuario_id, emulador, version)
+  );
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

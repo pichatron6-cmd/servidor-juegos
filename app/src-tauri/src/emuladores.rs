@@ -437,11 +437,13 @@ pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: O
             args.splice(0..0, ["-L".to_string(), nucleo.to_string_lossy().into_owned()]);
         }
     }
-    std::process::Command::new(&exe)
+    let hijo = std::process::Command::new(&exe)
         .args(args)
         .current_dir(exe.parent().unwrap_or(Path::new(".")))
         .spawn()
         .map_err(|e| format!("No se pudo abrir el emulador: {e}"))?;
+    // Al cerrarlo, las partidas suben solas al servidor.
+    crate::partidas::al_cerrar(app, emu, hijo);
     Ok(())
 }
 

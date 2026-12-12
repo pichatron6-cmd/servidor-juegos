@@ -44,7 +44,7 @@ export const quitar = (id: string) => llamar('quitar_transferencia', { id });
 
 export const descargarJuego = (p: { rom_id: number; archivo: string; nombre: string; consola: string; varios: boolean; tamano: number }) =>
   llamar<string>('descargar_juego', { peticion: p });
-export const subirJuego = (p: { ruta: string; platform_id: number; consola: string }) => llamar<string>('subir_juego', { peticion: p });
+export const subirJuego = (p: { ruta: string; platform_id: number; consola: string; carpeta_consola: string }) => llamar<string>('subir_juego', { peticion: p });
 
 export const instalarEmulador = (p: { id: string; nombre: string; version: string | null; url: string; archivo: string; tamano: number }) =>
   llamar<string>('instalar_emulador', { peticion: p });
@@ -61,6 +61,8 @@ export interface InfoArchivo {
   nombre: string;
   tamano: number;
   carpeta: boolean;
+  /** Consolas probables de una carpeta por lo que tiene dentro. */
+  consolas: string[];
 }
 export const infoArchivo = (ruta: string) => llamar<InfoArchivo>('info_archivo', { ruta });
 

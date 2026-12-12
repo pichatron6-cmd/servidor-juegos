@@ -11,6 +11,7 @@ import { rutasEtiquetas } from './rutas/etiquetas.ts';
 import { rutasJuegos } from './rutas/juegos.ts';
 import { rutasNovedades } from './rutas/novedades.ts';
 import { rutasInvitaciones } from './rutas/invitaciones.ts';
+import { rutasCarpetas } from './rutas/carpetas.ts';
 import { rutasPartidas } from './rutas/partidas.ts';
 
 export const VERSION = '0.1.0';
@@ -22,6 +23,8 @@ export interface Opciones {
   tailscale: Tailscale;
   servidor: { host: string; puerto: number; nombre: string };
   githubToken?: string;
+  // Carpeta de la biblioteca de RomM (la que tiene roms/), para subir juegos que son carpetas.
+  libreria?: string;
   // Dónde se guardan las partidas que sube la app.
   partidas?: string;
   fetcher?: typeof fetch;
@@ -58,6 +61,7 @@ export function crearApp(o: Opciones) {
   app.route('/juegos', rutasJuegos(o.db, () => idsEmuladores));
   app.route('/novedades', rutasNovedades(o.db));
   app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
+  app.route('/carpetas', rutasCarpetas(o.libreria));
   app.route('/partidas', rutasPartidas(o.db, o.partidas ?? '/datos/partidas'));
 
   return { app, emuladores };

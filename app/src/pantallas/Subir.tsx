@@ -89,7 +89,7 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
   const subida = lista.find((t) => t.id === idSubida) ?? null;
   const plat = plataformas.data?.find((p) => p.id === plataforma) ?? null;
   const deduccion = useMemo(
-    () => (archivo ? deducir(archivo.nombre, archivo.tamano, plataformas.data?.map((p) => p.slug)) : null),
+    () => (archivo ? deducir(archivo.nombre, archivo.tamano, plataformas.data?.map((p) => p.slug), archivo.carpeta ? archivo.consolas : undefined) : null),
     [archivo, plataformas.data],
   );
 
@@ -141,7 +141,6 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
     setError(null);
     try {
       const info = await nucleo.infoArchivo(ruta);
-      if (info.carpeta) throw new Error('De momento se sube un archivo por juego. Si el juego es una carpeta (PS3, PC), comprímela en un ZIP.');
       setArchivo(info);
       setDatos(datosIniciales());
       setRom(null);
@@ -155,11 +154,16 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
     if (typeof r === 'string') elegirRuta(r);
   }
 
+  async function elegirCarpeta() {
+    const r = await open({ directory: true, multiple: false, title: 'Elige la carpeta del juego' });
+    if (typeof r === 'string') elegirRuta(r);
+  }
+
   async function empezar() {
     if (!archivo || !plat) return;
     setError(null);
     try {
-      setIdSubida(await nucleo.subirJuego({ ruta: archivo.ruta, platform_id: plat.id, consola: plat.slug }));
+      setIdSubida(await nucleo.subirJuego({ ruta: archivo.ruta, platform_id: plat.id, consola: plat.slug, carpeta_consola: plat.fs_slug }));
       setPaso(2);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -262,10 +266,15 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
             <div className="soltar">
               <Icono n="subir" t={32} />
               <b style={{ fontSize: 16 }}>Arrastra aquí el juego</b>
-              <span className="tenue">ISO, CHD, CSO, RVZ, PKG o ZIP. Si el juego es una carpeta, comprímela antes en un ZIP.</span>
-              <button className="boton primario" onClick={elegir} disabled={!enTauri}>
-                Elegir archivo
-              </button>
+              <span className="tenue">ISO, CHD, CSO, RVZ, PKG o ZIP, o la carpeta entera si el juego es una carpeta (PS3, PC). No hace falta comprimirla.</span>
+              <div className="fila">
+                <button className="boton primario" onClick={elegir} disabled={!enTauri}>
+                  Elegir archivo
+                </button>
+                <button className="boton" onClick={elegirCarpeta} disabled={!enTauri}>
+                  Elegir carpeta
+                </button>
+              </div>
               {!enTauri && <span className="pequeno aviso">Subir juegos solo funciona en la app instalada.</span>}
             </div>
           )}
@@ -274,7 +283,10 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
               <div className="fila entre">
                 <div className="col" style={{ gap: 2 }}>
                   <b>{archivo.nombre}</b>
-                  <span className="pequeno tenue">{bytes(archivo.tamano)}</span>
+                  <span className="pequeno tenue">
+                    {archivo.carpeta ? 'Carpeta · ' : ''}
+                    {bytes(archivo.tamano)}
+                  </span>
                 </div>
                 {!idSubida && (
                   <button className="boton" onClick={() => setArchivo(null)}>
@@ -295,8 +307,12 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
               </label>
               {deduccion && (
                 <span className="pequeno tenue">
-                  Leído del nombre del archivo: título «{deduccion.titulo}»{deduccion.region ? ` · región ${deduccion.region}` : ''}
-                  {deduccion.consolas.length > 0 ? ' · consola detectada por el tipo y el tamaño del archivo' : ''}
+                  Leído del nombre {archivo.carpeta ? 'de la carpeta' : 'del archivo'}: título «{deduccion.titulo}»{deduccion.region ? ` · región ${deduccion.region}` : ''}
+                  {deduccion.consolas.length > 0
+                    ? archivo.carpeta
+                      ? ' · consola detectada por lo que hay dentro'
+                      : ' · consola detectada por el tipo y el tamaño del archivo'
+                    : ''}
                 </span>
               )}
             </div>

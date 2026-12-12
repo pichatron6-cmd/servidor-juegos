@@ -6,9 +6,13 @@
 //! - Subida: la subida por trozos de RomM 5.5 (/api/roms/upload/start, PUT de
 //!   cada trozo y /complete). Los trozos enviados se apuntan en disco, así que
 //!   una subida cortada o pausada sigue donde estaba aunque se cierre la app.
+//! - Subida de carpetas (PS3, PC...): RomM no sabe crear un juego-carpeta por
+//!   su API, así que se manda al servicio propio (/extra/carpetas) archivo a
+//!   archivo y por trozos; al terminar, el servidor deja la carpeta en
+//!   roms/<consola>/ y RomM la registra. También se reanuda.
 
 use crate::ajustes::JuegoLocal;
-use crate::conexion::{asegurar, CABECERA_CLAVE};
+use crate::conexion::{asegurar, DatosConexion, CABECERA_CLAVE};
 use crate::estado::{ahora, error_de_respuesta, ATexto, Estado};
 use crate::sesion::token_valido;
 use futures_util::StreamExt;
@@ -321,6 +325,9 @@ pub struct PeticionSubida {
     pub ruta: String,
     pub platform_id: i64,
     pub consola: String,
+    /// Carpeta de la consola en la biblioteca (fs_slug de RomM). Hace falta para subir carpetas.
+    #[serde(default)]
+    pub carpeta_consola: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Debug)]
@@ -356,7 +363,7 @@ async fn ejecutar_subida(app: &AppHandle, estado: &Estado, id: &str, flag: &Atom
     let ruta = PathBuf::from(&p.ruta);
     let meta = tokio::fs::metadata(&ruta).await.map_err(|e| format!("No se puede leer {}: {e}", ruta.display()))?;
     if meta.is_dir() {
-        return Err("De momento se sube un archivo por juego. Si el juego es una carpeta, comprímela en un ZIP.".into());
+        return subir_carpeta(app, estado, id, flag, p, &ruta).await;
     }
     let tamano = meta.len();
     let modificado = meta.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
@@ -502,6 +509,255 @@ async fn ejecutar_subida(app: &AppHandle, estado: &Estado, id: &str, flag: &Atom
     Ok(Some(serde_json::json!({ "archivo": nombre, "escaneo": escaneo })))
 }
 
+// ------------------------------------------------------ Subida de carpetas
+
+/// Archivos de sistema que no forman parte del juego.
+const BASURA: &[&str] = &[".DS_Store", "Thumbs.db", "desktop.ini"];
+
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct ArchivoCarpeta {
+    /// Ruta dentro de la carpeta, separada siempre con "/".
+    pub ruta: String,
+    pub tamano: u64,
+}
+
+/// Todos los archivos de una carpeta, en orden, sin enlaces ni basura del sistema.
+pub fn listar_carpeta(dir: &Path) -> Result<Vec<ArchivoCarpeta>, String> {
+    let mut v = Vec::new();
+    for e in walkdir::WalkDir::new(dir).follow_links(false).sort_by_file_name() {
+        let e = e.map_err(|e| format!("No se puede leer la carpeta: {e}"))?;
+        if !e.file_type().is_file() {
+            continue;
+        }
+        let nombre = e.file_name().to_string_lossy();
+        if BASURA.contains(&nombre.as_ref()) || nombre.starts_with("._") {
+            continue;
+        }
+        let rel = e.path().strip_prefix(dir).map_err(|e| e.to_string())?;
+        let ruta = rel.components().map(|c| c.as_os_str().to_string_lossy().into_owned()).collect::<Vec<_>>().join("/");
+        let tamano = e.metadata().map_err(|e| format!("No se puede leer {ruta}: {e}"))?.len();
+        v.push(ArchivoCarpeta { ruta, tamano });
+    }
+    if v.is_empty() {
+        return Err("La carpeta está vacía.".into());
+    }
+    Ok(v)
+}
+
+/// Consolas probables de un juego-carpeta por lo que tiene dentro.
+pub fn pistas_carpeta(archivos: &[ArchivoCarpeta]) -> Vec<String> {
+    let tiene = |f: &dyn Fn(&str) -> bool| archivos.iter().any(|a| f(&a.ruta.to_lowercase()));
+    let mut v = Vec::new();
+    if tiene(&|r| r.starts_with("ps3_game/") || r == "ps3_disc.sfb" || r.ends_with("eboot.bin")) {
+        v.push("ps3".to_string());
+    }
+    if tiene(&|r| r.ends_with(".rpx")) {
+        v.push("wiiu".to_string());
+    }
+    if tiene(&|r| r.ends_with(".exe")) {
+        v.push("win".to_string());
+    }
+    v
+}
+
+#[derive(Serialize, Deserialize)]
+struct EstadoCarpeta {
+    servidor_id: String,
+    firma: u64,
+    consola: String,
+}
+
+fn firma(archivos: &[ArchivoCarpeta]) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    for a in archivos {
+        a.ruta.hash(&mut h);
+        a.tamano.hash(&mut h);
+    }
+    h.finish()
+}
+
+fn servicio(estado: &Estado, c: &DatosConexion, metodo: reqwest::Method, ruta: &str, token: &str) -> reqwest::RequestBuilder {
+    estado.http.request(metodo, format!("{}/extra/carpetas{}", c.base, ruta)).header(CABECERA_CLAVE, &c.clave).bearer_auth(token)
+}
+
+async fn subir_carpeta(app: &AppHandle, estado: &Estado, id: &str, flag: &AtomicU8, p: &PeticionSubida, dir: &Path) -> Result<Option<serde_json::Value>, String> {
+    let mut sid = None;
+    let r = subir_carpeta_dentro(app, estado, id, flag, p, dir, &mut sid).await;
+    if matches!(&r, Err(e) if e == CANCELADA) {
+        // Se borra lo que ya estaba en el servidor; si falla, el servidor lo limpia en una semana.
+        let _ = tokio::fs::remove_file(estado.dir_datos.join("subidas").join(format!("{id}.json"))).await;
+        if let (Some(sid), Ok(c), Ok(token)) = (sid, asegurar(app, estado).await, token_valido(app, estado).await) {
+            let _ = servicio(estado, &c, reqwest::Method::DELETE, &format!("/{sid}"), &token).send().await;
+        }
+    }
+    r
+}
+
+async fn subir_carpeta_dentro(
+    app: &AppHandle,
+    estado: &Estado,
+    id: &str,
+    flag: &AtomicU8,
+    p: &PeticionSubida,
+    dir: &Path,
+    sid_fuera: &mut Option<String>,
+) -> Result<Option<serde_json::Value>, String> {
+    let consola = p.carpeta_consola.clone().filter(|c| !c.is_empty()).ok_or("Falta la carpeta de la consola; actualiza la app.")?;
+    let d = dir.to_path_buf();
+    let archivos = tokio::task::spawn_blocking(move || listar_carpeta(&d)).await.txt()??;
+    let total: u64 = archivos.iter().map(|a| a.tamano).sum();
+    let nombre = nombre_seguro(&dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+    let firma = firma(&archivos);
+    let dir_estado = estado.dir_datos.join("subidas");
+    tokio::fs::create_dir_all(&dir_estado).await.txt()?;
+    let archivo_estado = dir_estado.join(format!("{id}.json"));
+    let c = asegurar(app, estado).await?;
+    let mut avance = Avance::new(app, &estado.transferencias, id);
+
+    // ¿Subida a medias de esta misma carpeta? Se pregunta al servidor cuánto tiene.
+    let previo: Option<EstadoCarpeta> = tokio::fs::read(&archivo_estado)
+        .await
+        .ok()
+        .and_then(|b| serde_json::from_slice(&b).ok())
+        .filter(|s: &EstadoCarpeta| s.firma == firma && s.consola == consola);
+    let mut recibidos = vec![0u64; archivos.len()];
+    let mut sid = None;
+    if let Some(s) = previo {
+        let token = token_valido(app, estado).await?;
+        let res = servicio(estado, &c, reqwest::Method::GET, &format!("/{}", s.servidor_id), &token).send().await.txt()?;
+        if res.status().is_success() {
+            let v: serde_json::Value = res.json().await.txt()?;
+            if let Some(lista) = v["archivos"].as_array() {
+                for (i, a) in lista.iter().enumerate().take(recibidos.len()) {
+                    recibidos[i] = a["recibido"].as_u64().unwrap_or(0);
+                }
+            }
+            sid = Some(s.servidor_id);
+        } else if res.status() != 404 {
+            return Err(error_de_respuesta(res).await);
+        }
+    }
+    let sid = match sid {
+        Some(s) => s,
+        None => {
+            let token = token_valido(app, estado).await?;
+            let res = servicio(estado, &c, reqwest::Method::POST, "", &token)
+                .json(&serde_json::json!({ "consola": consola, "nombre": nombre, "archivos": archivos }))
+                .send()
+                .await
+                .txt()?;
+            if res.status() == 403 {
+                return Err("Tu cuenta no puede subir juegos. Pide que te pongan en el grupo Editor de RomM.".into());
+            }
+            if res.status() == 404 {
+                return Err("El servidor aún no sabe recibir carpetas: hay que actualizarlo.".into());
+            }
+            if !res.status().is_success() {
+                return Err(error_de_respuesta(res).await);
+            }
+            let v: serde_json::Value = res.json().await.txt()?;
+            let s = v["id"].as_str().ok_or("El servidor no devolvió el id de la subida")?.to_string();
+            let e = EstadoCarpeta { servidor_id: s.clone(), firma, consola: consola.clone() };
+            tokio::fs::write(&archivo_estado, serde_json::to_vec(&e).unwrap()).await.txt()?;
+            s
+        }
+    };
+    *sid_fuera = Some(sid.clone());
+
+    let mut hechos: u64 = archivos.iter().zip(&recibidos).map(|(a, r)| (*r).min(a.tamano)).sum();
+    avance.poner(hechos, total, true);
+    let mut buf = vec![0u8; TAM_TROZO as usize];
+    for (i, a) in archivos.iter().enumerate() {
+        let mut desde = recibidos[i].min(a.tamano);
+        if desde >= a.tamano {
+            continue;
+        }
+        let local: PathBuf = a.ruta.split('/').fold(dir.to_path_buf(), |p, s| p.join(s));
+        let mut f = tokio::fs::File::open(&local).await.map_err(|e| format!("No se puede leer {}: {e}", a.ruta))?;
+        let mut intento = 0u32;
+        while desde < a.tamano {
+            comprobar_control(flag)?;
+            let largo = TAM_TROZO.min(a.tamano - desde) as usize;
+            f.seek(std::io::SeekFrom::Start(desde)).await.txt()?;
+            f.read_exact(&mut buf[..largo]).await.map_err(|e| format!("No se puede leer {}: {e}", a.ruta))?;
+            let token = token_valido(app, estado).await?;
+            let r = servicio(estado, &c, reqwest::Method::PUT, &format!("/{sid}/archivos/{i}?desde={desde}"), &token)
+                .header("content-type", "application/octet-stream")
+                .timeout(Duration::from_secs(300))
+                .body(buf[..largo].to_vec())
+                .send()
+                .await;
+            let antes = desde;
+            match r {
+                Ok(res) if res.status().is_success() => {
+                    let v: serde_json::Value = res.json().await.unwrap_or_default();
+                    desde = v["recibido"].as_u64().unwrap_or(desde + largo as u64);
+                    intento = 0;
+                }
+                Ok(res) if res.status() == 404 => {
+                    let _ = tokio::fs::remove_file(&archivo_estado).await;
+                    return Err("La subida a medias caducó en el servidor. Vuelve a empezarla.".into());
+                }
+                Ok(res) if res.status() == 403 || res.status() == 400 => return Err(error_de_respuesta(res).await),
+                Ok(res) if res.status() == 409 && intento < 5 => {
+                    // El servidor tiene otra cantidad (un trozo que llegó pero no se confirmó).
+                    let v: serde_json::Value = res.json().await.unwrap_or_default();
+                    match v["recibido"].as_u64() {
+                        Some(n) => desde = n.min(a.tamano),
+                        None => tokio::time::sleep(Duration::from_secs(2)).await,
+                    }
+                    intento += 1;
+                }
+                Ok(res) if intento >= 5 => return Err(error_de_respuesta(res).await),
+                Err(e) if intento >= 5 => return Err(format!("Se cortó la subida: {e}")),
+                _ => {
+                    intento += 1;
+                    comprobar_control(flag)?;
+                    tokio::time::sleep(Duration::from_secs(2u64.pow(intento.min(5)))).await;
+                }
+            }
+            hechos = (hechos + desde).saturating_sub(antes);
+            avance.poner(hechos, total, false);
+        }
+    }
+    avance.poner(total, total, true);
+    estado.transferencias.cambiar(app, id, |i| i.mensaje = Some("Colocando la carpeta en la biblioteca…".into()));
+
+    let token = token_valido(app, estado).await?;
+    let res = servicio(estado, &c, reqwest::Method::POST, &format!("/{sid}/terminar"), &token)
+        .timeout(Duration::from_secs(600))
+        .send()
+        .await
+        .txt()?;
+    if !res.status().is_success() {
+        return Err(error_de_respuesta(res).await);
+    }
+    let _ = tokio::fs::remove_file(&archivo_estado).await;
+
+    let escaneo = estado
+        .http
+        .post(format!("{}/api/tasks/scan", c.base))
+        .header(CABECERA_CLAVE, &c.clave)
+        .bearer_auth(&token)
+        .json(&serde_json::json!({ "type": "quick", "platforms": [p.platform_id] }))
+        .send()
+        .await
+        .map(|r| r.status().is_success())
+        .unwrap_or(false);
+    Ok(Some(serde_json::json!({ "archivo": nombre, "carpeta": true, "escaneo": escaneo })))
+}
+
+/// Tamaño de un archivo, o de todo lo que hay dentro si es una carpeta.
+pub fn tamano_total(ruta: &Path) -> Result<u64, String> {
+    let m = std::fs::metadata(ruta).map_err(|e| format!("No se puede leer {}: {e}", ruta.display()))?;
+    if m.is_dir() {
+        Ok(listar_carpeta(ruta)?.iter().map(|a| a.tamano).sum())
+    } else {
+        Ok(m.len())
+    }
+}
+
 fn lanzar_subida(app: AppHandle, id: String, flag: Arc<AtomicU8>, p: PeticionSubida) {
     tauri::async_runtime::spawn(async move {
         let estado = app.state::<Estado>();
@@ -512,8 +768,8 @@ fn lanzar_subida(app: AppHandle, id: String, flag: Arc<AtomicU8>, p: PeticionSub
 
 #[tauri::command]
 pub async fn subir_juego(app: AppHandle, estado: State<'_, Estado>, peticion: PeticionSubida) -> Result<String, String> {
-    let meta = std::fs::metadata(&peticion.ruta).map_err(|e| format!("No se puede leer el archivo: {e}"))?;
-    let id = id_subida(&peticion.ruta, meta.len());
+    let total = tamano_total(Path::new(&peticion.ruta))?;
+    let id = id_subida(&peticion.ruta, total);
     let titulo = Path::new(&peticion.ruta).file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let flag = estado.transferencias.empezar(
         &app,
@@ -522,7 +778,7 @@ pub async fn subir_juego(app: AppHandle, estado: State<'_, Estado>, peticion: Pe
             tipo: "subida".into(),
             titulo,
             hechos: 0,
-            total: meta.len(),
+            total,
             estado: "en_curso".into(),
             mensaje: None,
             rom_id: None,
@@ -567,6 +823,10 @@ pub fn cancelar_transferencia(app: AppHandle, estado: State<'_, Estado>, id: Str
 #[tauri::command]
 pub fn reanudar_transferencia(app: AppHandle, estado: State<'_, Estado>, id: String) -> Result<(), String> {
     let p = estado.transferencias.pendientes.lock().unwrap().get(&id).cloned().ok_or("No hay nada que reanudar.")?;
+    let parada = estado.transferencias.lista.lock().unwrap().get(&id).map(|i| i.estado == "pausada" || i.estado == "error").unwrap_or(false);
+    if !parada {
+        return Err("Solo se reanuda una transferencia en pausa o con error.".into());
+    }
     let flag = Arc::new(AtomicU8::new(SEGUIR));
     estado.transferencias.control.lock().unwrap().insert(id.clone(), flag.clone());
     estado.transferencias.cambiar(&app, &id, |i| {
@@ -603,6 +863,30 @@ mod pruebas {
         assert_eq!(n, 3);
         assert_eq!(t, (25 * 1024 * 1024u64).div_ceil(3));
         assert!(t * (n - 1) < 25 * 1024 * 1024 && t * n >= 25 * 1024 * 1024);
+    }
+
+    #[test]
+    fn carpetas_se_listan_con_barras_y_sin_basura() {
+        let dir = std::env::temp_dir().join(format!("carpeta-prueba-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(dir.join("PS3_GAME").join("USRDIR")).unwrap();
+        std::fs::write(dir.join("PS3_GAME").join("USRDIR").join("EBOOT.BIN"), b"12345").unwrap();
+        std::fs::write(dir.join("PS3_GAME").join("PARAM.SFO"), b"sfo").unwrap();
+        std::fs::write(dir.join(".DS_Store"), b"x").unwrap();
+        std::fs::write(dir.join("Thumbs.db"), b"x").unwrap();
+        let l = listar_carpeta(&dir).unwrap();
+        assert_eq!(
+            l,
+            vec![
+                ArchivoCarpeta { ruta: "PS3_GAME/PARAM.SFO".into(), tamano: 3 },
+                ArchivoCarpeta { ruta: "PS3_GAME/USRDIR/EBOOT.BIN".into(), tamano: 5 },
+            ]
+        );
+        assert_eq!(pistas_carpeta(&l), vec!["ps3".to_string()]);
+        assert_eq!(tamano_total(&dir).unwrap(), 8);
+        std::fs::create_dir_all(dir.join("vacia")).unwrap();
+        assert!(listar_carpeta(&dir.join("vacia")).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

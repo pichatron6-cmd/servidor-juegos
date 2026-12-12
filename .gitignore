@@ -1,5 +1,22 @@
-node_modules/
+# Configuración y claves de cada servidor (se crean a partir de los *.ejemplo)
 arch/config.env
 stack/.env
+.env
+
+# Dependencias, compilaciones y bases de datos locales
+node_modules/
+dist/
+target/
 *.db
 *.db-*
+*.log
+
+# Sistema operativo y editores
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Ajustes locales de Claude Code (los compartidos, .claude/settings.json, sí se suben)
+.claude/settings.local.json

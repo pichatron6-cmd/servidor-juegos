@@ -1,3 +1,4 @@
+#!/usr/bin/env bash
 # Pone un archivo de prueba en la consola NES de la biblioteca (dentro de la VM) para
 # tener algo que descargar. Son bytes aleatorios con cabecera iNES: no es un juego real.
 F="/srv/juegos/biblioteca/roms/nes/Prueba VM (Homebrew).nes"

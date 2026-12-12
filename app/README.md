@@ -1,5 +1,7 @@
 # La Estantería: app de escritorio
 
+Vuelve al [README principal](../README.md) para ver cómo encaja con el servidor.
+
 La app que se instala cada amigo para usar la biblioteca: se conecta sola al servidor por Tailscale (no hace falta instalar Tailscale), enseña las consolas y sus catálogos, descarga y sube juegos, instala emuladores y abre los juegos con el botón Jugar. Funciona en Windows, macOS y Linux.
 
 La biblioteca es para copias de juegos que cada persona posee legalmente. La app descarga emuladores solo de sus publicaciones oficiales y no reparte BIOS ni firmware.

@@ -22,4 +22,4 @@ for script in "${PASOS[@]}"; do
 done
 
 echo
-verde "Listo. Siguientes pasos en el README: cuenta de admin en RomM, claves de metadatos y la primera invitación."
+verde "Listo. Siguientes pasos en arch/README.md, apartado Después de instalar: cuenta de admin en RomM, claves de metadatos y la primera invitación."

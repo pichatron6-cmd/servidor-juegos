@@ -75,7 +75,7 @@ mod pruebas {
 
     #[test]
     fn guarda_y_carga() {
-        let dir = std::env::temp_dir().join(format!("estanteria-ajustes-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("baul-ajustes-{}", std::process::id()));
         let ruta = dir.join("ajustes.json");
         let mut a = Ajustes::default();
         a.carpeta_juegos = Some(PathBuf::from("/juegos"));
@@ -92,7 +92,7 @@ mod pruebas {
 
     #[test]
     fn archivo_roto_da_ajustes_vacios() {
-        let ruta = std::env::temp_dir().join(format!("estanteria-roto-{}.json", std::process::id()));
+        let ruta = std::env::temp_dir().join(format!("baul-roto-{}.json", std::process::id()));
         std::fs::write(&ruta, b"{no es json").unwrap();
         assert!(Ajustes::cargar(&ruta).servidor.is_none());
         std::fs::remove_file(ruta).ok();

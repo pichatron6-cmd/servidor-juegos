@@ -3,9 +3,9 @@
 # app (token OAuth2), descarga un juego, reanuda una descarga con Range y cierra el conector.
 #
 # El conector va dentro del instalador que compila GitHub (workflow "App de escritorio"):
-#   gh run download <id> -n la-estanteria-windows -D C:\tmp\app
+#   gh run download <id> -n el-baul-windows -D C:\tmp\app
 #   msiexec /a "C:\tmp\app\msi\<archivo>.msi" /qn TARGETDIR=C:\tmp\app\extraida
-#   -> C:\tmp\app\extraida\PFiles\La Estantería\biblioteca-conector.exe
+#   -> C:\tmp\app\extraida\PFiles\El Baúl\biblioteca-conector.exe
 #
 #   powershell -ExecutionPolicy Bypass -File vm\pruebas\app-amigo.ps1 -Conector <ruta> -Codigo BIBLIO1....
 #   powershell -ExecutionPolicy Bypass -File vm\pruebas\app-amigo.ps1 -Conector <ruta> -Directo http://<IP de la VM>
@@ -23,12 +23,12 @@ if (-not $Clave) { $Clave = ((Get-Content "$Carpeta\credenciales.txt" -Encoding 
 if (-not $Codigo -and -not $Directo) { throw 'Da -Codigo (invitación) o -Directo (URL de la VM)' }
 
 # Identidad de Tailscale de este "amigo" de prueba, en una carpeta temporal que se borra al final
-$estado = Join-Path $env:TEMP "estanteria-prueba-$PID"
+$estado = Join-Path $env:TEMP "baul-prueba-$PID"
 $claveLocal = -join ((48..57) + (97..122) | Get-Random -Count 32 | ForEach-Object { [char]$_ })
 if ($Codigo) {
     $b64 = $Codigo.Trim().Substring(8).Replace('-', '+').Replace('_', '/')
     $inv = [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($b64.PadRight([Math]::Ceiling($b64.Length / 4) * 4, '='))) | ConvertFrom-Json
-    $argumentos = "--estado `"$estado`" --servidor $($inv.h):$($inv.p) --clave-ts $($inv.k) --nombre estanteria-$($inv.para)"
+    $argumentos = "--estado `"$estado`" --servidor $($inv.h):$($inv.p) --clave-ts $($inv.k) --nombre baul-$($inv.para)"
 } else {
     $argumentos = "--directo $Directo"
 }
@@ -87,7 +87,7 @@ try {
     $rom = (Json $bearer '/api/roms?limit=1').items | Select-Object -First 1
     if (-not (Comprobar 'hay algún juego en la biblioteca' ([bool]$rom) '(si no: juego-prueba.sh)')) { return }
     $url = "/api/roms/$($rom.id)/content/$([uri]::EscapeDataString($rom.fs_name))"
-    $destino = Join-Path $env:TEMP "estanteria-descarga-$PID"
+    $destino = Join-Path $env:TEMP "baul-descarga-$PID"
     $t1 = Get-Date
     $d = Http $bearer $url $destino
     $null = Comprobar "descarga de '$($rom.fs_name)'" ($d.codigo -eq 200 -and $d.bytes -eq $rom.fs_size_bytes) ("({0:N0} bytes en {1:N1} s)" -f $d.bytes, ((Get-Date) - $t1).TotalSeconds)

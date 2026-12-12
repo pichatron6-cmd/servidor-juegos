@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, State};
 
-const SERVICIO_LLAVERO: &str = "la-estanteria";
+const SERVICIO_LLAVERO: &str = "el-baul";
 const CUENTA_LLAVERO: &str = "sesion-romm";
 
 #[derive(Default)]

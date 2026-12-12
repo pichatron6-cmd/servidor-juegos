@@ -1,6 +1,6 @@
-# Servidor de juegos y La Estantería
+# Servidor de juegos y El Baúl
 
-Una biblioteca de juegos para un grupo de amigos: un servidor en casa con Arch Linux y [RomM](https://github.com/rommapp/romm), y **La Estantería**, la app de escritorio (Windows, macOS y Linux) con la que cada amigo ve el catálogo, descarga, sube y juega. Los amigos llegan al servidor por Tailscale, que va integrado en la app: no tienen que instalar nada más.
+Una biblioteca de juegos para un grupo de amigos: un servidor en casa con Arch Linux y [RomM](https://github.com/rommapp/romm), y **El Baúl**, la app de escritorio (Windows, macOS y Linux) con la que cada amigo ve el catálogo, descarga, sube y juega. Los amigos llegan al servidor por Tailscale, que va integrado en la app: no tienen que instalar nada más.
 
 La biblioteca es para copias de juegos que cada persona posee legalmente. El servidor no guarda emuladores, BIOS ni firmware de terceros: el catálogo solo apunta a las publicaciones oficiales.
 
@@ -11,7 +11,7 @@ La biblioteca es para copias de juegos que cada persona posee legalmente. El ser
 | [`arch/`](arch/) | Scripts que dejan listo un Arch recién instalado: paquetes, discos en RAID1, usuarios, Samba, Docker, Tailscale, copias y (opcional) escritorio estilo Mac. | [arch/README.md](arch/README.md) |
 | [`stack/`](stack/) | `docker-compose.yml` con RomM, su base de datos, el servicio propio y Caddy como puerta única. Lo arranca el paso 7. | [stack/README.md](stack/README.md) |
 | [`servicio/`](servicio/) | Servicio propio (Node + Hono + SQLite) que complementa a RomM: invitaciones, etiquetas, notas, novedades y catálogo de emuladores. | [servicio/README.md](servicio/README.md) |
-| [`app/`](app/) | **La Estantería** (Tauri 2 + React, con un conector Go `tsnet` para Tailscale). | [app/README.md](app/README.md) |
+| [`app/`](app/) | **El Baúl** (Tauri 2 + React, con un conector Go `tsnet` para Tailscale). | [app/README.md](app/README.md) |
 | [`vm/`](vm/) | Máquina virtual de Hyper-V para probar los scripts y pruebas de punta a punta, desde Windows. | [vm/README.md](vm/README.md) |
 | [`.github/workflows/`](.github/workflows/) | `app.yml` compila los instaladores de la app; `servidor.yml` prueba el servicio y revisa los scripts. | [Compilar los instaladores](app/README.md#compilar-los-instaladores) |
 

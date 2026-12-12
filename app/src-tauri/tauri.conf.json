@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "La Estantería",
-  "mainBinaryName": "la-estanteria",
+  "productName": "El Baúl",
+  "mainBinaryName": "el-baul",
   "version": "0.1.0",
-  "identifier": "app.laestanteria.biblioteca",
+  "identifier": "app.elbaul.biblioteca",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "La Estantería",
+        "title": "El Baúl",
         "width": 1280,
         "height": 820,
         "minWidth": 960,

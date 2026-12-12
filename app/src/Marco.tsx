@@ -42,7 +42,7 @@ export function Marco() {
       </header>
       <div className="cuerpo">
         <nav className="lateral" aria-label="Principal">
-          <div className="marca">La Estantería</div>
+          <div className="marca">El Baúl</div>
           {MENU.filter((m) => m.p !== 'subir' || yo.nivel !== 'lector').map((m) => (
             <button key={m.p} className={`nav${seccion === m.p ? ' activa' : ''}`} onClick={() => (setCaido(false), ir({ p: m.p } as Vista))} aria-current={seccion === m.p ? 'page' : undefined}>
               <Icono n={m.icono} />

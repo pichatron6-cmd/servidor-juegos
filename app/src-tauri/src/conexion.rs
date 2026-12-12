@@ -82,9 +82,9 @@ pub fn nombre_equipo(para: &str) -> String {
         .collect();
     let base = base.trim_matches('-').to_string();
     if base.is_empty() {
-        "estanteria".into()
+        "baul".into()
     } else {
-        format!("estanteria-{}", &base[..base.len().min(40)])
+        format!("baul-{}", &base[..base.len().min(40)])
     }
 }
 
@@ -318,12 +318,12 @@ mod pruebas {
 
     #[test]
     fn decodifica_la_invitacion_del_servicio() {
-        let c = codigo(r#"{"v":1,"k":"tskey-auth-abc","h":"servidor","p":80,"n":"La Estantería","para":"Luis"}"#);
+        let c = codigo(r#"{"v":1,"k":"tskey-auth-abc","h":"servidor","p":80,"n":"El Baúl","para":"Luis"}"#);
         let inv = decodificar_invitacion(&format!("  {c}\n")).unwrap();
         assert_eq!(inv.k, "tskey-auth-abc");
         assert_eq!(inv.h, "servidor");
         assert_eq!(inv.p, 80);
-        assert_eq!(inv.n, "La Estantería");
+        assert_eq!(inv.n, "El Baúl");
     }
 
     #[test]
@@ -336,7 +336,7 @@ mod pruebas {
 
     #[test]
     fn nombre_de_equipo() {
-        assert_eq!(nombre_equipo("Lucía Pérez"), "estanteria-lucia-perez");
-        assert_eq!(nombre_equipo(""), "estanteria");
+        assert_eq!(nombre_equipo("Lucía Pérez"), "baul-lucia-perez");
+        assert_eq!(nombre_equipo(""), "baul");
     }
 }

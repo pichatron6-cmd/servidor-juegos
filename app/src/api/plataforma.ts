@@ -66,7 +66,7 @@ export function escuchar<T>(evento: string, f: (dato: T) => void): () => void {
 
 // ---------------------------------------------------------------- Estado
 
-const NAVEGADOR_SERVIDOR = 'estanteria-navegador-servidor';
+const NAVEGADOR_SERVIDOR = 'baul-navegador-servidor';
 
 export async function estadoApp(): Promise<EstadoApp> {
   if (enTauri) return llamar('estado_app');
@@ -123,7 +123,7 @@ export async function olvidarServidor(): Promise<void> {
 // --------------------------------------------------------------- Sesión
 
 let tokenCache: { valor: string; hasta: number } | null = null;
-const NAVEGADOR_TOKEN = 'estanteria-navegador-token';
+const NAVEGADOR_TOKEN = 'baul-navegador-token';
 
 export async function token(): Promise<string> {
   if (tokenCache && tokenCache.hasta > Date.now()) return tokenCache.valor;

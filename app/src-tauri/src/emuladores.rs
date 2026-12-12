@@ -370,7 +370,7 @@ mod pruebas {
 
     #[test]
     fn encuentra_el_programa() {
-        let dir = std::env::temp_dir().join(format!("estanteria-emu-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("baul-emu-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("pcsx2/bin")).unwrap();
         std::fs::write(dir.join("pcsx2/bin/PCSX2-Qt.exe"), b"").unwrap();
         std::fs::write(dir.join("pcsx2/updater.exe"), b"").unwrap();
@@ -381,7 +381,7 @@ mod pruebas {
 
     #[test]
     fn elige_que_abrir_en_una_carpeta() {
-        let dir = std::env::temp_dir().join(format!("estanteria-juego-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("baul-juego-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("PS3_GAME/USRDIR")).unwrap();
         std::fs::write(dir.join("PS3_GAME/USRDIR/EBOOT.BIN"), b"").unwrap();
         std::fs::write(dir.join("Juego (Disc 1).cue"), b"").unwrap();

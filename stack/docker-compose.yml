@@ -57,6 +57,8 @@ services:
       - MARIADB_DATABASE=romm
       - MARIADB_USER=romm-user
       - MARIADB_PASSWORD=${ROMM_DB_PASSWD}
+      # Al pasar a una versión menor nueva (11.x), actualiza sus tablas solo
+      - MARIADB_AUTO_UPGRADE=1
     volumes:
       - mysql_data:/var/lib/mysql
     healthcheck:

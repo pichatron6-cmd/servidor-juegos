@@ -100,38 +100,91 @@ json() { # lista de ids -> ["a","b"]
   printf ']'
 }
 
+# Hay sensores que existen pero siempre valen 0 (la temperatura en una máquina
+# virtual, por ejemplo): esos no se muestran
+con_datos() {
+  hay "$1" || return 1
+  local v
+  v=$(timeout 5 kstatsviewer "$1" 2>/dev/null | awk 'NR==1 {print $2}')
+  awk -v v="$v" 'BEGIN { exit !(v + 0 > 0) }'
+}
+
 uso=(cpu/all/usage memory/physical/usedPercent)
 temps=(cpu/all/averageFrequency)
 consumo=()
-hay cpu/all/maximumTemperature && temps+=(cpu/all/maximumTemperature)
+con_datos cpu/all/maximumTemperature && temps+=(cpu/all/maximumTemperature)
 while read -r g; do
   [[ -n $g ]] || continue
   uso+=("$g/usage")
-  for p in temperature coreFrequency; do hay "$g/$p" && temps+=("$g/$p"); done
+  con_datos "$g/temperature" && temps+=("$g/temperature")
+  hay "$g/coreFrequency" && temps+=("$g/coreFrequency")
   hay "$g/power" && consumo+=("$g/power")
 done < <(grep -oE '^gpu/gpu[0-9]+' <<<"$SENSORES" | sort -u)
 mapfile -t ventiladores < <(grep -E '^lmsensors/.+/fan[0-9]+$' <<<"$SENSORES" | head -6)
 mapfile -t potencias < <(grep -E '^lmsensors/.+/power[0-9]+$' <<<"$SENSORES" | head -4)
 consumo+=("${ventiladores[@]}" "${potencias[@]}")
 barra=(cpu/all/usage)
-hay cpu/all/maximumTemperature && barra+=(cpu/all/maximumTemperature)
+con_datos cpu/all/maximumTemperature && barra+=(cpu/all/maximumTemperature)
 
 echo "Uso: ${uso[*]}"
 echo "Temperaturas y frecuencias: ${temps[*]}"
 echo "Ventiladores y consumo: ${consumo[*]:-ninguno (normal en una máquina virtual)}"
 
-# 6. Paneles y widgets
-js=$(sed \
-  -e "s|__BARRA__|$(json "${barra[@]}")|" \
-  -e "s|__USO__|$(json "${uso[@]}")|" \
-  -e "s|__TEMPS__|$(json "${temps[@]}")|" \
-  -e "s|__CONSUMO__|$(json "${consumo[@]}")|" \
-  "$DATOS/disposicion.js")
-dbus-send --session --print-reply --dest=org.kde.plasmashell /PlasmaShell \
-  org.kde.PlasmaShell.evaluateScript "string:$js" >/dev/null
+# Lanzadores del dock: solo los de programas instalados (Steam puede no estarlo)
+lanzadores=(preferred://filemanager preferred://browser)
+for app in org.kde.konsole org.kde.plasma-systemmonitor steam systemsettings; do
+  for d in "${XDG_DATA_HOME:-$HOME/.local/share}" /usr/local/share /usr/share; do
+    if [[ -f "$d/applications/$app.desktop" ]]; then lanzadores+=("applications:$app.desktop"); break; fi
+  done
+done
 
-# Recarga KWin para que tome decoración y efectos
-dbus-send --session --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure 2>/dev/null || true
+# 6. Paneles y widgets
+# En el primer inicio de sesión Plasma puede tardar más de los 25 s que
+# dbus-send espera por defecto: se le dan 2 minutos
+plasma_js() {
+  dbus-send --session --print-reply --reply-timeout=120000 --dest=org.kde.plasmashell /PlasmaShell \
+    org.kde.PlasmaShell.evaluateScript "string:$1"
+}
+disposicion() { # $1: true = solo los widgets del escritorio
+  plasma_js "$(sed \
+    -e "s|__BARRA__|$(json "${barra[@]}")|" \
+    -e "s|__USO__|$(json "${uso[@]}")|" \
+    -e "s|__TEMPS__|$(json "${temps[@]}")|" \
+    -e "s|__CONSUMO__|$(json "${consumo[@]}")|" \
+    -e "s|__LANZADORES__|$(json "${lanzadores[@]}")|" \
+    -e "s|__SOLO_WIDGETS__|$1|" \
+    "$DATOS/disposicion.js")" >/dev/null
+}
+# Los widgets de sensores creados por script se quedan en blanco hasta que
+# Plasma vuelve a cargarlos: se reinicia la shell (solo tarda unos segundos)
+reiniciar_plasma() {
+  systemctl --user restart plasma-plasmashell.service 2>/dev/null ||
+    { kquitapp6 plasmashell 2>/dev/null || true; (setsid plasmashell >/dev/null 2>&1 &); }
+  sleep 2
+  for _ in $(seq 120); do plasma_listo && break; sleep 1; done
+}
+
+disposicion false
+
+# Recarga KWin para que tome decoración, botones y efectos. Sin --print-reply
+# dbus-send no espera y KWin no llega a recargar (probado en Plasma 6.8)
+dbus-send --session --print-reply --reply-timeout=120000 --dest=org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
+
+reiniciar_plasma
+
+# En el primer inicio de sesión el escritorio aún no tiene su tamaño cuando se
+# crean los widgets, y Plasma los coloca a la izquierda. Si ha pasado, se crean
+# otra vez (ahora la sesión ya está lista) y se recarga Plasma otra vez.
+sleep 10
+colocacion=$(plasma_js 'var d = desktops()[0]; var g = screenGeometry(d.screen);
+  var m = d.widgets("org.kde.plasma.systemmonitor");
+  print(m.every(function (w) { return w.geometry.x > g.width / 2; }) ? "bien" : "mal");' \
+  2>/dev/null | grep -oE 'bien|mal' || true)
+if [[ $colocacion == mal ]]; then
+  echo "Los widgets quedaron a la izquierda (el escritorio aún arrancaba): se colocan otra vez"
+  disposicion true
+  reiniciar_plasma
+fi
 
 echo "$VERSION" > "$ESTADO/version"
 echo "Listo. Si algo no cambia (cursor, fuente), cierra sesión y vuelve a entrar."

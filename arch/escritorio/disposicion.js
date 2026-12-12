@@ -5,6 +5,9 @@ var barraSensores = __BARRA__;
 var usoSensores = __USO__;
 var tempSensores = __TEMPS__;
 var consumoSensores = __CONSUMO__;
+var lanzadores = __LANZADORES__;
+// true: solo vuelve a crear los widgets del escritorio (sin tocar los paneles)
+var soloWidgets = __SOLO_WIDGETS__;
 
 // Refresco de los widgets en milisegundos: 2 s es fluido y apenas gasta
 var REFRESCO = 2000;
@@ -28,6 +31,7 @@ function monitor(contenedor, titulo, cara, sensores, x, y, an, al) {
   return w;
 }
 
+function paneles() {
 // Se quitan los paneles actuales para no duplicar al volver a aplicar
 panels().forEach(function (p) { p.remove(); });
 
@@ -67,17 +71,12 @@ probar(function () { dock.opacity = "translucent"; });
 
 var tareas = dock.addWidget("org.kde.plasma.icontasks");
 tareas.currentConfigGroup = ["General"];
-tareas.writeConfig("launchers", [
-  "preferred://filemanager",
-  "preferred://browser",
-  "applications:org.kde.konsole.desktop",
-  "applications:org.kde.plasma-systemmonitor.desktop",
-  "applications:steam.desktop",
-  "applications:systemsettings.desktop"
-]);
+tareas.writeConfig("launchers", lanzadores);
 tareas.writeConfig("indicateAudioStreams", "true");
 dock.addWidget("org.kde.plasma.marginsseparator");
 probar(function () { dock.addWidget("org.kde.plasma.trash"); });
+}
+if (!soloWidgets) paneles();
 
 // ---------- Widgets de escritorio, arriba a la derecha (como los de macOS)
 var escritorio = desktops()[0];

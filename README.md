@@ -61,7 +61,7 @@ El paso 9 deja KDE Plasma con aspecto de Mac moderno y muestra el estado del equ
 - **Widgets en el escritorio** (arriba a la derecha): uso de CPU, memoria y gráfica; temperatura y frecuencia de CPU y gráfica; ventiladores y consumo. Usan `ksystemstats`, el servicio de sensores que Plasma ya trae, con `lm_sensors` para leer la placa. Se refrescan cada 2 segundos. Para verlo todo en detalle, abre **Monitor del sistema** desde el dock.
 - **Consumo bajo**: no añade ningún servicio nuevo, desactiva el indexador de archivos Baloo (recorrería los discos de juegos) y acorta las animaciones.
 
-Se aplica a cada cuenta la primera vez que entra en Plasma después del paso 9. Para repetirlo o cambiar de color, con tu usuario (sin sudo):
+Se aplica a cada cuenta la primera vez que entra en Plasma después del paso 9. Mientras se aplica (hasta un par de minutos en un equipo lento), la barra, el dock y los widgets desaparecen y vuelven una o dos veces: es Plasma recargándose. Para repetirlo o cambiar de color, con tu usuario (sin sudo):
 
 ```sh
 escritorio-mac --forzar     # vuelve a poner paneles y widgets

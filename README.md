@@ -8,7 +8,7 @@ La biblioteca es para copias de juegos que cada persona posee legalmente. El ser
 
 | Carpeta | Qué es | Documentación |
 |---|---|---|
-| [`arch/`](arch/) | Scripts que dejan listo un Arch recién instalado: paquetes, discos en RAID1, usuarios, Samba, Docker, Tailscale, copias y (opcional) escritorio estilo Mac. | [arch/README.md](arch/README.md) |
+| [`arch/`](arch/) | Scripts que dejan listo un Arch recién instalado: paquetes, discos en RAID1, usuarios, Samba, Docker, Tailscale, copias, vigilancia con avisos al móvil y (opcional) escritorio estilo Mac. | [arch/README.md](arch/README.md) |
 | [`stack/`](stack/) | `docker-compose.yml` con RomM, su base de datos, el servicio propio y Caddy como puerta única. Lo arranca el paso 7. | [stack/README.md](stack/README.md) |
 | [`servicio/`](servicio/) | Servicio propio (Node + Hono + SQLite) que complementa a RomM: invitaciones, etiquetas, notas, novedades y catálogo de emuladores. | [servicio/README.md](servicio/README.md) |
 | [`app/`](app/) | **El Baúl** (Tauri 2 + React, con un conector Go `tsnet` para Tailscale). | [app/README.md](app/README.md) |

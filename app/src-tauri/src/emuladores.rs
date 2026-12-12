@@ -165,6 +165,81 @@ pub fn argumentos(emulador: &str, juego: &Path) -> Vec<String> {
     }
 }
 
+/// Núcleos de RetroArch que sirven para cada consola (slug de RomM), por orden
+/// de preferencia. El nombre es el del archivo sin `_libretro.dll/.so/.dylib`.
+pub fn nucleos_retroarch(consola: &str) -> &'static [&'static str] {
+    match consola {
+        "nes" | "famicom" => &["mesen", "fceumm", "nestopia"],
+        "snes" | "sfam" => &["snes9x", "bsnes"],
+        "n64" => &["mupen64plus_next", "parallel_n64"],
+        "gba" => &["mgba", "vba_next"],
+        "gb" | "gbc" => &["gambatte", "sameboy", "mgba"],
+        "genesis-slash-megadrive" | "sms" | "gamegear" => &["genesis_plus_gx", "picodrive"],
+        _ => &[],
+    }
+}
+
+/// Extensión de los núcleos en este sistema.
+fn ext_nucleo() -> &'static str {
+    if cfg!(windows) {
+        "dll"
+    } else if cfg!(target_os = "macos") {
+        "dylib"
+    } else {
+        "so"
+    }
+}
+
+/// Carpetas donde RetroArch guarda los núcleos que se instalan desde su
+/// "Actualizador en línea": junto al programa (instalación de Windows) y en
+/// la carpeta de configuración de cada sistema.
+fn carpetas_nucleos(exe: &Path) -> Vec<PathBuf> {
+    let mut v = vec![];
+    if let Some(d) = exe.parent() {
+        v.push(d.join("cores"));
+    }
+    let var = |n: &str| std::env::var_os(n).map(PathBuf::from);
+    if cfg!(windows) {
+        if let Some(a) = var("APPDATA") {
+            v.push(a.join("RetroArch").join("cores"));
+        }
+    } else if cfg!(target_os = "macos") {
+        if let Some(h) = var("HOME") {
+            v.push(h.join("Library/Application Support/RetroArch/cores"));
+        }
+    } else {
+        let config = var("XDG_CONFIG_HOME").or_else(|| var("HOME").map(|h| h.join(".config")));
+        if let Some(c) = config {
+            v.push(c.join("retroarch/cores"));
+        }
+        v.push(PathBuf::from("/usr/lib/libretro"));
+        v.push(PathBuf::from("/usr/lib/x86_64-linux-gnu/libretro"));
+    }
+    v
+}
+
+/// Núcleo de RetroArch para un juego de `consola`. `Ok(None)` si la app no
+/// conoce la consola (RetroArch se abre sin núcleo, como antes); error con
+/// instrucciones si la conoce pero no hay ningún núcleo instalado.
+pub fn buscar_nucleo(consola: &str, carpetas: &[PathBuf]) -> Result<Option<PathBuf>, String> {
+    let nucleos = nucleos_retroarch(consola);
+    if nucleos.is_empty() {
+        return Ok(None);
+    }
+    for n in nucleos {
+        for c in carpetas {
+            let p = c.join(format!("{n}_libretro.{}", ext_nucleo()));
+            if p.is_file() {
+                return Ok(Some(p));
+            }
+        }
+    }
+    Err(format!(
+        "Falta el núcleo de RetroArch para esta consola. Abre RetroArch y ve a Menú principal → Actualizador en línea → Descargador de núcleos, e instala \"{}\". Luego vuelve a pulsar Jugar.",
+        nucleos[0]
+    ))
+}
+
 #[derive(Deserialize)]
 pub struct PeticionEmulador {
     pub id: String,
@@ -356,11 +431,19 @@ pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: O
     let e = a.emuladores.get(&emu).ok_or("Instala primero su emulador en la pantalla Emuladores.")?;
     let exe = e.ejecutable.clone().ok_or("Falta indicar dónde está el programa del emulador (pantalla Emuladores).")?;
     let juego = archivo_a_abrir(&emu, &j.ruta);
-    std::process::Command::new(&exe)
-        .args(argumentos(&emu, &juego))
+    let mut args = argumentos(&emu, &juego);
+    if emu == "retroarch" {
+        if let Some(nucleo) = buscar_nucleo(&j.consola, &carpetas_nucleos(&exe))? {
+            args.splice(0..0, ["-L".to_string(), nucleo.to_string_lossy().into_owned()]);
+        }
+    }
+    let hijo = std::process::Command::new(&exe)
+        .args(args)
         .current_dir(exe.parent().unwrap_or(Path::new(".")))
         .spawn()
         .map_err(|e| format!("No se pudo abrir el emulador: {e}"))?;
+    // Al cerrarlo, las partidas suben solas al servidor.
+    crate::partidas::al_cerrar(app, emu, hijo);
     Ok(())
 }
 
@@ -388,6 +471,24 @@ mod pruebas {
         std::fs::write(dir.join("Juego (Disc 1).bin"), b"").unwrap();
         assert!(archivo_a_abrir("rpcs3", &dir).ends_with("EBOOT.BIN"));
         assert!(archivo_a_abrir("duckstation", &dir).ends_with("Juego (Disc 1).cue"));
+        std::fs::remove_dir_all(dir).ok();
+    }
+
+    #[test]
+    fn elige_el_nucleo_de_retroarch() {
+        let dir = std::env::temp_dir().join(format!("estanteria-nucleos-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let carpetas = vec![dir.join("no-existe"), dir.clone()];
+        let ext = ext_nucleo();
+        // Consola desconocida: sin núcleo, RetroArch se abre como antes.
+        assert_eq!(buscar_nucleo("ps2", &carpetas).unwrap(), None);
+        // Conocida pero sin núcleos: explica cuál instalar.
+        assert!(buscar_nucleo("snes", &carpetas).unwrap_err().contains("snes9x"));
+        // Se queda con el preferido de los que hay.
+        std::fs::write(dir.join(format!("fceumm_libretro.{ext}")), b"").unwrap();
+        assert_eq!(buscar_nucleo("nes", &carpetas).unwrap(), Some(dir.join(format!("fceumm_libretro.{ext}"))));
+        std::fs::write(dir.join(format!("mesen_libretro.{ext}")), b"").unwrap();
+        assert_eq!(buscar_nucleo("nes", &carpetas).unwrap(), Some(dir.join(format!("mesen_libretro.{ext}"))));
         std::fs::remove_dir_all(dir).ok();
     }
 

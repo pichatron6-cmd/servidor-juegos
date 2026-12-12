@@ -40,6 +40,25 @@ pub struct EmuladorLocal {
     pub ejecutable: Option<PathBuf>,
 }
 
+/// Estado de las partidas de un emulador en este equipo (ver `partidas.rs`).
+#[derive(Serialize, Deserialize, Clone, Debug, Default)]
+pub struct PartidasLocal {
+    /// Versión del servidor de la que parten las partidas de aquí (0: ninguna)
+    #[serde(default)]
+    pub version: i64,
+    /// Huella de los archivos la última vez que se sincronizaron
+    #[serde(default)]
+    pub huella: u64,
+    /// Carpeta del emulador elegida a mano, si la detectada no es la buena
+    #[serde(default)]
+    pub carpeta: Option<PathBuf>,
+    #[serde(default)]
+    pub sincronizadas_en: u64,
+    /// Se jugó aquí y en otro equipo sin sincronizar: hay que elegir cuáles quedan
+    #[serde(default)]
+    pub conflicto: bool,
+}
+
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 pub struct Ajustes {
     pub servidor: Option<Servidor>,
@@ -48,6 +67,8 @@ pub struct Ajustes {
     pub juegos: BTreeMap<String, JuegoLocal>,
     #[serde(default)]
     pub emuladores: BTreeMap<String, EmuladorLocal>,
+    #[serde(default)]
+    pub partidas: BTreeMap<String, PartidasLocal>,
 }
 
 impl Ajustes {

@@ -84,8 +84,14 @@ services:
       - TS_OAUTH_CLIENT_SECRET=${TS_OAUTH_CLIENT_SECRET:-}
       - TS_ETIQUETA_AMIGOS=${TS_ETIQUETA_AMIGOS:-tag:amigos}
       - GITHUB_TOKEN=${GITHUB_TOKEN:-}
+      - LIBRERIA_DIR=/biblioteca
+      - PARTIDAS_DIR=/partidas/app
     volumes:
       - ${DATOS_DIR:-/srv/romm}/servicio:/datos
+      # Para recibir juegos que son carpetas (PS3, PC) y dejarlos en roms/<consola>/
+      - ${JUEGOS_DIR:-/srv/juegos}/biblioteca:/biblioteca
+      # Partidas que sube la app (en partidas/app, con las copias diarias)
+      - ${JUEGOS_DIR:-/srv/juegos}/partidas:/partidas
     depends_on:
       - romm
 

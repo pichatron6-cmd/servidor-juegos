@@ -26,6 +26,8 @@ const { app, emuladores } = crearApp({
     nombre: env.BIBLIOTECA_NOMBRE ?? 'Biblioteca',
   },
   githubToken: env.GITHUB_TOKEN || undefined,
+  libreria: env.LIBRERIA_DIR ?? '/biblioteca',
+  partidas: env.PARTIDAS_DIR ?? '/datos/partidas',
 });
 
 if (env.COMPROBAR_EMULADORES !== 'no') emuladores.programar(24);

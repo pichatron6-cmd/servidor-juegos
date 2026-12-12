@@ -68,6 +68,13 @@ for p in $ADMIN_USUARIO $PERSONAS; do
   fi
 done
 
+# Samba tampoco arranca sin el pool montado (no compartir carpetas vacías del SSD)
+mkdir -p /etc/systemd/system/smb.service.d
+cat > /etc/systemd/system/smb.service.d/juegos.conf <<CONF
+[Unit]
+RequiresMountsFor=$JUEGOS_DIR
+CONF
+systemctl daemon-reload
 systemctl enable --now smb nmb
 
 paso "Cortafuegos (ufw)"

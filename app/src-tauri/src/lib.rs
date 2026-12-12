@@ -85,7 +85,7 @@ pub fn run() {
                     .document_dir()
                     .or_else(|_| app.path().home_dir())
                     .unwrap_or_else(|_| datos.clone());
-                let _ = estado.con_ajustes(|a| a.carpeta_juegos = Some(base.join("La Estantería")));
+                let _ = estado.con_ajustes(|a| a.carpeta_juegos = Some(base.join("El Baúl")));
             }
             app.manage(estado);
             Ok(())

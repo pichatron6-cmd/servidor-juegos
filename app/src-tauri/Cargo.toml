@@ -1,12 +1,12 @@
 [package]
-name = "la-estanteria"
+name = "el-baul"
 version = "0.1.0"
 description = "App de escritorio de la biblioteca de juegos del grupo"
 edition = "2021"
 publish = false
 
 [lib]
-name = "la_estanteria_lib"
+name = "el_baul_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

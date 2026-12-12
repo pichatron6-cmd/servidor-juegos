@@ -1,4 +1,4 @@
-# La Estantería: app de escritorio
+# El Baúl: app de escritorio
 
 Vuelve al [README principal](../README.md) para ver cómo encaja con el servidor.
 
@@ -12,8 +12,8 @@ Los instaladores salen de GitHub Actions (ver "Compilar los instaladores"). Cada
 
 | Sistema | Archivo | Aviso al instalar |
 |---|---|---|
-| Windows 10/11 | `La Estantería_x.y.z_x64-setup.exe` (o el `.msi`) | La app no está firmada: Windows enseña "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**. |
-| macOS con chip Apple (M1 o posterior) | `..._aarch64.dmg` | No está firmada por Apple. Arrastra la app a Aplicaciones y, la primera vez, **clic derecho → Abrir → Abrir**. Si dice que "está dañada", en Terminal: `xattr -dr com.apple.quarantine "/Applications/La Estantería.app"`. |
+| Windows 10/11 | `El Baúl_x.y.z_x64-setup.exe` (o el `.msi`) | La app no está firmada: Windows enseña "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**. |
+| macOS con chip Apple (M1 o posterior) | `..._aarch64.dmg` | No está firmada por Apple. Arrastra la app a Aplicaciones y, la primera vez, **clic derecho → Abrir → Abrir**. Si dice que "está dañada", en Terminal: `xattr -dr com.apple.quarantine "/Applications/El Baúl.app"`. |
 | macOS con Intel | `..._x64.dmg` | Igual que el anterior. |
 | Linux | `.AppImage` (cualquier distro) o `.deb` (Debian, Ubuntu, Mint) | AppImage: dale permiso de ejecución (`chmod +x`) y ábrelo. |
 
@@ -31,7 +31,7 @@ Quien esté en casa, en la misma red que el servidor, puede elegir "Estoy en la 
 2. Pásale el código por privado. Solo se enseña una vez.
 3. Créale su cuenta en RomM. Si va a subir juegos, mételo en el grupo **Editor**.
 
-Para quitarle el acceso: **Revocar** en la misma pantalla (si aún no la usó), borrar su dispositivo `estanteria-<nombre>` en la consola de Tailscale, o desactivar su cuenta de RomM.
+Para quitarle el acceso: **Revocar** en la misma pantalla (si aún no la usó), borrar su dispositivo `baul-<nombre>` en la consola de Tailscale, o desactivar su cuenta de RomM.
 
 ## Qué hace cada pantalla
 
@@ -57,7 +57,7 @@ app/
 └── dev/romm-falso.mjs  RomM de mentira para probar la interfaz en el navegador
 ```
 
-- **Conector**: la app arranca `biblioteca-conector` a su lado. Con la clave de la invitación entra en la tailnet como `estanteria-<nombre>` (identidad guardada en la carpeta de datos de la app) y abre un puerto local (`127.0.0.1`, puerto libre) que reenvía todo a `http://servidor:80` por Tailscale. Solo atiende peticiones con la clave aleatoria que le da la app en cada arranque. Si se cierra la app, se cierra él.
+- **Conector**: la app arranca `biblioteca-conector` a su lado. Con la clave de la invitación entra en la tailnet como `baul-<nombre>` (identidad guardada en la carpeta de datos de la app) y abre un puerto local (`127.0.0.1`, puerto libre) que reenvía todo a `http://servidor:80` por Tailscale. Solo atiende peticiones con la clave aleatoria que le da la app en cada arranque. Si se cierra la app, se cierra él.
 - **Sesión**: la app pregunta a RomM los permisos de la cuenta (`/api/users/me`) y pide un token OAuth2 con ellos (`/api/token`). El token de refresco se guarda en el llavero del sistema (Administrador de credenciales en Windows, Llavero en macOS, Secret Service en Linux; si no hay, en un archivo de la carpeta de configuración). El token de acceso se renueva solo.
 - **Descargas**: `GET /api/roms/{id}/content/{archivo}` de RomM. Se escribe en un `.parcial` y se sigue con `Range` si se corta. Los juegos de varios archivos llegan como ZIP y se descomprimen.
 - **Subidas**: la subida por trozos de RomM 5.5 (`/api/roms/upload/start`, un `PUT` por trozo y `/complete`). Los trozos enviados se apuntan en disco. Al terminar, la app pide un escaneo (solo funciona para admin) y espera a que el juego aparezca: para el resto, RomM vigila la carpeta (`ENABLE_RESCAN_ON_FILESYSTEM_CHANGE`, ya puesto en `stack/docker-compose.yml`). Después aplica lo elegido en el asistente y llama a `POST /extra/juegos/{id}/subido` para que salga en Novedades.

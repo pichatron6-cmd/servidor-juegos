@@ -36,11 +36,12 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | 02-discos | Crea el pool btrfs RAID1 con la etiqueta `juegos` en `/srv/juegos` (pide escribir BORRAR) y los subvolúmenes `biblioteca`, `bios`, `partidas` y `personal`. Si el pool ya existe, no formatea. |
 | 03-usuarios | Grupo `jugadores`, una cuenta por persona, carpetas de consolas y permisos (lo común para el grupo, lo personal solo para su dueño, y escritura para RomM). |
 | 04-samba | Comparte `biblioteca`, `bios` (solo lectura), `partidas` y `personal`; contraseñas de red; cortafuegos (solo casa y Tailscale). |
-| 05-docker | Docker con registros limitados. |
+| 05-docker | Docker con registros limitados. Docker (y Samba, en el paso 4) no arrancan si el pool de juegos no está montado, para no escribir en el SSD del sistema. |
 | 06-tailscale | Conecta el servidor a Tailscale con la etiqueta `tag:servidor`. Antes pega `tailscale-acl.hujson` en la consola de Tailscale. Si la etiqueta falla, explica por qué y conecta sin ella. |
 | 07-servidor-app | Copia el código a `/opt/servidor-juegos`, genera `stack/.env` con claves nuevas y arranca RomM, el servicio y Caddy. |
 | 08-copias | Scrub mensual, fotos instantáneas diarias con btrbk (14 días) y copia diaria con restic de partidas, BIOS y bases de datos (si `RESTIC_REPO` está relleno). |
 | 09-escritorio-mac | Opcional (`ESCRITORIO_MAC=si`). Escritorio de Plasma con aspecto de Mac moderno y widgets del estado del equipo. Ver [Escritorio estilo Mac](#escritorio-estilo-mac). |
+| 10-vigilancia | `estado-servidor`, revisión diaria (RAID, errores de disco, espacio, contenedores) y avisos al móvil con ntfy si algo va mal, si falla la copia o el scrub, o si SMART ve un disco con problemas. Limpieza semanal de la caché de pacman. Ver [Vigilancia y avisos](#vigilancia-y-avisos). |
 
 ## Después de instalar
 
@@ -51,6 +52,35 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 5. Para crear invitaciones desde la app sin entrar a la consola de Tailscale, crea un cliente OAuth en https://login.tailscale.com/admin/settings/oauth con el ámbito **Auth Keys (write)** y la etiqueta `tag:amigos`, y pon su id y secreto en `TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`. Sin él, las invitaciones se crean pegando una clave hecha a mano en la consola (de un solo uso, preaprobada, con `tag:amigos`).
 
 Para actualizar RomM o el código, y si RomM no arranca, mira [stack/README.md](../stack/README.md).
+
+## Vigilancia y avisos
+
+El paso 10 deja el servidor vigilándose solo:
+
+- **`sudo estado-servidor`**: resumen del pool y el RAID1, errores de disco, espacio, salud SMART y temperatura de cada disco, contenedores, temporizadores de copias y actualizaciones pendientes. Termina con "Todo en orden" o la lista de problemas.
+- **Revisión diaria a las 9:00**: lo mismo, sin imprimir nada; si encuentra algo (falta un disco del RAID, errores de lectura, un disco o el SSD por encima del 85 %, un contenedor caído o con mala salud, la última copia fallida), avisa.
+- **Avisos inmediatos** si falla la copia diaria o el scrub mensual, y cuando `smartd` ve un disco con problemas o demasiado caliente. `smartd` hace además una prueba corta cada domingo y una larga el día 1 de cada mes.
+
+Para recibir los avisos en el móvil:
+
+1. Instala la app **ntfy** (Android o iOS, gratuita).
+2. Suscríbete a un tema con un nombre largo y difícil de adivinar, por ejemplo `servidor-juegos-7f3k9q2x`: quien sepa el nombre puede leer los avisos.
+3. Ponlo en `AVISOS_NTFY_TEMA` en `config.env` y ejecuta `sudo ./instalar.sh 10`. Llega un aviso de prueba.
+
+Sin tema, los avisos se quedan en el registro: `journalctl -t servidor-juegos`.
+
+## Recuperar algo de una copia
+
+Las copias de restic (paso 8) guardan partidas, BIOS, las bases de datos de RomM y del servicio y `stack/.env`.
+
+```bash
+sudo -i
+source /etc/servidor-juegos/restic.env
+restic snapshots                                         # copias disponibles
+restic restore latest --target /tmp/recuperado --include /srv/juegos/partidas/ana
+```
+
+Lo recuperado queda en `/tmp/recuperado` con su ruta completa; cópialo a su sitio. Para una foto instantánea reciente (menos de 14 días) no hace falta restic: están en `/srv/juegos/.snapshots`.
 
 ## Escritorio estilo Mac
 

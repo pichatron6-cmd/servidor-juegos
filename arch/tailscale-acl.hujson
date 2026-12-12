@@ -3,8 +3,10 @@
 {
 	"tagOwners": {
 		// El servidor y los dispositivos de los amigos (la app) llevan etiqueta.
-		"tag:servidor": ["autogroup:admin"],
-		"tag:amigos":   ["autogroup:admin"],
+		// autogroup:admin es solo el rol Admin: el dueño de la red (rol Owner,
+		// lo normal en una red personal) va aparte en autogroup:owner.
+		"tag:servidor": ["autogroup:owner", "autogroup:admin"],
+		"tag:amigos":   ["autogroup:owner", "autogroup:admin"],
 	},
 
 	"grants": [
@@ -19,10 +21,10 @@
 	],
 
 	"ssh": [
-		// SSH por Tailscale al servidor solo para los admin, pidiendo confirmación.
+		// SSH por Tailscale al servidor solo para el dueño y los admin, pidiendo confirmación.
 		{
 			"action": "check",
-			"src":    ["autogroup:admin"],
+			"src":    ["autogroup:owner", "autogroup:admin"],
 			"dst":    ["tag:servidor"],
 			"users":  ["autogroup:nonroot", "root"],
 		},

@@ -7,6 +7,7 @@ import type { Consola, Guia } from '../api/servicio.ts';
 import { Cargando, Fallo, Icono, Imagen, estiloConsola } from '../componentes/piezas.tsx';
 import { useApp, useConsolas, useEmuladores, usePlataformas } from '../estado/contexto.tsx';
 import { msg } from './Administrar.tsx';
+import { confirmar } from '../util/confirmar.ts';
 
 const IMAGEN_MAX = 5 * 1024 * 1024;
 
@@ -109,7 +110,7 @@ export function EditarConsola({ slug }: { slug: string }) {
   }
 
   async function restablecer() {
-    if (!window.confirm('¿Volver a como venía? Se pierden la imagen, la descripción, las guías y los cambios de emuladores.')) return;
+    if (!(await confirmar('¿Volver a como venía? Se pierden la imagen, la descripción, las guías y los cambios de emuladores.'))) return;
     try {
       const c = await servicio.restablecerConsola(slug);
       setB(borradorDe(slug, c, p?.name));

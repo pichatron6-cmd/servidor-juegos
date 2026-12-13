@@ -10,6 +10,7 @@ import type { MensajeTablon } from '../api/servicio.ts';
 import { Avatar, Cargando, Fallo, Icono } from '../componentes/piezas.tsx';
 import { useApp } from '../estado/contexto.tsx';
 import { haceCuanto } from '../util/formato.ts';
+import { confirmar } from '../util/confirmar.ts';
 
 const MAX = 2000;
 const claveVisto = (usuario: number) => `baul.tablon.visto.${usuario}`;
@@ -222,7 +223,7 @@ function TarjetaMensaje({ m, nuevo, alCambiar }: { m: MensajeTablon; nuevo: bool
                 {m.fijado ? 'Quitar de fijados' : 'Fijar'}
               </button>
             )}
-            <button className="boton texto peligro" onClick={() => window.confirm('¿Borrar este mensaje?') && hacer(() => servicio.borrarTablon(m.id))}>
+            <button className="boton texto peligro" onClick={async () => (await confirmar('¿Borrar este mensaje?')) && hacer(() => servicio.borrarTablon(m.id))}>
               Borrar
             </button>
           </div>

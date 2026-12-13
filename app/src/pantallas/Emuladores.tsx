@@ -10,6 +10,7 @@ import { PartidasEmuladores } from '../componentes/Partidas.tsx';
 import { Cargando, Fallo, Icono, Progreso } from '../componentes/piezas.tsx';
 import { useApp, useCola, useConsolas, useEmuladores, useLocales } from '../estado/contexto.tsx';
 import { bytes, haceCuanto } from '../util/formato.ts';
+import { confirmar } from '../util/confirmar.ts';
 
 const SISTEMA: Record<string, string> = { windows: 'Windows', linux: 'Linux', macos: 'macOS', android: 'Android' };
 
@@ -179,8 +180,8 @@ export function Emuladores() {
                   {e.propio && colaborador && (
                     <button
                       className="boton texto peligro"
-                      onClick={() =>
-                        window.confirm(`¿Quitar ${e.nombre} para todo el grupo? Se quita también de las consolas y juegos que lo usaban.`) &&
+                      onClick={async () =>
+                        (await confirmar(`¿Quitar ${e.nombre} para todo el grupo? Se quita también de las consolas y juegos que lo usaban.`)) &&
                         hacer(async () => (await servicio.borrarEmulador(e.id), await recargar()))
                       }
                     >

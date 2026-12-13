@@ -6,6 +6,8 @@ import { enTauri, type EstadoApp } from '../api/plataforma.ts';
 import * as romm from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
 import { fijarEstilosConsolas } from '../componentes/piezas.tsx';
+import { ajustes } from './ajustes.ts';
+import { registrar } from './registro.ts';
 
 export type Vista =
   | { p: 'inicio' }
@@ -17,6 +19,7 @@ export type Vista =
   | { p: 'descargas' }
   | { p: 'perfil' }
   | { p: 'administrar' }
+  | { p: 'ajustes' }
   | { p: 'consola-editar'; slug: string }
   | { p: 'buscar'; texto: string };
 
@@ -33,11 +36,11 @@ interface Contexto {
 const Ctx = createContext<Contexto | null>(null);
 
 export function ProveedorApp({ yo, app, salir, children }: { yo: servicio.Yo; app: EstadoApp; salir: () => void; children: ReactNode }) {
-  const [pila, setPila] = useState<Vista[]>([{ p: 'inicio' }]);
+  const [pila, setPila] = useState<Vista[]>(() => [{ p: ajustes().alAbrir }]);
   const ir = useCallback((v: Vista) => {
     setPila((p) => {
       // Las secciones del menú empiezan una pila nueva.
-      if (['inicio', 'novedades', 'subir', 'emuladores', 'descargas', 'perfil', 'administrar'].includes(v.p)) return [v];
+      if (['inicio', 'novedades', 'subir', 'emuladores', 'descargas', 'perfil', 'administrar', 'ajustes'].includes(v.p)) return [v];
       return [...p, v];
     });
     document.querySelector('.principal')?.scrollTo(0, 0);
@@ -111,7 +114,17 @@ export function useTransferencias() {
     if (!enTauri) return;
     nucleo.transferencias().then((l) => setLista(Object.fromEntries(l.map((t) => [t.id, t]))));
     return nucleo.alCambiarTransferencia((t) => {
-      setLista((prev) => ({ ...prev, [t.id]: t }));
+      setLista((prev) => {
+        const antes = prev[t.id];
+        if (antes?.estado !== t.estado) {
+          const que = { descarga: 'Descarga', subida: 'Subida', emulador: 'Instalación' }[t.tipo] ?? t.tipo;
+          if (t.estado === 'hecha') registrar('info', `${que} terminada: ${t.titulo}`);
+          else if (t.estado === 'error') registrar('error', `${que} fallida: ${t.titulo}${t.mensaje ? ` (${t.mensaje})` : ''}`);
+          else if (t.estado === 'cancelada') registrar('info', `${que} cancelada: ${t.titulo}`);
+          else if (t.estado === 'en_curso' && !antes) registrar('info', `${que} empezada: ${t.titulo}`);
+        }
+        return { ...prev, [t.id]: t };
+      });
       if (t.estado === 'hecha') qc.invalidateQueries({ queryKey: ['locales'] });
     });
   }, [qc]);

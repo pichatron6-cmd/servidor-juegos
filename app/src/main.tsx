@@ -5,6 +5,12 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { aplicar } from './estado/ajustes.ts';
+import { escucharErrores, registrar } from './estado/registro.ts';
+
+aplicar();
+escucharErrores();
+registrar('info', 'App abierta');
 
 const cliente = new QueryClient({
   defaultOptions: {

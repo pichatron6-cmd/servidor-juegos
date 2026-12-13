@@ -10,6 +10,7 @@ import { useFondo } from '../componentes/Fondo.tsx';
 import { Cargando, Fallo, Icono, Imagen, estiloConsola } from '../componentes/piezas.tsx';
 import { emuladorPreferido, useApp, useConsolas, useEmuladores, useLocales, usePlataformas } from '../estado/contexto.tsx';
 import { colorDe } from '../util/formato.ts';
+import { useAjustes } from '../estado/ajustes.ts';
 import { describirActividad } from './Novedades.tsx';
 
 type Elegido = { tipo: 'juego'; rom: Rom; local: boolean } | { tipo: 'consola'; p: Plataforma } | null;
@@ -39,6 +40,7 @@ export function Inicio() {
     enabled: idsLocales.length > 0,
   });
   const locs = idsLocales.map((id) => juegosLocales.data?.items.find((r) => r.id === id)).filter((r): r is Rom => !!r);
+  const { nuevoEnElBaul } = useAjustes();
   const recientes = useQuery({ queryKey: ['roms-recientes'], queryFn: () => romm.roms({ orden: 'created_at', dir: 'desc', limite: 14 }), staleTime: 30_000 });
 
   // Lo elegido por defecto: lo primero de la fila.
@@ -170,7 +172,7 @@ export function Inicio() {
       )}
 
       {/* Lo último del grupo */}
-      {!!recientes.data?.items.length && (
+      {nuevoEnElBaul && !!recientes.data?.items.length && (
         <div className="col" style={{ gap: 10 }}>
           <h3>Nuevo en el baúl</h3>
           <div className="fila-pequena" role="list">

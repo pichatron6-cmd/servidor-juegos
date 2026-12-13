@@ -3,6 +3,7 @@
 // con useFondo(); al cambiar, la imagen nueva aparece encima de la anterior.
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 import { urlImagen } from '../api/http.ts';
+import { useAjustes } from '../estado/ajustes.ts';
 
 export interface DatosFondo {
   /** Ruta de RomM o URL de la imagen */
@@ -38,7 +39,10 @@ interface Capa {
   color: string;
 }
 
-function FondoDinamico({ fondo }: { fondo: DatosFondo }) {
+function FondoDinamico({ fondo: pedido }: { fondo: DatosFondo }) {
+  // Con el fondo dinámico apagado, solo el color del tema.
+  const { fondoDinamico } = useAjustes();
+  const fondo = fondoDinamico ? pedido : {};
   const [capas, setCapas] = useState<Capa[]>([]);
   useEffect(() => {
     let vivo = true;

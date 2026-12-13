@@ -1,19 +1,22 @@
-// Inicio estilo consola: una fila de tarjetas grandes (lo que tienes en este
-// PC y las consolas), la elegida más grande y con su imagen de fondo, y debajo
-// los detalles y lo último que ha subido el grupo. Se maneja con ratón o teclado.
+// Inicio en tres bloques: lo que tienes en este PC, las consolas y los juegos
+// del servidor (lo último primero). Cada bloque enseña los primeros y lleva a
+// «Ver todos», que abre la lista completa. Se maneja con ratón o teclado.
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import * as romm from '../api/romm.ts';
 import { nombrePlataforma, tituloRom, type Plataforma, type Rom } from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
 import { useFondo } from '../componentes/Fondo.tsx';
-import { Cargando, Fallo, Icono, Imagen, estiloConsola } from '../componentes/piezas.tsx';
+import { Cargando, Fallo, Icono, Imagen, Portada, estiloConsola } from '../componentes/piezas.tsx';
 import { emuladorPreferido, useApp, useConsolas, useEmuladores, useLocales, usePlataformas } from '../estado/contexto.tsx';
 import { colorDe } from '../util/formato.ts';
 import { useAjustes } from '../estado/ajustes.ts';
 import { describirActividad } from './Novedades.tsx';
 
-type Elegido = { tipo: 'juego'; rom: Rom; local: boolean } | { tipo: 'consola'; p: Plataforma } | null;
+/** Cuántos se enseñan en cada fila antes de «Ver todos». */
+const EN_FILA = 10;
+
+type Fondo = { tipo: 'juego'; rom: Rom } | { tipo: 'consola'; p: Plataforma } | null;
 
 const portadaDe = (r: Rom) => r.path_cover_large || r.path_cover_small || null;
 
@@ -21,31 +24,30 @@ export function Inicio() {
   const { ir } = useApp();
   const plataformas = usePlataformas();
   const consolas = useConsolas();
-  const emuladores = useEmuladores();
   const locales = useLocales();
   const novedades = useQuery({ queryKey: ['novedades'], queryFn: servicio.novedades, staleTime: 30_000 });
   const [texto, setTexto] = useState('');
-  const [elegido, setElegido] = useState<Elegido>(null);
+  const [fondo, setFondo] = useState<Fondo>(null);
+  const { nuevoEnElBaul } = useAjustes();
 
   const todas = plataformas.data ?? [];
   const conJuegos = todas.filter((p) => p.rom_count > 0);
   const total = conJuegos.reduce((s, p) => s + p.rom_count, 0);
 
   // Lo que hay en este PC, lo último primero.
-  const enEstePC = [...(locales.data?.juegos ?? [])].sort((a, b) => b.descargado_en - a.descargado_en).slice(0, 8);
-  const idsLocales = enEstePC.map((j) => j.rom_id);
+  const enEstePC = [...(locales.data?.juegos ?? [])].sort((a, b) => b.descargado_en - a.descargado_en);
+  const idsLocales = enEstePC.slice(0, EN_FILA).map((j) => j.rom_id);
   const juegosLocales = useQuery({
     queryKey: ['roms-ids', idsLocales.join(',')],
     queryFn: () => romm.roms({ ids: idsLocales }),
     enabled: idsLocales.length > 0,
   });
   const locs = idsLocales.map((id) => juegosLocales.data?.items.find((r) => r.id === id)).filter((r): r is Rom => !!r);
-  const { nuevoEnElBaul } = useAjustes();
-  const recientes = useQuery({ queryKey: ['roms-recientes'], queryFn: () => romm.roms({ orden: 'created_at', dir: 'desc', limite: 14 }), staleTime: 30_000 });
+  const recientes = useQuery({ queryKey: ['roms-recientes'], queryFn: () => romm.roms({ orden: 'created_at', dir: 'desc', limite: EN_FILA }), staleTime: 30_000 });
+  const todosLocales = new Set(enEstePC.map((j) => j.rom_id));
 
-  // Lo elegido por defecto: lo primero de la fila.
-  const actual: Elegido = elegido ?? (locs[0] ? { tipo: 'juego', rom: locs[0], local: true } : todas[0] ? { tipo: 'consola', p: todas[0] } : null);
-
+  // Fondo: lo que tenga el ratón o el foco; si no, lo primero que hay.
+  const actual: Fondo = fondo ?? (locs[0] ? { tipo: 'juego', rom: locs[0] } : todas[0] ? { tipo: 'consola', p: todas[0] } : null);
   useFondo(
     actual?.tipo === 'juego'
       ? { imagen: portadaDe(actual.rom), color: colorDe(actual.rom.fs_name) }
@@ -54,30 +56,38 @@ export function Inicio() {
         : {},
   );
 
-  function estadoEmulador(slug: string): { texto: string; clase: string } {
-    if (slug === 'win') return { texto: 'Juego de PC: no necesita emulador', clase: 'tenue' };
-    const id = emuladorPreferido(slug, consolas.data?.[slug]?.emuladores ?? []);
-    if (!id) return { texto: 'Sin emulador en el catálogo', clase: 'tenue' };
-    const nombre = emuladores.data?.find((e) => e.id === id)?.nombre ?? id;
-    const instalado = locales.data?.emuladores.some((e) => e.id === id && e.ejecutable);
-    return instalado ? { texto: `${nombre} instalado`, clase: 'bien' } : { texto: `${nombre} sin instalar`, clase: 'aviso' };
-  }
-
-  const nombreConsola = (id: number) => {
-    const p = plataformas.data?.find((x) => x.id === id);
-    return p ? nombrePlataforma(p) : '';
-  };
+  const estadoEmulador = useEstadoEmulador();
 
   const ultima = novedades.data?.actividad.slice(0, 2) ?? [];
   const nombres = new Map(recientes.data?.items.map((r) => [r.id, tituloRom(r)]) ?? []);
-  const esElegido = (clave: string) => (actual?.tipo === 'juego' ? `j${actual.rom.id}` : actual?.tipo === 'consola' ? `c${actual.p.id}` : '') === clave;
+  const primero = locs.length ? 'pc' : todas.length ? 'consolas' : 'servidor';
+
+  const juego = (r: Rom, i: number, bloque: string, local: boolean, subtitulo: string) => (
+    <button
+      key={r.id}
+      role="listitem"
+      className="juego"
+      data-teclado-inicio={bloque === primero && i === 0 ? '' : undefined}
+      onFocus={() => setFondo({ tipo: 'juego', rom: r })}
+      onMouseEnter={() => setFondo({ tipo: 'juego', rom: r })}
+      onClick={() => ir({ p: 'ficha', rom: r.id })}
+    >
+      <Portada rom={r} local={local} />
+      <span className="titulo" title={tituloRom(r)}>
+        {tituloRom(r)}
+      </span>
+      <span className="pequeno tenue">{subtitulo}</span>
+    </button>
+  );
 
   return (
     <div className="inicio-consola">
       <div className="fila entre final">
         <div className="col" style={{ gap: 2 }}>
           <h1>¿A qué jugamos hoy?</h1>
-          <span className="tenue">{plataformas.data ? `${total} juegos en ${conJuegos.length} consolas${todas.length > conJuegos.length ? ` (y ${todas.length - conJuegos.length} sin juegos aún)` : ''}` : ' '}</span>
+          <span className="tenue">
+            {plataformas.data ? `${total} juegos en ${conJuegos.length} consolas${enEstePC.length ? ` · ${enEstePC.length} en este PC` : ''}` : ' '}
+          </span>
         </div>
         <form
           className="buscador"
@@ -94,116 +104,123 @@ export function Inicio() {
 
       {plataformas.isLoading && <Cargando />}
       {plataformas.error && <Fallo error={plataformas.error} reintentar={() => plataformas.refetch()} />}
-      {plataformas.data && conJuegos.length === 0 && <div className="vacio">Todavía no hay juegos en la biblioteca. Sube el primero desde «Subir juego».</div>}
 
-      {/* Fila principal */}
-      <div className="fila-tarjetas" role="list">
-        {locs.map((r, i) => (
-          <button
-            key={`j${r.id}`}
-            role="listitem"
-            data-teclado-inicio={i === 0 ? '' : undefined}
-            className={`tarjeta-grande juego-t${esElegido(`j${r.id}`) ? ' elegida' : ''}`}
-            style={{ background: colorDe(r.fs_name) }}
-            onFocus={() => setElegido({ tipo: 'juego', rom: r, local: true })}
-            onMouseEnter={() => setElegido({ tipo: 'juego', rom: r, local: true })}
-            onClick={() => ir({ p: 'ficha', rom: r.id })}
-            aria-label={`${tituloRom(r)}, en este PC`}
-          >
-            <span className="sin-imagen">{tituloRom(r)}</span>
-            <Imagen ruta={portadaDe(r)} alt="" />
-            <span className="sello">En este PC</span>
-          </button>
-        ))}
-        {locs.length > 0 && todas.length > 0 && <span className="separador-v" aria-hidden="true" />}
-        {todas.map((p, i) => {
-          const e = estiloConsola(p.fs_slug, p.name);
-          const img = consolas.data?.[p.fs_slug]?.imagen;
-          return (
-            <button
-              key={`c${p.id}`}
-              role="listitem"
-              data-teclado-inicio={locs.length === 0 && i === 0 ? '' : undefined}
-              className={`tarjeta-grande consola-t${esElegido(`c${p.id}`) ? ' elegida' : ''}`}
-              style={{ background: `linear-gradient(160deg, ${e.color}, color-mix(in srgb, ${e.color} 55%, #0f1115))` }}
-              onFocus={() => setElegido({ tipo: 'consola', p })}
-              onMouseEnter={() => setElegido({ tipo: 'consola', p })}
-              onClick={() => ir({ p: 'catalogo', plataforma: p.id })}
-              aria-label={`${nombrePlataforma(p)}, ${p.rom_count} juegos`}
-            >
-              {img && <Imagen ruta={img} alt="" className="fondo-tarjeta" />}
-              <span className="corto">{e.corto}</span>
-              <span className="cuenta">{p.rom_count}</span>
-            </button>
-          );
-        })}
-      </div>
+      <Bloque titulo="En este PC" cuenta={enEstePC.length ? `${enEstePC.length} ${enEstePC.length === 1 ? 'juego' : 'juegos'}` : undefined} verTodos={enEstePC.length ? () => ir({ p: 'todo', que: 'pc' }) : undefined}>
+        {enEstePC.length === 0 ? (
+          <span className="tenue pequeno">Aún no has descargado ningún juego en este PC. Abre uno y pulsa «Descargar».</span>
+        ) : (
+          <div className="fila-juegos" role="list">
+            {locs.map((r, i) => juego(r, i, 'pc', true, r.platform_display_name ?? ''))}
+          </div>
+        )}
+      </Bloque>
 
-      {/* Detalles de lo elegido */}
-      {actual && (
-        <div className="detalle-elegido">
-          {actual.tipo === 'juego' ? (
-            <>
-              <h2>{tituloRom(actual.rom)}</h2>
-              <span className="tenue">
-                {nombreConsola(actual.rom.platform_id)}
-                {actual.local ? ' · descargado en este PC' : ''}
-              </span>
-              <div className="fila">
-                <button className="boton primario grande" onClick={() => ir({ p: 'ficha', rom: actual.rom.id })}>
-                  <Icono n="jugar" /> Abrir
-                </button>
-              </div>
-            </>
-          ) : (
-            <>
-              <h2>{nombrePlataforma(actual.p)}</h2>
-              <span className="tenue">
-                {actual.p.rom_count} {actual.p.rom_count === 1 ? 'juego' : 'juegos'} · <span className={estadoEmulador(actual.p.fs_slug).clase}>{estadoEmulador(actual.p.fs_slug).texto}</span>
-              </span>
-              <div className="fila">
-                <button className="boton primario grande" onClick={() => ir({ p: 'catalogo', plataforma: actual.p.id })}>
-                  Ver sus juegos
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      )}
-
-      {/* Lo último del grupo */}
-      {nuevoEnElBaul && !!recientes.data?.items.length && (
-        <div className="col" style={{ gap: 10 }}>
-          <h3>Nuevo en el baúl</h3>
-          <div className="fila-pequena" role="list">
-            {recientes.data.items.map((r) => (
-              <button
-                key={r.id}
-                role="listitem"
-                className={`tarjeta-pequena${esElegido(`j${r.id}`) ? ' elegida' : ''}`}
-                style={{ background: colorDe(r.fs_name) }}
-                onFocus={() => setElegido({ tipo: 'juego', rom: r, local: idsLocales.includes(r.id) })}
-                onMouseEnter={() => setElegido({ tipo: 'juego', rom: r, local: idsLocales.includes(r.id) })}
-                onClick={() => ir({ p: 'ficha', rom: r.id })}
-                aria-label={tituloRom(r)}
-              >
-                <span className="sin-imagen">{tituloRom(r)}</span>
-                <Imagen ruta={r.path_cover_small || r.path_cover_large} alt="" />
-              </button>
+      {todas.length > 0 && (
+        <Bloque titulo="Consolas" cuenta={`${todas.length} ${todas.length === 1 ? 'consola' : 'consolas'}`} verTodos={() => ir({ p: 'todo', que: 'consolas' })}>
+          <div className="fila-consolas" role="list">
+            {todas.slice(0, EN_FILA).map((p, i) => (
+              <TarjetaConsola
+                key={p.id}
+                p={p}
+                imagen={consolas.data?.[p.fs_slug]?.imagen}
+                estado={estadoEmulador(p.fs_slug)}
+                primero={primero === 'consolas' && i === 0}
+                alEnfocar={() => setFondo({ tipo: 'consola', p })}
+                alAbrir={() => ir({ p: 'catalogo', plataforma: p.id })}
+              />
             ))}
           </div>
-        </div>
+        </Bloque>
+      )}
+
+      {nuevoEnElBaul && (
+        <Bloque titulo="Juegos del servidor" cuenta={recientes.data ? `${recientes.data.total} juegos · lo último primero` : undefined} verTodos={() => ir({ p: 'todo', que: 'juegos' })}>
+          {recientes.isLoading && <Cargando />}
+          {recientes.data && recientes.data.items.length === 0 && <span className="tenue pequeno">Todavía no hay juegos en la biblioteca. Sube el primero desde «Subir juego».</span>}
+          <div className="fila-juegos" role="list">
+            {recientes.data?.items.map((r, i) => juego(r, i, 'servidor', todosLocales.has(r.id), r.platform_display_name ?? ''))}
+          </div>
+        </Bloque>
       )}
 
       {ultima.length > 0 && (
-        <button className="franja" onClick={() => ir({ p: 'novedades' })}>
+        <button className="franja" onClick={() => ir({ p: 'tablon' })}>
           <span className="punto" style={{ background: 'var(--acento)' }} />
           <span>
             <b style={{ color: '#fff' }}>Novedades:</b> {ultima.map((a) => describirActividad(a, nombres)).join(' · ')}
           </span>
-          <span style={{ marginLeft: 'auto', color: 'var(--acento-claro)' }}>Ver novedades</span>
+          <span style={{ marginLeft: 'auto', color: 'var(--acento-claro)' }}>Ir al tablón</span>
         </button>
       )}
     </div>
+  );
+}
+
+function Bloque({ titulo, cuenta, verTodos, children }: { titulo: string; cuenta?: string; verTodos?: () => void; children: ReactNode }) {
+  return (
+    <section className="col bloque-inicio" aria-label={titulo}>
+      <div className="cabeza-bloque">
+        <h2>{titulo}</h2>
+        {cuenta && <span className="tenue pequeno">{cuenta}</span>}
+        {verTodos && (
+          <button className="boton texto ver-todos" onClick={verTodos}>
+            Ver todos ›
+          </button>
+        )}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+/** Texto corto del emulador de una consola: «DeSmuME instalado», «sin emulador»… */
+export function useEstadoEmulador() {
+  const consolas = useConsolas();
+  const emuladores = useEmuladores();
+  const locales = useLocales();
+  return (slug: string): string => {
+    if (slug === 'win') return 'no necesita emulador';
+    const id = emuladorPreferido(slug, consolas.data?.[slug]?.emuladores ?? []);
+    if (!id) return 'sin emulador';
+    const nombre = emuladores.data?.find((e) => e.id === id)?.nombre ?? id;
+    const instalado = locales.data?.emuladores.some((e) => e.id === id && e.ejecutable);
+    return instalado ? `${nombre} instalado` : `${nombre} sin instalar`;
+  };
+}
+
+export function TarjetaConsola({
+  p,
+  imagen,
+  estado,
+  primero,
+  alEnfocar,
+  alAbrir,
+}: {
+  p: Plataforma;
+  imagen?: string | null;
+  estado: string;
+  primero?: boolean;
+  alEnfocar?: () => void;
+  alAbrir: () => void;
+}) {
+  const e = estiloConsola(p.fs_slug, p.name);
+  return (
+    <button
+      role="listitem"
+      data-teclado-inicio={primero ? '' : undefined}
+      className="tarjeta-consola-inicio"
+      onFocus={alEnfocar}
+      onMouseEnter={alEnfocar}
+      onClick={alAbrir}
+      aria-label={`${nombrePlataforma(p)}, ${p.rom_count} juegos, ${estado}`}
+    >
+      <span className="tarjeta-grande consola-t" style={{ background: `linear-gradient(160deg, ${e.color}, color-mix(in srgb, ${e.color} 55%, #0f1115))` }}>
+        {imagen && <Imagen ruta={imagen} alt="" className="fondo-tarjeta" />}
+        <span className="corto">{e.corto}</span>
+        <span className="cuenta">{p.rom_count}</span>
+      </span>
+      <span className="titulo">{nombrePlataforma(p)}</span>
+      <span className="pequeno tenue">{estado}</span>
+    </button>
   );
 }

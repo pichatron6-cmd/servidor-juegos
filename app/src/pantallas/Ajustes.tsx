@@ -88,14 +88,14 @@ export function PantallaAjustes() {
         <h2>Opciones</h2>
         <Interruptor texto="Fondo con la imagen del juego" ayuda="Detrás de los menús, la portada o la imagen de lo que tienes elegido." valor={a.fondoDinamico} cambiar={(v) => poner({ fondoDinamico: v })} />
         <Interruptor texto="Animaciones" ayuda="Apágalas si el equipo va justo o te marean." valor={a.animaciones} cambiar={(v) => poner({ animaciones: v })} />
-        <Interruptor texto="Fila «Nuevo en el baúl» en Inicio" valor={a.nuevoEnElBaul} cambiar={(v) => poner({ nuevoEnElBaul: v })} />
+        <Interruptor texto="Fila «Juegos del servidor» en Inicio" valor={a.nuevoEnElBaul} cambiar={(v) => poner({ nuevoEnElBaul: v })} />
         <Interruptor texto="Reloj de 24 horas" ayuda={`Ahora: ${formatoHora(new Date(), a.reloj24, a.segundos)}`} valor={a.reloj24} cambiar={(v) => poner({ reloj24: v })} />
         <Interruptor texto="Segundos en el reloj" valor={a.segundos} cambiar={(v) => poner({ segundos: v })} />
         <label className="ajuste">
           <span>Al abrir la app, ir a</span>
           <select className="entrada" style={{ width: 160 }} value={a.alAbrir} onChange={(e) => poner({ alAbrir: e.target.value as Ajustes['alAbrir'] })}>
             <option value="inicio">Inicio</option>
-            <option value="novedades">Novedades</option>
+            <option value="novedades">Tablón</option>
             <option value="descargas">Descargas</option>
           </select>
         </label>

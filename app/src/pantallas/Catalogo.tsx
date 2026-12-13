@@ -18,7 +18,22 @@ const ORDEN: Record<Orden, { orden: 'created_at' | 'name' | 'fs_size_bytes'; dir
 };
 const PAGINA = 60;
 
-export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: number; buscar?: string }) {
+export function Catalogo({
+  plataforma,
+  buscar: buscarInicial,
+  titulo,
+  enPC = false,
+  sinVolver = false,
+}: {
+  plataforma?: number;
+  buscar?: string;
+  /** Título para la lista de todos los juegos (pantalla «Ver todos»). */
+  titulo?: string;
+  /** Empieza mostrando solo los juegos instalados en este PC. */
+  enPC?: boolean;
+  /** No pinta el botón de volver (lo pone la pantalla que lo contiene). */
+  sinVolver?: boolean;
+}) {
   const { ir, atras, puedeAtras, yo } = useApp();
   const plataformas = usePlataformas();
   const etiquetas = useEtiquetas();
@@ -42,7 +57,7 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
   const [orden, setOrden] = useState<Orden>('recientes');
   const [marcadas, setMarcadas] = useState<number[]>([]);
   const [subidoPor, setSubidoPor] = useState('');
-  const [soloLocales, setSoloLocales] = useState(false);
+  const [soloLocales, setSoloLocales] = useState(enPC);
 
   // Espera un momento antes de buscar mientras se escribe.
   useEffect(() => {
@@ -116,7 +131,7 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
 
   return (
     <>
-      {puedeAtras && (
+      {puedeAtras && !sinVolver && (
         <button className="boton texto" style={{ alignSelf: 'flex-start' }} onClick={atras}>
           <Icono n="atras" t={16} /> {buscarInicial ? 'Volver' : 'Todas las consolas'}
         </button>
@@ -141,8 +156,10 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
           </div>
         ) : (
           <div className="col" style={{ gap: 4 }}>
-            <h1>Buscar en toda la biblioteca</h1>
-            <span className="tenue">{total} resultados</span>
+            <h1>{titulo && !buscarInicial ? titulo : 'Buscar en toda la biblioteca'}</h1>
+            <span className="tenue">
+              {total} {titulo && !buscarInicial ? (total === 1 ? 'juego' : 'juegos') : 'resultados'}
+            </span>
           </div>
         )}
         <div className="fila">

@@ -46,6 +46,18 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `GET /extra/novedades` | todos | Destacado, últimas subidas y actividad del grupo. Los "subidos recientemente" con portada salen de RomM. |
 | `PUT /extra/novedades/destacado` | colaborador | `{rom_id, texto?}` |
 | `GET /extra/actividad` | colaborador | Registro completo: `?tipo=&usuario=&antes_de=<id>&limite=50`. Devuelve `{entradas, hay_mas, tipos, usuarios}`. |
+| `GET /extra/sugerencias?estado=` | todos | Juegos pedidos por el grupo, los más votados primero, con `votos`, `votada`, `comentarios` y el número de cada estado (`abierta, aceptada, rechazada, subida`). |
+| `POST /extra/sugerencias` | todos | Pide un juego: `{titulo, consola?, comentario?}`. Quien lo pide lo vota. Si ya está pedido (mismo título sin acentos ni signos), 409 con el `id` para votarlo. |
+| `PUT/DELETE /extra/sugerencias/:id/voto` | todos | Votar o quitar el voto. |
+| `GET/POST /extra/sugerencias/:id/comentarios` | todos | Comentarios de una sugerencia; crear con `{texto}`. |
+| `DELETE /extra/sugerencias/comentarios/:id` | autor o colaborador | Borra un comentario. |
+| `PATCH /extra/sugerencias/:id` | colaborador | Responde: `{estado, respuesta?, rom_id?}`; `subida` necesita el `rom_id` del juego ya en el baúl. |
+| `DELETE /extra/sugerencias/:id` | autor (mientras está abierta) o colaborador | Borra la sugerencia. |
+| `GET /extra/partidas-juego/:romId` | todos | Partidas subidas a mano para un juego: las tuyas y las compartidas con el grupo. |
+| `POST /extra/partidas-juego/:romId?nombre=&nota=&compartida=1` | todos | Sube una partida (el cuerpo es el archivo, hasta 1 GB; 20 por persona y juego). Se guarda en `PARTIDAS_DIR/juegos`. |
+| `GET /extra/partidas-juego/archivo/:id` | dueño, o todos si está compartida | Baja el archivo. |
+| `PATCH /extra/partidas-juego/archivo/:id` | dueño | `{nota?, compartida?}`. |
+| `DELETE /extra/partidas-juego/archivo/:id` | dueño o admin | Borra la partida. |
 | `GET /extra/roles` | admin | Quién tiene rol de colaborador. |
 | `PUT /extra/roles/:usuarioId` | admin | `{usuario, nivel: "colaborador" \| null}` pone o quita el rol. |
 | `GET /extra/invitaciones` | admin | Invitaciones creadas (nunca muestra las claves). |

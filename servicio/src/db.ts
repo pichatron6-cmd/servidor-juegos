@@ -128,6 +128,54 @@ const MIGRACIONES: string[] = [
     actualizada_en  TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // 4: sugerencias de juegos y partidas guardadas subidas a mano para un juego
+  `
+  CREATE TABLE sugerencias (
+    id             INTEGER PRIMARY KEY,
+    titulo         TEXT NOT NULL,
+    consola        TEXT,
+    comentario     TEXT,
+    usuario_id     INTEGER NOT NULL,
+    usuario        TEXT NOT NULL,
+    estado         TEXT NOT NULL DEFAULT 'abierta' CHECK (estado IN ('abierta', 'aceptada', 'rechazada', 'subida')),
+    respuesta      TEXT,
+    respondida_por TEXT,
+    rom_id         INTEGER,
+    creada_en      TEXT NOT NULL DEFAULT (datetime('now')),
+    actualizada_en TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX sugerencias_estado ON sugerencias(estado, creada_en DESC);
+
+  CREATE TABLE sugerencia_votos (
+    sugerencia_id INTEGER NOT NULL REFERENCES sugerencias(id) ON DELETE CASCADE,
+    usuario_id    INTEGER NOT NULL,
+    usuario       TEXT NOT NULL,
+    PRIMARY KEY (sugerencia_id, usuario_id)
+  );
+
+  CREATE TABLE sugerencia_comentarios (
+    id            INTEGER PRIMARY KEY,
+    sugerencia_id INTEGER NOT NULL REFERENCES sugerencias(id) ON DELETE CASCADE,
+    usuario       TEXT NOT NULL,
+    texto         TEXT NOT NULL,
+    creada_en     TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX sugerencia_comentarios_s ON sugerencia_comentarios(sugerencia_id, id);
+
+  CREATE TABLE partidas_juego (
+    id          INTEGER PRIMARY KEY,
+    rom_id      INTEGER NOT NULL,
+    usuario_id  INTEGER NOT NULL,
+    usuario     TEXT NOT NULL,
+    nombre      TEXT NOT NULL,
+    tamano      INTEGER NOT NULL,
+    sha256      TEXT NOT NULL,
+    nota        TEXT,
+    compartida  INTEGER NOT NULL DEFAULT 0,
+    creada_en   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX partidas_juego_rom ON partidas_juego(rom_id, id DESC);
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

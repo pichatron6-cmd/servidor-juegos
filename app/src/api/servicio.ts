@@ -176,6 +176,69 @@ export interface PaginaActividad {
 export const actividad = (p: { tipo?: string; usuario?: string; antes_de?: number; limite?: number }) =>
   pedir<PaginaActividad>('/extra/actividad' + consulta(p));
 
+// ---- Sugerencias de juegos ----
+
+export type EstadoSugerencia = 'abierta' | 'aceptada' | 'rechazada' | 'subida';
+export interface Sugerencia {
+  id: number;
+  titulo: string;
+  consola: string | null;
+  comentario: string | null;
+  usuario_id: number;
+  usuario: string;
+  estado: EstadoSugerencia;
+  respuesta: string | null;
+  respondida_por: string | null;
+  rom_id: number | null;
+  creada_en: string;
+  votos: number;
+  votada: boolean;
+  comentarios: number;
+}
+export interface ComentarioSugerencia {
+  id: number;
+  usuario: string;
+  texto: string;
+  creada_en: string;
+}
+export const sugerencias = (estado?: EstadoSugerencia) =>
+  pedir<{ sugerencias: Sugerencia[]; cuentas: Record<EstadoSugerencia, number> }>('/extra/sugerencias' + consulta({ estado }));
+export const sugerir = (titulo: string, consola: string | null, comentario: string | null) =>
+  pedir<Sugerencia>('/extra/sugerencias', { metodo: 'POST', cuerpo: { titulo, consola, comentario } });
+export const votarSugerencia = (id: number, si: boolean) => pedir<Sugerencia>(`/extra/sugerencias/${id}/voto`, { metodo: si ? 'PUT' : 'DELETE' });
+export const comentariosSugerencia = (id: number) => pedir<ComentarioSugerencia[]>(`/extra/sugerencias/${id}/comentarios`);
+export const comentarSugerencia = (id: number, texto: string) =>
+  pedir<ComentarioSugerencia>(`/extra/sugerencias/${id}/comentarios`, { metodo: 'POST', cuerpo: { texto } });
+export const borrarComentarioSugerencia = (id: number) => pedir(`/extra/sugerencias/comentarios/${id}`, { metodo: 'DELETE' });
+export const responderSugerencia = (id: number, estado: EstadoSugerencia, respuesta: string | null, rom_id?: number) =>
+  pedir<Sugerencia>(`/extra/sugerencias/${id}`, { metodo: 'PATCH', cuerpo: { estado, respuesta, rom_id } });
+export const borrarSugerencia = (id: number) => pedir(`/extra/sugerencias/${id}`, { metodo: 'DELETE' });
+
+// ---- Partidas subidas a mano para un juego ----
+
+export interface PartidaJuego {
+  id: number;
+  rom_id: number;
+  usuario_id: number;
+  usuario: string;
+  nombre: string;
+  tamano: number;
+  nota: string | null;
+  compartida: boolean;
+  creada_en: string;
+}
+export const partidasJuego = (romId: number) => pedir<PartidaJuego[]>(`/extra/partidas-juego/${romId}`);
+export const subirPartidaJuego = (romId: number, archivo: File, nota: string | null, compartida: boolean) =>
+  pedir<PartidaJuego>(`/extra/partidas-juego/${romId}` + consulta({ nombre: archivo.name, nota, compartida: compartida ? 1 : undefined }), {
+    metodo: 'POST',
+    cuerpo: archivo,
+    cabeceras: { 'content-type': 'application/octet-stream' },
+  });
+export const cambiarPartidaJuego = (id: number, c: { nota?: string | null; compartida?: boolean }) =>
+  pedir<PartidaJuego>(`/extra/partidas-juego/archivo/${id}`, { metodo: 'PATCH', cuerpo: c });
+export const borrarPartidaJuego = (id: number) => pedir(`/extra/partidas-juego/archivo/${id}`, { metodo: 'DELETE' });
+export const rutaPartidaJuego = (id: number) => `/extra/partidas-juego/archivo/${id}`;
+
 export const NOMBRES_CATEGORIA: Record<string, string> = {
   'como-se-juega': 'Cómo se juega',
   'estado-emulador': 'Estado en el emulador',

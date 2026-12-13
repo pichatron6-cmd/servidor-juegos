@@ -17,6 +17,8 @@ import { rutasPartidas } from './rutas/partidas.ts';
 import { rolDe, rutasRoles } from './rutas/roles.ts';
 import { rutasActividad } from './rutas/actividad.ts';
 import { rutasConsolas } from './rutas/consolas.ts';
+import { rutasSugerencias } from './rutas/sugerencias.ts';
+import { rutasPartidasJuego } from './rutas/partidasJuego.ts';
 
 export const VERSION = '0.1.0';
 
@@ -74,6 +76,8 @@ export function crearApp(o: Opciones) {
   app.route('/carpetas', rutasCarpetas(o.libreria));
   app.route('/roles', rutasRoles(o.db, auth.olvidar));
   app.route('/actividad', rutasActividad(o.db));
+  app.route('/sugerencias', rutasSugerencias(o.db));
+  app.route('/partidas-juego', rutasPartidasJuego(o.db, o.partidas ?? '/datos/partidas'));
   app.route('/partidas', rutasPartidas(o.db, o.partidas ?? '/datos/partidas'));
 
   return { app, emuladores, actualizaciones };

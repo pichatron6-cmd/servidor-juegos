@@ -113,3 +113,4 @@ export const partidasBajar = (emulador: string) => llamar('partidas_bajar', { em
 export const partidasFijarCarpeta = (emulador: string, carpeta: string | null) => llamar('partidas_fijar_carpeta', { emulador, carpeta });
 export const partidasAbrirCopias = (emulador: string) => llamar('partidas_abrir_copias', { emulador });
 export const alAvisoPartidas = (f: (a: AvisoPartidas) => void) => escuchar<AvisoPartidas>('partidas', f);
+export const partidaJuegoBajar = (id: number, destino: string) => llamar('partida_juego_bajar', { id, destino });

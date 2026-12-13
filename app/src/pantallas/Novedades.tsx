@@ -32,6 +32,17 @@ export function describirActividad(a: Actividad, nombres?: Map<number, string>):
       return `${a.usuario} dejó la consola ${nombreConsola(a)} como venía`;
     case 'consola-borrada':
       return `${a.usuario} quitó la consola ${nombreConsola(a)}`;
+    case 'sugerencia':
+      return `${a.usuario} pidió ${a.detalle?.nombre ?? 'un juego'}`;
+    case 'sugerencia-estado': {
+      const pedido = a.detalle?.nombre ?? 'un juego';
+      if (a.detalle?.estado === 'aceptada') return `${a.usuario} aceptó la petición de ${pedido}`;
+      if (a.detalle?.estado === 'rechazada') return `${a.usuario} rechazó la petición de ${pedido}`;
+      if (a.detalle?.estado === 'subida') return `${a.usuario} marcó ${pedido} como ya subido`;
+      return `${a.usuario} volvió a abrir la petición de ${pedido}`;
+    }
+    case 'partida-compartida':
+      return `${a.usuario} compartió una partida guardada de ${juego}`;
     case 'invitacion':
       return `${a.usuario} creó un código de invitación para ${a.detalle?.para ?? 'alguien'}`;
     case 'rol':

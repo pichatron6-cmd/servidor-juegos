@@ -596,3 +596,39 @@ mod pruebas {
         std::fs::remove_file(zip).ok();
     }
 }
+
+/// Baja una partida subida a mano para un juego (de la ficha) al archivo que
+/// elige la persona. Se escribe por trozos para no cargarla entera en memoria.
+#[tauri::command]
+pub async fn partida_juego_bajar(app: AppHandle, estado: State<'_, Estado>, id: i64, destino: String) -> Result<(), String> {
+    let c = asegurar(&app, &estado).await?;
+    let token = token_valido(&app, &estado).await?;
+    let mut res = estado
+        .http
+        .get(format!("{}/extra/partidas-juego/archivo/{id}", c.base))
+        .header(CABECERA_CLAVE, &c.clave)
+        .bearer_auth(token)
+        .timeout(Duration::from_secs(3600))
+        .send()
+        .await
+        .txt()?;
+    if !res.status().is_success() {
+        return Err(error_de_respuesta(res).await);
+    }
+    let destino = PathBuf::from(destino);
+    let tmp = destino.with_extension("baul-descargando");
+    let mut f = std::fs::File::create(&tmp).txt()?;
+    let r: Result<(), String> = async {
+        while let Some(trozo) = res.chunk().await.txt()? {
+            f.write_all(&trozo).txt()?;
+        }
+        f.flush().txt()
+    }
+    .await;
+    drop(f);
+    if let Err(e) = r {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+    std::fs::rename(&tmp, &destino).txt()
+}

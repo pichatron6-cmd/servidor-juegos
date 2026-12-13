@@ -1,4 +1,5 @@
 import * as servicio from './api/servicio.ts';
+import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { escuchar } from './api/plataforma.ts';
 import { AvisoActualizacion } from './componentes/Actualizacion.tsx';
@@ -14,6 +15,7 @@ import { Ficha } from './pantallas/Ficha.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
 import { Novedades } from './pantallas/Novedades.tsx';
 import { Sugerencias } from './pantallas/Sugerencias.tsx';
+import { Tablon, ultimoVisto } from './pantallas/Tablon.tsx';
 import { Administrar } from './pantallas/Administrar.tsx';
 import { PantallaAjustes } from './pantallas/Ajustes.tsx';
 import { useAjustes } from './estado/ajustes.ts';
@@ -25,6 +27,7 @@ import { Subir } from './pantallas/Subir.tsx';
 const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'inicio', texto: 'Inicio', icono: 'inicio' },
   { p: 'novedades', texto: 'Novedades', icono: 'novedades' },
+  { p: 'tablon', texto: 'Tablón', icono: 'tablon' },
   { p: 'sugerencias', texto: 'Sugerencias', icono: 'idea' },
   { p: 'subir', texto: 'Subir juego', icono: 'subir' },
   { p: 'emuladores', texto: 'Emuladores', icono: 'emuladores' },
@@ -43,6 +46,10 @@ export function Marco() {
   const activas = lista.filter((t) => t.estado === 'en_curso').length;
   const seccion = vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' ? 'inicio' : vista.p === 'consola-editar' ? 'administrar' : vista.p;
   const menu = MENU.filter((m) => (m.p !== 'subir' || yo.nivel !== 'lector') && (m.p !== 'administrar' || servicio.puede(yo, 'colaborador')));
+
+  // Aviso de mensajes nuevos en el tablón (los propios no cuentan: al publicar se abre el tablón).
+  const tablon = useQuery({ queryKey: ['tablon-ultimo'], queryFn: servicio.tablonUltimo, refetchInterval: 60_000, retry: false });
+  const sinLeer = vista.p !== 'tablon' && (tablon.data?.ultimo ?? 0) > ultimoVisto(yo.id);
 
   useEffect(() => escuchar('conexion-perdida', () => setCaido(true)), []);
   useTeclado({ atras });
@@ -73,6 +80,7 @@ export function Marco() {
                 <Icono n={m.icono} t={22} />
                 <span className="texto">{m.texto}</span>
                 {m.p === 'descargas' && activas > 0 && <span className="insignia">{activas}</span>}
+                {m.p === 'tablon' && sinLeer && <span className="insignia punto-nuevo" aria-label="Mensajes nuevos" />}
               </button>
             ))}
           </nav>
@@ -116,6 +124,8 @@ function Pantalla({ vista }: { vista: Vista }) {
       return <Novedades />;
     case 'sugerencias':
       return <Sugerencias />;
+    case 'tablon':
+      return <Tablon />;
     case 'subir':
       return <Subir plataformaInicial={vista.plataforma} />;
     case 'emuladores':

@@ -56,6 +56,12 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `DELETE /extra/sugerencias/comentarios/:id` | autor o colaborador | Borra un comentario. |
 | `PATCH /extra/sugerencias/:id` | colaborador | Responde: `{estado, respuesta?, rom_id?}`; `subida` necesita el `rom_id` del juego ya en el baúl. |
 | `DELETE /extra/sugerencias/:id` | autor (mientras está abierta) o colaborador | Borra la sugerencia. |
+| `GET /extra/tablon?limite=50&antes_de=<id>` | todos | Mensajes del tablón, los más nuevos primero: `{mensajes, hay_mas, fijados, ultimo}`. |
+| `GET /extra/tablon/ultimo` | todos | Id del último mensaje (para el aviso de mensajes nuevos). |
+| `POST /extra/tablon` | todos | Escribe `{texto}` (hasta 2000 caracteres). |
+| `PATCH /extra/tablon/:id` | autor | Cambia el texto. |
+| `PUT/DELETE /extra/tablon/:id/fijado` | colaborador | Fija arriba o quita (como mucho 5 fijados). |
+| `DELETE /extra/tablon/:id` | autor o colaborador | Borra el mensaje. |
 | `GET /extra/partidas-juego/:romId` | todos | Partidas subidas a mano para un juego: las tuyas y las compartidas con el grupo. |
 | `POST /extra/partidas-juego/:romId?nombre=&nota=&compartida=1` | todos | Sube una partida (el cuerpo es el archivo, hasta 1 GB; 20 por persona y juego). Se guarda en `PARTIDAS_DIR/juegos`. |
 | `GET /extra/partidas-juego/archivo/:id` | dueño, o todos si está compartida | Baja el archivo. |

@@ -227,6 +227,8 @@ createServer(async (req, res) => {
     return res.end(Buffer.alloc(1024 * 1024, 7));
   }
   if (ruta === '/api/search/roms') {
+    // SIN_METADATOS=1: como un RomM sin claves de IGDB ni ScreenScraper.
+    if (process.env.SIN_METADATOS) return json(res, 400, { detail: 'No metadata providers enabled' });
     const t = url.searchParams.get('search_term') ?? '';
     return json(res, 200, [
       { igdb_id: 501, ss_id: 77, moby_id: null, platform_id: 1, name: t, summary: `${t}, la versión original.`, igdb_url_cover: '', ss_url_cover: '', moby_url_cover: '', launchbox_url_cover: '', is_identified: true, is_unidentified: false },

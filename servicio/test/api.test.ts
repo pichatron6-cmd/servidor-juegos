@@ -440,3 +440,39 @@ test('emuladores propios: añadir, usar en consolas y juegos, cambiar y quitar',
   const tipos = (await pedir('GET', '/actividad', 'admin')).json.entradas.map((a: { tipo: string }) => a.tipo);
   assert.ok(['emulador-anadido', 'emulador-editado', 'emulador-quitado'].every((t) => tipos.includes(t)));
 });
+
+test('tablón: escribir, editar, fijar, paginar y borrar', async () => {
+  const { pedir } = montar();
+  assert.equal((await pedir('POST', '/tablon', 'luis', { texto: '' })).status, 400);
+  const a = await pedir('POST', '/tablon', 'luis', { texto: '¿Quién se apunta esta noche?' });
+  assert.equal(a.status, 201);
+  assert.equal(a.json.usuario, 'luis');
+  assert.equal(a.json.fijado, false);
+  for (let i = 0; i < 4; i++) await pedir('POST', '/tablon', 'ana', { texto: `mensaje ${i}` });
+  // Solo el autor edita
+  assert.equal((await pedir('PATCH', `/tablon/${a.json.id}`, 'ana', { texto: 'x' })).status, 403);
+  const editado = await pedir('PATCH', `/tablon/${a.json.id}`, 'luis', { texto: '¿Quién se apunta mañana?' });
+  assert.equal(editado.json.texto, '¿Quién se apunta mañana?');
+  assert.ok(editado.json.editado_en);
+  // Fijar: solo colaborador o admin
+  assert.equal((await pedir('PUT', `/tablon/${a.json.id}/fijado`, 'ana')).status, 403);
+  assert.equal((await pedir('PUT', `/tablon/${a.json.id}/fijado`, 'admin')).json.fijado, true);
+  // Paginación
+  const p1 = (await pedir('GET', '/tablon?limite=2', 'ana')).json;
+  assert.deepEqual(p1.mensajes.map((m: { texto: string }) => m.texto), ['mensaje 3', 'mensaje 2']);
+  assert.equal(p1.hay_mas, true);
+  assert.equal(p1.fijados.length, 1);
+  assert.equal(p1.ultimo, p1.mensajes[0].id);
+  const p2 = (await pedir('GET', `/tablon?limite=10&antes_de=${p1.mensajes[1].id}`, 'ana')).json;
+  assert.equal(p2.mensajes.length, 3);
+  assert.equal(p2.hay_mas, false);
+  assert.equal((await pedir('GET', '/tablon/ultimo', 'luis')).json.ultimo, p1.ultimo);
+  // Borrar: el autor o un colaborador/admin
+  assert.equal((await pedir('DELETE', `/tablon/${a.json.id}`, 'ana')).status, 403);
+  assert.equal((await pedir('DELETE', `/tablon/${p1.mensajes[0].id}`, 'admin')).status, 200);
+  assert.equal((await pedir('DELETE', `/tablon/${a.json.id}`, 'luis')).status, 200);
+  const fin = (await pedir('GET', '/tablon', 'luis')).json;
+  assert.equal(fin.mensajes.length, 3);
+  assert.equal(fin.fijados.length, 0);
+  assert.equal((await pedir('DELETE', '/tablon/9999', 'luis')).status, 404);
+});

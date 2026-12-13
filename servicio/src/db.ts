@@ -190,6 +190,20 @@ const MIGRACIONES: string[] = [
     creado_en   TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // 6: tablón de mensajes del grupo
+  `
+  CREATE TABLE tablon (
+    id          INTEGER PRIMARY KEY,
+    usuario_id  INTEGER NOT NULL,
+    usuario     TEXT NOT NULL,
+    texto       TEXT NOT NULL,
+    fijado      INTEGER NOT NULL DEFAULT 0,
+    fijado_por  TEXT,
+    creado_en   TEXT NOT NULL DEFAULT (datetime('now')),
+    editado_en  TEXT
+  );
+  CREATE INDEX tablon_fijado ON tablon(fijado) WHERE fijado = 1;
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

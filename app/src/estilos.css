@@ -67,7 +67,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   width: 32px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center;
   font-weight: 600; flex-shrink: 0; color: #fff;
 }
-.principal { flex: 1; min-width: 0; overflow-y: auto; padding: 24px 28px 40px; display: flex; flex-direction: column; gap: 22px; }
+.principal { flex: 1; min-width: 0; overflow-y: auto; padding: 26px 56px 48px; display: flex; flex-direction: column; gap: 22px; position: relative; z-index: 1; }
 
 /* ---- Piezas ---- */
 .fila { display: flex; gap: 12px; align-items: center; }
@@ -208,3 +208,68 @@ textarea.entrada { height: auto; min-height: 88px; padding: 10px 14px; resize: v
 .aviso-partidas { margin-right: 8px; border: 1px solid #2a2f39; background: #161a21; border-radius: 999px; padding: 4px 12px; font-size: 12px; cursor: pointer; color: inherit; }
 .aviso-partidas.bien { color: var(--bien); }
 .aviso-partidas.aviso { color: #f5d9a8; border-color: #4a3a1c; }
+
+/* ---- Estilo consola: barra de arriba, fondo dinámico, fila de tarjetas, teclado ---- */
+.app { position: relative; }
+.barra-consola {
+  position: relative; z-index: 2; flex-shrink: 0; height: 68px; display: grid; grid-template-columns: minmax(200px, 1fr) auto minmax(200px, 1fr);
+  align-items: center; gap: 16px; padding: 0 32px; background: linear-gradient(#0a0b0ee6, #0a0b0e66); border-bottom: 1px solid #ffffff10;
+}
+.barra-consola .avatar { width: 38px; height: 38px; border-radius: 19px; box-shadow: 0 0 0 2px #ffffff22; }
+.secciones { display: flex; align-items: center; gap: 4px; }
+.seccion {
+  position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border-radius: 22px;
+  background: none; border: 0; color: var(--texto-2); cursor: pointer; transition: background 0.15s, color 0.15s;
+}
+.seccion .texto { display: none; font-weight: 600; }
+.seccion:hover, .seccion:focus-visible { background: #ffffff14; color: #fff; }
+.seccion.activa { background: #ffffff1f; color: #fff; }
+.seccion.activa .texto, .seccion:focus-visible .texto, .modo-teclado .seccion:focus .texto { display: inline; }
+.seccion .insignia { position: absolute; top: 2px; right: 0; margin: 0; }
+.estado-sup { font-size: 12px; color: var(--tenue); }
+.reloj { font-family: var(--titulos); font-size: 18px; color: #fff; font-weight: 600; letter-spacing: 0.02em; }
+
+.fondo-dinamico { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: var(--fondo); }
+.fondo-dinamico .capa {
+  position: absolute; inset: -40px; background-size: cover; background-position: center 30%; filter: blur(28px) saturate(1.2) brightness(0.55);
+  animation: aparecer 0.6s ease both;
+}
+.fondo-dinamico .velo { position: absolute; inset: 0; background: linear-gradient(180deg, #0f111566 0%, #0f1115cc 45%, var(--fondo) 85%), radial-gradient(1000px 500px at 15% 10%, transparent, #0f111599); }
+@keyframes aparecer { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fondo-dinamico .capa { animation: none; } }
+
+.tarjeta, .elemento, .mini, .consola, .franja, .destacado { backdrop-filter: blur(6px); }
+.tarjeta, .elemento, .mini, .franja { background: #181b22d9; }
+
+.inicio-consola { display: flex; flex-direction: column; gap: 20px; }
+.fila-tarjetas { display: flex; align-items: flex-end; gap: 14px; overflow-x: auto; padding: 18px 6px 14px; margin: 0 -6px; scroll-padding: 0 40px; scrollbar-width: none; }
+.fila-tarjetas::-webkit-scrollbar { display: none; }
+.tarjeta-grande {
+  position: relative; flex-shrink: 0; width: 150px; height: 150px; border-radius: 14px; border: 0; padding: 12px; overflow: hidden; cursor: pointer;
+  display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; color: #0f1115; text-align: left;
+  box-shadow: 0 8px 24px #0007; transition: width 0.18s ease, height 0.18s ease, box-shadow 0.18s, transform 0.18s;
+}
+.tarjeta-grande img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tarjeta-grande .sin-imagen { position: relative; font-family: var(--titulos); font-weight: 700; font-size: 14px; line-height: 1.1; color: #0f1115cc; }
+.tarjeta-grande .sello { position: absolute; top: 8px; left: 8px; background: #0f1115cc; color: var(--bien); border-radius: 8px; padding: 2px 7px; font-size: 11px; font-weight: 600; }
+.tarjeta-grande.consola-t .corto { font-family: var(--titulos); font-size: 30px; font-weight: 700; line-height: 1; color: #0f1115; }
+.tarjeta-grande.consola-t .cuenta { position: absolute; top: 10px; right: 12px; font-weight: 700; font-size: 13px; color: #0f1115aa; }
+.tarjeta-grande.elegida { width: 210px; height: 210px; box-shadow: 0 0 0 3px #fff, 0 14px 40px #000a; }
+.separador-v { width: 1px; align-self: stretch; margin: 20px 4px; background: #ffffff22; flex-shrink: 0; }
+.detalle-elegido { display: flex; flex-direction: column; gap: 8px; min-height: 128px; }
+.detalle-elegido h2 { font-size: 28px; }
+.fila-pequena { display: flex; gap: 12px; overflow-x: auto; padding: 6px 4px 12px; margin: 0 -4px; scrollbar-width: thin; }
+.tarjeta-pequena {
+  position: relative; flex-shrink: 0; width: 96px; aspect-ratio: 3 / 4; border-radius: 10px; border: 0; padding: 8px; overflow: hidden; cursor: pointer;
+  display: flex; align-items: flex-end; box-shadow: 0 6px 16px #0006; transition: transform 0.15s, box-shadow 0.15s;
+}
+.tarjeta-pequena img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tarjeta-pequena .sin-imagen { position: relative; font-family: var(--titulos); font-weight: 700; font-size: 11px; line-height: 1.1; color: #0f1115cc; text-align: left; }
+.tarjeta-pequena.elegida, .tarjeta-pequena:hover { transform: translateY(-4px) scale(1.06); box-shadow: 0 0 0 2px #fff, 0 10px 24px #000a; }
+
+/* Foco grande al usar el teclado */
+.modo-teclado :focus { outline: 3px solid #fff; outline-offset: 3px; }
+.modo-teclado .tarjeta-grande:focus, .modo-teclado .tarjeta-pequena:focus { outline: none; }
+.modo-teclado .juego:focus { outline: none; }
+.modo-teclado .juego:focus .portada { box-shadow: 0 0 0 3px #fff, 0 10px 28px #000a; transform: scale(1.05); }
+.modo-teclado .boton:focus { box-shadow: 0 0 0 3px #ffffff55; }

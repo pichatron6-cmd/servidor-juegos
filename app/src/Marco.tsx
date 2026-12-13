@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { escuchar } from './api/plataforma.ts';
 import { AvisoActualizacion } from './componentes/Actualizacion.tsx';
 import { AvisoPartidas } from './componentes/Partidas.tsx';
+import { ProveedorFondo } from './componentes/Fondo.tsx';
+import { useTeclado } from './componentes/Teclado.tsx';
 import { Avatar, Icono } from './componentes/piezas.tsx';
 import { useApp, useCola, type Vista } from './estado/contexto.tsx';
 import { Catalogo } from './pantallas/Catalogo.tsx';
@@ -25,49 +27,68 @@ const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
 const NIVEL: Record<string, string> = { admin: 'Admin', editor: 'Puede subir', lector: 'Lector' };
 
 export function Marco() {
-  const { vista, ir, yo, app } = useApp();
+  const { vista, ir, atras, yo, app } = useApp();
   const { lista } = useCola();
   const [caido, setCaido] = useState(false);
   const activas = lista.filter((t) => t.estado === 'en_curso').length;
   const seccion = vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' ? 'inicio' : vista.p;
+  const menu = MENU.filter((m) => m.p !== 'subir' || yo.nivel !== 'lector');
 
   useEffect(() => escuchar('conexion-perdida', () => setCaido(true)), []);
+  useTeclado({ atras });
 
   return (
-    <div className="app">
-      <header className="barra-sup">
-        <b>{app.servidor?.nombre ?? 'Biblioteca'}</b>
-        <span className="fila" style={{ gap: 8 }}>
-          <AvisoActualizacion />
-          <AvisoPartidas />
-          <span className={`punto${caido ? ' mal' : ''}`} />
-          {caido ? 'Conexión perdida: se reintentará al pedir algo' : app.servidor?.modo === 'directo' ? 'Conectado en la red de casa' : 'Conectado por la red privada'}
-        </span>
-      </header>
-      <div className="cuerpo">
-        <nav className="lateral" aria-label="Principal">
-          <div className="marca">El Baúl</div>
-          {MENU.filter((m) => m.p !== 'subir' || yo.nivel !== 'lector').map((m) => (
-            <button key={m.p} className={`nav${seccion === m.p ? ' activa' : ''}`} onClick={() => (setCaido(false), ir({ p: m.p } as Vista))} aria-current={seccion === m.p ? 'page' : undefined}>
-              <Icono n={m.icono} />
-              {m.texto}
-              {m.p === 'descargas' && activas > 0 && <span className="insignia">{activas}</span>}
-            </button>
-          ))}
-          <div className="usuario">
+    <ProveedorFondo>
+      <div className="app">
+        <header className="barra-consola">
+          <div className="fila" style={{ gap: 10, minWidth: 0 }}>
             <Avatar nombre={yo.nombre} />
-            <div className="col" style={{ gap: 0 }}>
-              <span style={{ fontWeight: 600 }}>{yo.nombre}</span>
-              <span className="pequeno tenue">{NIVEL[yo.nivel]}</span>
+            <div className="col" style={{ gap: 0, minWidth: 0 }}>
+              <span style={{ fontWeight: 600, color: '#fff' }}>{yo.nombre}</span>
+              <span className="pequeno tenue">
+                {NIVEL[yo.nivel]} · {app.servidor?.nombre ?? 'Biblioteca'}
+              </span>
             </div>
           </div>
-        </nav>
+          <nav className="secciones" aria-label="Principal">
+            {menu.map((m) => (
+              <button
+                key={m.p}
+                data-seccion={m.p}
+                className={`seccion${seccion === m.p ? ' activa' : ''}`}
+                onClick={() => (setCaido(false), ir({ p: m.p } as Vista))}
+                aria-current={seccion === m.p ? 'page' : undefined}
+                title={m.texto}
+              >
+                <Icono n={m.icono} t={22} />
+                <span className="texto">{m.texto}</span>
+                {m.p === 'descargas' && activas > 0 && <span className="insignia">{activas}</span>}
+              </button>
+            ))}
+          </nav>
+          <div className="fila estado-sup" style={{ gap: 10, justifyContent: 'flex-end' }}>
+            <AvisoActualizacion />
+            <AvisoPartidas />
+            <span className={`punto${caido ? ' mal' : ''}`} title={caido ? 'Conexión perdida: se reintentará al pedir algo' : app.servidor?.modo === 'directo' ? 'Conectado en la red de casa' : 'Conectado por la red privada'} />
+            {caido && <span className="pequeno mal">Sin conexión</span>}
+            <Reloj />
+          </div>
+        </header>
         <main className="principal">
           <Pantalla vista={vista} />
         </main>
       </div>
-    </div>
+    </ProveedorFondo>
   );
+}
+
+function Reloj() {
+  const [ahora, setAhora] = useState(() => new Date());
+  useEffect(() => {
+    const t = setInterval(() => setAhora(new Date()), 15_000);
+    return () => clearInterval(t);
+  }, []);
+  return <span className="reloj">{ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>;
 }
 
 function Pantalla({ vista }: { vista: Vista }) {

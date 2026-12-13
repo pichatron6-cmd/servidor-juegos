@@ -60,6 +60,9 @@ const GENERICAS: Record<Exclude<Sistema, 'android'>, RegExp> = {
   macos: /(mac|macos|darwin|osx).*\.(dmg|zip|tar\.xz)$/i,
 };
 const DESCARTAR = /(debug|symbols|pdb|\.sha256|\.sig|source)/i;
+// La app se compila para x86_64 en Windows y Linux: los binarios ARM no arrancan
+// ahí (en Windows, "os error 216"). En macOS valen los universales o los de Apple.
+const OTRA_ARQUITECTURA = /(arm64|aarch64|armhf|armv7|\barm\b)/i;
 
 export function cargarCatalogo(ruta: string): Catalogo {
   const datos = JSON.parse(readFileSync(ruta, 'utf8')) as Catalogo;
@@ -89,7 +92,7 @@ export function elegirDescargas(e: Emulador, sistemaDelRepo: Sistema | null, rel
   const salida: Descarga[] = [];
   for (const s of sistemas) {
     const patron = e.descargas?.[s] ? new RegExp(e.descargas[s]!, 'i') : GENERICAS[s];
-    const asset = release.assets.find((a) => patron.test(a.name) && !DESCARTAR.test(a.name));
+    const asset = release.assets.find((a) => patron.test(a.name) && !DESCARTAR.test(a.name) && (s === 'macos' || !OTRA_ARQUITECTURA.test(a.name)));
     if (asset) salida.push({ sistema: s, nombre: asset.name, url: asset.browser_download_url, tamano: asset.size });
   }
   return salida;

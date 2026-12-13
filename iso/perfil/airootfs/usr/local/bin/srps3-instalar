@@ -293,6 +293,9 @@ CHROOT
 verde "Copiando servidor-juegos a /home/$ADMIN/servidor-juegos"
 CASA=/mnt/home/$ADMIN
 cp -a "$REPO_ISO" "$CASA/servidor-juegos"
+# Ejecutables según git (por si la copia del ISO los perdió)
+git -C "$CASA/servidor-juegos" ls-files -s 2>/dev/null | awk '$1=="100755"{print $4}' |
+  while read -r f; do chmod 755 "$CASA/servidor-juegos/$f"; done
 CONF=$CASA/servidor-juegos/arch/config.env
 cp "$CASA/servidor-juegos/arch/config.env.ejemplo" "$CONF"
 poner() {

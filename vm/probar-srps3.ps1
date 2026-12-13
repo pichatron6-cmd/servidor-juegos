@@ -138,18 +138,21 @@ $ip = Esperar-SSH -Maximo 300
 Write-Paso "Comprobaciones"
 $fallos = 0
 function Comprobar($nombre, $orden) {
+    # ssh escribe avisos en stderr (sudo la primera vez): que no paren el script
+    $ErrorActionPreference = 'Continue'
     $salida = & ssh @OpcSSH "admin@$ip" $orden 2>&1
     if ($LASTEXITCODE -eq 0) { Write-Host "OK     $nombre" -ForegroundColor Green }
     else { Write-Host "FALLO  $nombre`n$salida" -ForegroundColor Red; $script:fallos++ }
 }
-Comprobar 'Se llama SRPS3'                      'grep -q "^NAME=\"SRPS3\"" /etc/os-release && grep -q "^ID=arch" /etc/os-release'
+Comprobar 'Se llama SRPS3'                      'grep -q "^NAME=.SRPS3.$" /etc/os-release && grep -q "^ID=arch" /etc/os-release'
 Comprobar 'Nombre del equipo'                   'test "$(cat /etc/hostname)" = srps3-prueba'
 Comprobar 'Arranque SRPS3 (systemd-boot)'       "echo '$clave' | sudo -S -p '' grep -q '^title *SRPS3$' /boot/loader/entries/srps3.conf"
 Comprobar 'linux-lts en marcha'                 'uname -r | grep -q lts'
 Comprobar 'btrfs con subvolumen @'              'findmnt -no FSTYPE,OPTIONS / | grep -q "btrfs.*subvol=/@"'
 Comprobar 'Red (NetworkManager)'                'systemctl is-active -q NetworkManager && curl -fsS --max-time 10 -o /dev/null https://archlinux.org'
-Comprobar 'Repositorio y config.env'            'test -x ~/servidor-juegos/arch/instalar.sh && test -f ~/servidor-juegos/arch/config.env'
-Comprobar 'config.env con las respuestas'       'grep -q "^SERVIDOR_NOMBRE=srps3-prueba" ~/servidor-juegos/arch/config.env && grep -q "^ADMIN_USUARIO=admin" ~/servidor-juegos/arch/config.env && grep -q "^DISCOS_JUEGOS=\"/dev/" ~/servidor-juegos/arch/config.env'
+Comprobar 'Repositorio y config.env'            'test -x ~/servidor-juegos/arch/instalar.sh && test -x ~/servidor-juegos/arch/pasos/02-discos.sh && test -f ~/servidor-juegos/arch/config.env'
+Comprobar 'Repositorio git con origin en GitHub' 'git -C ~/servidor-juegos remote get-url origin | grep -q github.com/pichatron6-cmd/servidor-juegos'
+Comprobar 'config.env con las respuestas'       'grep -q "^SERVIDOR_NOMBRE=srps3-prueba" ~/servidor-juegos/arch/config.env && grep -q "^ADMIN_USUARIO=admin" ~/servidor-juegos/arch/config.env && grep -q "^DISCOS_JUEGOS=./dev/" ~/servidor-juegos/arch/config.env'
 Comprobar 'srps3-terminar instalado'            'command -v srps3-terminar'
 Comprobar 'Gancho de pacman de la marca'        'test -f /etc/pacman.d/hooks/srps3-marca.hook'
 Comprobar 'Administrador en wheel'              'id -nG | grep -qw wheel'

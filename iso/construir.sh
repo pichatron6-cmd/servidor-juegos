@@ -57,10 +57,18 @@ ZLOGIN
 
 echo "==> Este repositorio dentro del ISO (/opt/srps3/servidor-juegos)"
 mkdir -p "$PERFIL/airootfs/opt/srps3"
-# Solo lo que está en git (sin config.env, claves ni compilaciones)
-git -C "$REPO" config --global --add safe.directory "$REPO" 2>/dev/null || true
-git -C "$REPO" archive --format=tar --prefix=servidor-juegos/ HEAD | tar -x -C "$PERFIL/airootfs/opt/srps3"
-git -C "$REPO" rev-parse --short HEAD > "$PERFIL/airootfs/opt/srps3/servidor-juegos/.version-git"
+# Un clon de lo que está en git (sin config.env, claves ni compilaciones), con su
+# .git apuntando a GitHub: así en el sistema instalado sirve "git pull" (con token)
+git config --global --add safe.directory '*' 2>/dev/null || true
+DESTINO=$PERFIL/airootfs/opt/srps3/servidor-juegos
+git clone -q --depth 1 "file://$REPO" "$DESTINO"
+git -C "$DESTINO" remote set-url origin https://github.com/pichatron6-cmd/servidor-juegos.git
+git -C "$REPO" rev-parse --short HEAD > "$PERFIL/airootfs/opt/srps3/version-git"
+# mkarchiso copia airootfs sin conservar permisos: los ejecutables de git se
+# declaran uno a uno en file_permissions (si no, instalar.sh y los pasos quedan sin +x)
+git -C "$REPO" ls-files -s | awk '$1=="100755"{print $4}' | while read -r f; do
+  printf 'file_permissions["/opt/srps3/servidor-juegos/%s"]="0:0:755"\n' "$f"
+done >> "$PERFIL/profiledef.sh"
 echo "$VERSION" > "$PERFIL/airootfs/opt/srps3/version"
 
 echo "==> mkarchiso (tarda un rato)"

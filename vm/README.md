@@ -9,6 +9,7 @@ Todo lo de esta carpeta se ejecuta desde **Windows con Hyper-V** y sirve para pr
 | `instalar-arch.sh` | Instala Arch en el disco de sistema de la VM (lo lanza `crear-vm.ps1` dentro del ISO en vivo). |
 | `cidata/` | Datos de cloud-init para entrar por SSH al ISO en vivo. |
 | `config.env.vm` | `config.env` para la VM (se copia a `arch/config.env` dentro de ella). |
+| `probar-srps3.ps1` | Prueba la ISO de SRPS3 en otra VM (`srps3-prueba`): la arranca, instala sin preguntas y comprueba el sistema instalado. Ver [iso/README.md](../iso/README.md#probarlo-en-una-máquina-virtual). |
 | `pruebas/` | Pruebas de punta a punta del servidor instalado y de la app. |
 
 ## Crear la VM

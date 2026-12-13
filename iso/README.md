@@ -126,7 +126,16 @@ Después sigue con [Después de instalar](../arch/README.md#después-de-instalar
 
 ## Probarlo en una máquina virtual
 
-En Hyper-V usa una VM de **generación 2** con **Arranque seguro desactivado** (Configuración → Seguridad), 4 GB de RAM o más y la ISO en la unidad de DVD. En VirtualBox, activa **EFI** en Sistema → Placa base. Añade discos virtuales extra si quieres probar el RAID de juegos.
+**Automático en Hyper-V**: `vm\probar-srps3.ps1` crea la VM `srps3-prueba` (60 GB de sistema y dos discos de 30 GB), baja la ISO de "SRPS3 (pruebas)", la arranca, instala SRPS3 sin preguntas, arranca el sistema instalado y comprueba la marca, el arranque, la red y `config.env`. No toca la VM `servidor-juegos`.
+
+```powershell
+powershell -ExecutionPolicy Bypass -File vm\probar-srps3.ps1             # solo servidor
+powershell -ExecutionPolicy Bypass -File vm\probar-srps3.ps1 -Escritorio si -Rehacer
+```
+
+Para las pruebas, el instalador tiene un modo sin preguntas: `srps3-instalar --respuestas archivo`. El archivo define `DISCO`, `JUEGOS`, `NOMBRE`, `ADMIN`, `CLAVE`, `PERSONAS`, `ZONA`, `RED` y `ESCRITORIO`, y opcionalmente `CLAVE_SSH` y `REINICIAR=no`. Hay un ejemplo en `probar-srps3.ps1`.
+
+**A mano**: En Hyper-V usa una VM de **generación 2** con **Arranque seguro desactivado** (Configuración → Seguridad), 4 GB de RAM o más y la ISO en la unidad de DVD. En VirtualBox, activa **EFI** en Sistema → Placa base. Añade discos virtuales extra si quieres probar el RAID de juegos.
 
 ## Qué tiene de Arch y qué de SRPS3
 

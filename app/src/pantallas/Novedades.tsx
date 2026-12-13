@@ -6,6 +6,8 @@ import { Avatar, Cargando, Fallo, Icono, Portada } from '../componentes/piezas.t
 import { useApp } from '../estado/contexto.tsx';
 import { bytes, haceCuanto } from '../util/formato.ts';
 
+const nombreConsola = (a: Actividad) => String(a.detalle?.consola ?? '?');
+
 export function describirActividad(a: Actividad, nombres?: Map<number, string>): string {
   const juego = (a.rom_id && nombres?.get(a.rom_id)) || (typeof a.detalle?.nombre === 'string' ? a.detalle.nombre : null) || 'un juego';
   switch (a.tipo) {
@@ -23,6 +25,12 @@ export function describirActividad(a: Actividad, nombres?: Map<number, string>):
       return `${a.usuario} cambió la etiqueta «${a.detalle?.nombre ?? '?'}»`;
     case 'etiqueta-borrada':
       return `${a.usuario} borró una etiqueta`;
+    case 'consola-editada':
+      return `${a.usuario} cambió la consola ${nombreConsola(a)}`;
+    case 'consola-restablecida':
+      return `${a.usuario} dejó la consola ${nombreConsola(a)} como venía`;
+    case 'consola-borrada':
+      return `${a.usuario} quitó la consola ${nombreConsola(a)}`;
     case 'invitacion':
       return `${a.usuario} creó un código de invitación para ${a.detalle?.para ?? 'alguien'}`;
     case 'rol':

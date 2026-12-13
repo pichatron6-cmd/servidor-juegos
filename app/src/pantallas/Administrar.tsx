@@ -668,6 +668,9 @@ const NOMBRE_TIPO: Record<string, string> = {
   'etiqueta-borrada': 'Etiquetas borradas',
   invitacion: 'Invitaciones',
   rol: 'Cambios de rol',
+  'consola-editada': 'Consolas cambiadas',
+  'consola-restablecida': 'Consolas restablecidas',
+  'consola-borrada': 'Consolas quitadas',
 };
 
 // ---------------------------------------------------------------- Invitaciones

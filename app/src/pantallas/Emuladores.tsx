@@ -96,11 +96,11 @@ export function Emuladores() {
                   ) : (
                     <span className="pequeno tenue">Sin instalar</span>
                   )}
-                  {hayNueva && <span className="pequeno" style={{ color: 'var(--acento-claro)' }}>Hay versión nueva: {e.version}</span>}
+                  {hayNueva && <span className="pequeno" style={{ color: 'var(--acento-claro)' }}>Hay versión nueva{versionLegible(e.version) ? `: ${versionLegible(e.version)}` : ''}</span>}
                 </div>
                 <span className="pequeno tenue">
                   {nombresConsolas(e) || 'Varias consolas'}
-                  {e.version ? ` · última versión ${e.version}` : ''}
+                  {versionLegible(e.version) ? ` · última versión ${versionLegible(e.version)}` : ''}
                   {e.publicada_en ? ` (${haceCuanto(e.publicada_en)})` : ''}
                 </span>
                 {e.necesita && <span className="pequeno aviso">Necesita: {e.necesita}</span>}
@@ -148,4 +148,14 @@ export function Emuladores() {
       {enTauri && <PartidasEmuladores nombres={Object.fromEntries(emuladores.data?.map((e) => [e.id, e.nombre]) ?? [])} />}
     </>
   );
+}
+
+/** Versión para enseñar: sin hashes larguísimos (build-33afa21…) ni «latest». */
+export function versionLegible(v: string | null | undefined): string {
+  if (!v) return '';
+  const t = v.trim();
+  if (/^(latest|nightly|continuous|preview)$/i.test(t)) return '';
+  const hash = t.match(/^(?:build-|v)?([0-9a-f]{12,40})$/i);
+  if (hash) return hash[1].slice(0, 7);
+  return t.length > 24 ? `${t.slice(0, 24)}…` : t;
 }

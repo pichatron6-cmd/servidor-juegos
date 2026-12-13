@@ -74,7 +74,7 @@ function Consolas() {
     setEnCurso(true);
     try {
       const p = await romm.anadirPlataforma(elegida);
-      setHecho(`${romm.nombrePlataforma(p)} añadida. Su carpeta en el servidor es roms/${p.fs_slug}: mete ahí los juegos o súbelos desde «Subir juego».`);
+      setHecho(`${catalogo.data?.[p.fs_slug]?.nombre ?? romm.nombrePlataforma(p)} añadida. Su carpeta en el servidor es roms/${p.fs_slug}: mete ahí los juegos o súbelos desde «Subir juego».`);
       setElegida('');
       qc.invalidateQueries({ queryKey: ['plataformas'] });
     } catch (e) {
@@ -154,6 +154,13 @@ const NOMBRE_PERMISO: Record<Permiso, string> = {
   admin: 'Administrador',
 };
 
+/** Dirección del servidor en la red de casa, para dársela a quien no usa código. */
+export function direccionCasa(s: { modo: string; host: string; puerto: number; nombre_equipo?: string } | null | undefined): string {
+  if (!s || s.modo !== 'directo' || !s.host || s.host.startsWith('/')) return 'http://servidor';
+  const base = /^https?:\/\//.test(s.host) ? s.host.replace(/\/$/, '') : `http://${s.host}`;
+  return s.puerto && s.puerto !== 80 && !/:\d+$/.test(base) ? `${base}:${s.puerto}` : base;
+}
+
 const USUARIO_VALIDO = /^[A-Za-z0-9_-]{3,40}$/;
 
 /** Contraseña fácil de dictar: sin letras que se confundan (l, 1, O, 0). */
@@ -164,14 +171,14 @@ export function contrasenaNueva(azar: (n: number) => number = (n) => crypto.getR
   return `${trozo(4)}-${trozo(4)}-${cifras[azar(cifras.length)]}${cifras[azar(cifras.length)]}`;
 }
 
-export function textoParaAmigo(d: { usuario: string; contrasena: string; codigo: string | null; biblioteca: string }): string {
+export function textoParaAmigo(d: { usuario: string; contrasena: string; codigo: string | null; biblioteca: string; direccion?: string }): string {
   const pasos = [
     `Te he dado acceso a ${d.biblioteca} en El Baúl.`,
     '',
     '1. Instala la app El Baúl (te paso el instalador).',
   ];
   if (d.codigo) pasos.push('2. Ábrela, elige «Tengo un código de invitación» y pega este código:', '', d.codigo, '');
-  else pasos.push('2. Ábrela y conéctate al servidor.');
+  else pasos.push(`2. Ábrela, elige «Estoy en la red de casa» y escribe la dirección ${d.direccion ?? 'del servidor'}.`);
   pasos.push(`3. Entra con tu usuario «${d.usuario}» y la contraseña «${d.contrasena}».`);
   return pasos.join('\n');
 }
@@ -223,7 +230,7 @@ function Amigos() {
           throw new Error(`La cuenta está creada, pero no el código de invitación: ${msg(e)}. Puedes crearlo abajo, en «Código para un equipo nuevo».`);
         }
       }
-      setTexto(textoParaAmigo({ usuario: creado.username, contrasena, codigo, biblioteca: app.servidor?.nombre ?? 'la biblioteca' }));
+      setTexto(textoParaAmigo({ usuario: creado.username, contrasena, codigo, biblioteca: app.servidor?.nombre ?? 'la biblioteca', direccion: direccionCasa(app.servidor) }));
       setUsuario('');
       setClave('');
       setContrasena(contrasenaNueva());
@@ -283,7 +290,7 @@ function Amigos() {
       {usuario && !nombreValido && <span className="pequeno aviso">El usuario necesita al menos 3 letras o números, sin espacios ni acentos (vale - y _).</span>}
       {contrasena.length < 6 && <span className="pequeno aviso">La contraseña necesita al menos 6 caracteres.</span>}
       <label className="fila pequeno" style={{ gap: 8 }}>
-        <input type="checkbox" checked={conCodigo} onChange={(e) => setConCodigo(e.target.checked)} />
+        <input type="checkbox" aria-label="Crear también su código de invitación" checked={conCodigo} onChange={(e) => setConCodigo(e.target.checked)} />
         Crear también su código de invitación (desmárcalo si ya está en la red de casa)
       </label>
       {conCodigo && manual && (

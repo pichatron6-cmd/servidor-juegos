@@ -15,7 +15,7 @@ import { confirmar } from '../util/confirmar.ts';
 const SISTEMA: Record<string, string> = { windows: 'Windows', linux: 'Linux', macos: 'macOS', android: 'Android' };
 
 export function Emuladores() {
-  const { app, yo } = useApp();
+  const { app, yo, ir } = useApp();
   const qc = useQueryClient();
   const emuladores = useEmuladores();
   const consolas = useConsolas();
@@ -167,6 +167,9 @@ export function Emuladores() {
                       {local?.ejecutable ? 'Cambiar programa' : 'Elegir su programa'}
                     </button>
                   )}
+                  <button className="boton texto" onClick={() => ir({ p: 'guias', emulador: e.id })}>
+                    Guía
+                  </button>
                   {e.web && (
                     <button className="boton texto" onClick={() => (enTauri ? openUrl(e.web) : window.open(e.web, '_blank'))}>
                       Web oficial

@@ -22,6 +22,7 @@ const RUTAS: Record<string, ReactNode> = {
       <path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z" />
     </>
   ),
+  libro: <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5M8 7h7M8 11h7" />,
   tablon: <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5 4V6a1 1 0 0 1 1-1zM8 9h8M8 13h5" />,
   fijar: <path d="M9 3h6l-1 6 4 4H6l4-4zM12 13v8" />,
   descargas: <path d="M12 4v12M6 10l6 6 6-6M4 20h16" />,

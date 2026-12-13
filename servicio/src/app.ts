@@ -8,6 +8,7 @@ import type { Catalogo } from './emuladores.ts';
 import { crearComprobador, todosLosEmuladores } from './emuladores.ts';
 import { rutasEmuladores } from './rutas/emuladores.ts';
 import { rutasTablon } from './rutas/tablon.ts';
+import { rutasGuias } from './rutas/guias.ts';
 import type { Tailscale } from './tailscale.ts';
 import { rutasEtiquetas } from './rutas/etiquetas.ts';
 import { rutasJuegos } from './rutas/juegos.ts';
@@ -81,6 +82,7 @@ export function crearApp(o: Opciones) {
   app.route('/actividad', rutasActividad(o.db));
   app.route('/sugerencias', rutasSugerencias(o.db));
   app.route('/tablon', rutasTablon(o.db));
+  app.route('/guias', rutasGuias(o.db, o.catalogo));
   app.route('/partidas-juego', rutasPartidasJuego(o.db, o.partidas ?? '/datos/partidas'));
   app.route('/partidas', rutasPartidas(o.db, o.partidas ?? '/datos/partidas'));
 

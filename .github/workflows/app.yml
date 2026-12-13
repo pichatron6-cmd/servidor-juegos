@@ -41,31 +41,31 @@ jobs:
       - name: Núcleo (Rust)
         run: node scripts/compilar-conector.mjs && npm run build && cd src-tauri && cargo test
 
+  # Qué sistemas se compilan. En un PR solo Windows y Linux: los Mac de GitHub
+  # a veces no tienen hueco y el trabajo acaba cancelado (sale como fallo).
+  # En main y en las etiquetas app-v* se compilan también los dos Mac.
+  matriz:
+    runs-on: ubuntu-latest
+    outputs:
+      include: ${{ steps.m.outputs.include }}
+    steps:
+      - id: m
+        env:
+          EVENTO: ${{ github.event_name }}
+        run: |
+          base='{"nombre":"windows","so":"windows-latest","triple":"x86_64-pc-windows-msvc","paquetes":"nsis,msi"},{"nombre":"linux","so":"ubuntu-22.04","triple":"x86_64-unknown-linux-gnu","paquetes":"deb,appimage"}'
+          mac='{"nombre":"macos-apple-silicon","so":"macos-latest","triple":"aarch64-apple-darwin","paquetes":"app,dmg"},{"nombre":"macos-intel","so":"macos-latest","triple":"x86_64-apple-darwin","paquetes":"app,dmg"}'
+          if [ "$EVENTO" = pull_request ]; then echo "include=[$base]" >> "$GITHUB_OUTPUT"; else echo "include=[$base,$mac]" >> "$GITHUB_OUTPUT"; fi
+
   instaladores:
-    needs: pruebas
+    needs: [pruebas, matriz]
     # A nivel de trabajo: el `if` de un paso no ve el `env` de ese mismo paso
     env:
       HAY_CLAVE: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY != '' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - nombre: windows
-            so: windows-latest
-            triple: x86_64-pc-windows-msvc
-            paquetes: nsis,msi
-          - nombre: macos-apple-silicon
-            so: macos-latest
-            triple: aarch64-apple-darwin
-            paquetes: app,dmg
-          - nombre: macos-intel
-            so: macos-latest
-            triple: x86_64-apple-darwin
-            paquetes: app,dmg
-          - nombre: linux
-            so: ubuntu-22.04
-            triple: x86_64-unknown-linux-gnu
-            paquetes: deb,appimage
+        include: ${{ fromJSON(needs.matriz.outputs.include) }}
     runs-on: ${{ matrix.so }}
     defaults: { run: { working-directory: app, shell: bash } }
     steps:

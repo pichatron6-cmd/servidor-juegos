@@ -291,3 +291,49 @@ export const escribirTablon = (texto: string) => pedir<MensajeTablon>('/extra/ta
 export const editarTablon = (id: number, texto: string) => pedir<MensajeTablon>(`/extra/tablon/${id}`, { metodo: 'PATCH', cuerpo: { texto } });
 export const fijarTablon = (id: number, si: boolean) => pedir<MensajeTablon>(`/extra/tablon/${id}/fijado`, { metodo: si ? 'PUT' : 'DELETE' });
 export const borrarTablon = (id: number) => pedir(`/extra/tablon/${id}`, { metodo: 'DELETE' });
+
+// ---------------------------------------------------------------- Guías de emuladores
+
+export type TipoConsejo = 'configuracion' | 'controles' | 'bios' | 'rendimiento' | 'problemas' | 'otros';
+
+export interface ResumenGuia {
+  emulador: string;
+  tiene_guia: boolean;
+  del_grupo: boolean;
+  editado_por: string | null;
+  editado_en: string | null;
+  consejos: number;
+}
+
+export interface Consejo {
+  id: number;
+  emulador: string;
+  tipo: TipoConsejo;
+  texto: string;
+  usuario_id: number;
+  usuario: string;
+  creado_en: string;
+  utiles: number;
+  util: boolean;
+}
+
+export interface GuiaEmulador {
+  emulador: string;
+  texto: string;
+  base: string | null;
+  del_grupo: boolean;
+  editado_por: string | null;
+  editado_en: string | null;
+  ediciones: number;
+  tipos: TipoConsejo[];
+  consejos: Consejo[];
+}
+
+const emu = (id: string) => encodeURIComponent(id);
+export const guias = () => pedir<ResumenGuia[]>('/extra/guias');
+export const guia = (id: string) => pedir<GuiaEmulador>(`/extra/guias/${emu(id)}`);
+export const guardarGuia = (id: string, texto: string) => pedir(`/extra/guias/${emu(id)}`, { metodo: 'PUT', cuerpo: { texto } });
+export const restablecerGuia = (id: string) => pedir(`/extra/guias/${emu(id)}`, { metodo: 'DELETE' });
+export const darConsejo = (id: string, tipo: TipoConsejo, texto: string) => pedir<{ id: number }>(`/extra/guias/${emu(id)}/consejos`, { metodo: 'POST', cuerpo: { tipo, texto } });
+export const consejoUtil = (id: number, si: boolean) => pedir(`/extra/guias/consejos/${id}/util`, { metodo: si ? 'PUT' : 'DELETE' });
+export const borrarConsejo = (id: number) => pedir(`/extra/guias/consejos/${id}`, { metodo: 'DELETE' });

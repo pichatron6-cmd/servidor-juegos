@@ -238,6 +238,18 @@ test('rol colaborador: lo pone un admin y sube los permisos del servicio', async
   assert.equal((await pedir('GET', '/yo', 'ana')).json.nivel, 'editor');
 });
 
+test('rol: con permiso se anota también el cambio que solo toca RomM', async () => {
+  const { pedir } = montar();
+  assert.equal((await pedir('PUT', '/roles/3', 'admin', { usuario: 'luis', nivel: null, permiso: 'jefe' })).status, 400);
+  assert.equal((await pedir('PUT', '/roles/3', 'admin', { usuario: 'luis', nivel: null, permiso: 'subir' })).status, 200);
+  assert.equal((await pedir('PUT', '/roles/3', 'admin', { usuario: 'luis', nivel: 'colaborador', permiso: 'colaborador' })).status, 200);
+  const e = (await pedir('GET', '/actividad?tipo=rol', 'admin')).json.entradas;
+  assert.deepEqual(
+    e.map((x: { detalle: { usuario: string; nivel: string | null; permiso: string } }) => [x.detalle.usuario, x.detalle.nivel, x.detalle.permiso]),
+    [['luis', 'colaborador', 'colaborador'], ['luis', null, 'subir']],
+  );
+});
+
 test('actividad: filtros y paginación', async () => {
   const { pedir, db } = montar();
   for (let i = 0; i < 7; i++) db.prepare('INSERT INTO actividad (tipo, usuario, rom_id) VALUES (?, ?, ?)').run(i % 2 ? 'subida' : 'nota', i % 3 ? 'ana' : 'luis', i);

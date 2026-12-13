@@ -6,6 +6,7 @@ import { Avatar, Cargando, Fallo, Icono, Portada } from '../componentes/piezas.t
 import { useApp } from '../estado/contexto.tsx';
 import { bytes, haceCuanto } from '../util/formato.ts';
 
+const PERMISOS: Record<string, string> = { jugar: 'Solo jugar', subir: 'Puede subir juegos', colaborador: 'Colaborador', admin: 'Administrador' };
 const nombreConsola = (a: Actividad) => String(a.detalle?.consola ?? '?');
 
 export function describirActividad(a: Actividad, nombres?: Map<number, string>): string {
@@ -34,6 +35,10 @@ export function describirActividad(a: Actividad, nombres?: Map<number, string>):
     case 'invitacion':
       return `${a.usuario} creó un código de invitación para ${a.detalle?.para ?? 'alguien'}`;
     case 'rol':
+      if (a.detalle?.permiso) {
+        const permiso = String(a.detalle.permiso);
+        return `${a.usuario} cambió el permiso de ${a.detalle.usuario} a «${PERMISOS[permiso] ?? permiso}»`;
+      }
       return a.detalle?.nivel ? `${a.usuario} hizo ${a.detalle.nivel} a ${a.detalle?.usuario}` : `${a.usuario} quitó el rol a ${a.detalle?.usuario}`;
     default:
       return `${a.usuario}: ${a.tipo}`;

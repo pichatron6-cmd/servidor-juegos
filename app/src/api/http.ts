@@ -13,6 +13,11 @@ export interface Opciones {
 }
 
 let alPerderSesion: (() => void) | null = null;
+let alCambiarServicio: (() => void) | null = null;
+/** Se llama tras cada cambio que acepta el servicio (/extra/…), que puede haber anotado algo en el registro. */
+export function avisarCambiosServicio(f: () => void) {
+  alCambiarServicio = f;
+}
 export function avisarSinSesion(f: () => void) {
   alPerderSesion = f;
 }
@@ -71,6 +76,7 @@ export async function pedir<T = unknown>(ruta: string, o: Opciones = {}, reinten
     registrar(res.status >= 500 ? 'error' : 'aviso', `${o.metodo ?? 'GET'} ${ruta.split('?')[0]} → ${res.status}: ${m}`);
     throw new ErrorApp(m, res.status);
   }
+  if ((o.metodo ?? 'GET') !== 'GET' && ruta.startsWith('/extra/')) alCambiarServicio?.();
   if (o.crudo) return res as T;
   if (res.status === 204) return undefined as T;
   const tipo = res.headers.get('content-type') ?? '';

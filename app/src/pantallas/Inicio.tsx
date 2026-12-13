@@ -26,7 +26,8 @@ export function Inicio() {
   const [texto, setTexto] = useState('');
   const [elegido, setElegido] = useState<Elegido>(null);
 
-  const conJuegos = plataformas.data?.filter((p) => p.rom_count > 0) ?? [];
+  const todas = plataformas.data ?? [];
+  const conJuegos = todas.filter((p) => p.rom_count > 0);
   const total = conJuegos.reduce((s, p) => s + p.rom_count, 0);
 
   // Lo que hay en este PC, lo último primero.
@@ -41,7 +42,7 @@ export function Inicio() {
   const recientes = useQuery({ queryKey: ['roms-recientes'], queryFn: () => romm.roms({ orden: 'created_at', dir: 'desc', limite: 14 }), staleTime: 30_000 });
 
   // Lo elegido por defecto: lo primero de la fila.
-  const actual: Elegido = elegido ?? (locs[0] ? { tipo: 'juego', rom: locs[0], local: true } : conJuegos[0] ? { tipo: 'consola', p: conJuegos[0] } : null);
+  const actual: Elegido = elegido ?? (locs[0] ? { tipo: 'juego', rom: locs[0], local: true } : todas[0] ? { tipo: 'consola', p: todas[0] } : null);
 
   useFondo(
     actual?.tipo === 'juego'
@@ -112,8 +113,8 @@ export function Inicio() {
             <span className="sello">En este PC</span>
           </button>
         ))}
-        {locs.length > 0 && conJuegos.length > 0 && <span className="separador-v" aria-hidden="true" />}
-        {conJuegos.map((p, i) => {
+        {locs.length > 0 && todas.length > 0 && <span className="separador-v" aria-hidden="true" />}
+        {todas.map((p, i) => {
           const e = estiloConsola(p.slug, p.name);
           return (
             <button

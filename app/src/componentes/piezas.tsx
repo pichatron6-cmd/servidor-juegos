@@ -33,6 +33,14 @@ const RUTAS: Record<string, ReactNode> = {
   jugar: <path d="M7 4l13 8-13 8z" />,
   pausa: <path d="M8 5v14M16 5v14" />,
   cerrar: <path d="M6 6l12 12M18 6L6 18" />,
+  admin: (
+    <>
+      <path d="M4 6h16M4 12h16M4 18h16" />
+      <circle cx="15" cy="6" r="2" fill="currentColor" />
+      <circle cx="8" cy="12" r="2" fill="currentColor" />
+      <circle cx="17" cy="18" r="2" fill="currentColor" />
+    </>
+  ),
   carpeta: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   ok: <path d="M5 12l5 5 9-10" />,
   recargar: <path d="M20 11a8 8 0 1 0-2.3 5.7M20 5v6h-6" />,

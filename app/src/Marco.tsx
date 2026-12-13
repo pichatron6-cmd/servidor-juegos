@@ -12,6 +12,7 @@ import { Emuladores } from './pantallas/Emuladores.tsx';
 import { Ficha } from './pantallas/Ficha.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
 import { Novedades } from './pantallas/Novedades.tsx';
+import { Administrar } from './pantallas/Administrar.tsx';
 import { Perfil } from './pantallas/Perfil.tsx';
 import { Subir } from './pantallas/Subir.tsx';
 
@@ -22,6 +23,7 @@ const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'emuladores', texto: 'Emuladores', icono: 'emuladores' },
   { p: 'descargas', texto: 'Descargas', icono: 'descargas' },
   { p: 'perfil', texto: 'Perfil', icono: 'perfil' },
+  { p: 'administrar', texto: 'Administrar', icono: 'admin' },
 ];
 
 const NIVEL: Record<string, string> = { admin: 'Admin', editor: 'Puede subir', lector: 'Lector' };
@@ -32,7 +34,7 @@ export function Marco() {
   const [caido, setCaido] = useState(false);
   const activas = lista.filter((t) => t.estado === 'en_curso').length;
   const seccion = vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' ? 'inicio' : vista.p;
-  const menu = MENU.filter((m) => m.p !== 'subir' || yo.nivel !== 'lector');
+  const menu = MENU.filter((m) => (m.p !== 'subir' || yo.nivel !== 'lector') && (m.p !== 'administrar' || yo.nivel === 'admin'));
 
   useEffect(() => escuchar('conexion-perdida', () => setCaido(true)), []);
   useTeclado({ atras });
@@ -111,5 +113,7 @@ function Pantalla({ vista }: { vista: Vista }) {
       return <Descargas />;
     case 'perfil':
       return <Perfil />;
+    case 'administrar':
+      return <Administrar />;
   }
 }

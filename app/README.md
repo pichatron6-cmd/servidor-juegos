@@ -25,13 +25,19 @@ Al abrirla por primera vez:
 
 Quien esté en casa, en la misma red que el servidor, puede elegir "Estoy en la red de casa" y poner `http://servidor` (o su IP) en vez de un código.
 
-## Invitar a un amigo (Ader)
+## Invitar a un amigo y añadir consolas (Ader)
 
-1. En la app, **Perfil → Invitar a un amigo**: escribe su nombre y pulsa **Crear código**. Si el servidor tiene el cliente OAuth de Tailscale configurado (`TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`), la clave se crea sola; si no, crea en la consola de Tailscale una clave de un solo uso, preaprobada y con `tag:amigos`, y pégala.
-2. Pásale el código por privado. Solo se enseña una vez.
-3. Créale su cuenta en RomM. Si va a subir juegos, mételo en el grupo **Editor**.
+Todo está en la pantalla **Administrar** de la app (solo la ven los administradores):
 
-Para quitarle el acceso: **Revocar** en la misma pantalla (si aún no la usó), borrar su dispositivo `baul-<nombre>` en la consola de Tailscale, o desactivar su cuenta de RomM.
+- **Consolas**: elige una de la lista y pulsa **Añadir**. RomM crea la carpeta `roms/<consola>` en el servidor y la consola sale en Inicio. Luego mete ahí los juegos o súbelos desde «Subir juego».
+- **Amigos**: escribe su usuario, deja la contraseña que se propone (o pon otra) y elige el permiso: *Solo jugar*, *Puede subir juegos* (grupo **Editor** de RomM) o *Administrador*. Al pulsar **Crear amigo** se crea su cuenta de RomM y su código de invitación, y sale un texto listo para copiar y enviarle por privado con el código, el usuario y la contraseña. Solo se enseña una vez.
+- **Código para un equipo nuevo**: un código suelto para quien ya tiene cuenta y estrena PC.
+
+El código lleva una clave de Tailscale de un solo uso. Si el servidor tiene el cliente OAuth de Tailscale configurado (`TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`), la clave se crea sola; si no, crea en la consola de Tailscale una clave de un solo uso, preaprobada y con `tag:amigos`, y pégala.
+
+El amigo instala la app, elige «Tengo un código de invitación», pega el código (su equipo entra en la red privada y solo ve la biblioteca) y entra con su usuario y contraseña.
+
+Para quitarle el acceso: **Desactivar** en Administrar → Amigos, **Revocar** su código (si aún no lo usó) o borrar su dispositivo `baul-<nombre>` en la consola de Tailscale.
 
 ## Qué hace cada pantalla
 
@@ -44,7 +50,8 @@ Para quitarle el acceso: **Revocar** en la misma pantalla (si aún no la usó), 
 | Subir juego | Asistente en 4 pasos: Archivos (se sube en segundo plano por trozos de 10 MB y se reanuda si se corta, incluso tras cerrar la app), Identificar (IGDB y ScreenScraper a través de RomM), Imágenes (portada de las fuentes o la tuya) e Información (título, descripción, etiquetas, emulador, ajustes y nota). |
 | Emuladores | Instalar o actualizar en un clic desde GitHub, o indicar dónde está su programa si se instaló a mano. |
 | Descargas | Cola de descargas, subidas e instalaciones, y los juegos que hay en este PC. |
-| Perfil | Carpeta de juegos, cerrar sesión, desconectar el equipo. Admin: invitaciones. |
+| Perfil | Carpeta de juegos, cerrar sesión, desconectar el equipo. |
+| Administrar | Solo admin: añadir consolas, crear cuentas de amigos con su código de invitación, desactivarlas y revocar códigos. |
 
 ## Cómo está hecha
 

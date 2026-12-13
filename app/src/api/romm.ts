@@ -122,3 +122,39 @@ export async function buscarPorArchivo(plataforma: number, archivo: string): Pro
   const r = await roms({ plataforma, buscar: termino, orden: 'created_at', dir: 'desc', limite: 50 });
   return r.items.find((x) => x.fs_name === archivo || x.fs_name === sinExt) ?? null;
 }
+
+// --- Administración (solo cuentas admin: ámbitos users.* y platforms.write) ---
+
+export interface UsuarioRomm {
+  id: number;
+  username: string;
+  enabled: boolean;
+  role: 'admin' | 'user';
+  permission_group_id: number | null;
+  last_active: string | null;
+  created_at: string;
+}
+
+export interface GrupoPermisos {
+  id: number;
+  name: string;
+  system_key: 'viewer' | 'editor' | null;
+  is_default: boolean;
+}
+
+/** Consolas que RomM sabe reconocer, para añadir una nueva. */
+export const plataformasSoportadas = () => pedir<Array<{ slug: string; fs_slug: string; name: string }>>('/api/platforms/supported');
+/** Crea la carpeta roms/<fs_slug> en el servidor y la registra en RomM. */
+export const anadirPlataforma = (fs_slug: string) => pedir<Plataforma>('/api/platforms', { metodo: 'POST', cuerpo: { fs_slug } });
+
+export const usuarios = () => pedir<UsuarioRomm[]>('/api/users');
+export const gruposPermisos = () => pedir<GrupoPermisos[]>('/api/permissions/groups');
+export const crearUsuario = (username: string, password: string, admin: boolean) =>
+  pedir<UsuarioRomm>('/api/users', { metodo: 'POST', cuerpo: { username, password, email: '', role: admin ? 'admin' : 'user' } });
+export const ponerGrupo = (usuario: number, grupo: number | null) =>
+  pedir(`/api/permissions/users/${usuario}`, { metodo: 'PUT', cuerpo: { set_group: true, permission_group_id: grupo } });
+export function activarUsuario(id: number, activo: boolean) {
+  const f = new FormData();
+  f.set('enabled', String(activo));
+  return pedir<UsuarioRomm>(`/api/users/${id}`, { metodo: 'PUT', cuerpo: f });
+}

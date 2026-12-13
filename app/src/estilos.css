@@ -273,3 +273,8 @@ textarea.entrada { height: auto; min-height: 88px; padding: 10px 14px; resize: v
 .modo-teclado .juego:focus { outline: none; }
 .modo-teclado .juego:focus .portada { box-shadow: 0 0 0 3px #fff, 0 10px 28px #000a; transform: scale(1.05); }
 .modo-teclado .boton:focus { box-shadow: 0 0 0 3px #ffffff55; }
+
+/* ---- Administrar ---- */
+.consolas-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.consola-admin { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borde); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 28%, transparent), transparent 70%), var(--tarjeta); }
+.consola-admin b { font-size: 20px; }

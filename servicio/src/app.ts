@@ -14,6 +14,8 @@ import { rutasInvitaciones } from './rutas/invitaciones.ts';
 import { crearActualizaciones } from './rutas/actualizaciones.ts';
 import { rutasCarpetas } from './rutas/carpetas.ts';
 import { rutasPartidas } from './rutas/partidas.ts';
+import { rolDe, rutasRoles } from './rutas/roles.ts';
+import { rutasActividad } from './rutas/actividad.ts';
 
 export const VERSION = '0.1.0';
 
@@ -35,7 +37,7 @@ export interface Opciones {
 
 export function crearApp(o: Opciones) {
   const app = new Hono<{ Variables: Variables }>().basePath('/extra');
-  const auth = crearAutenticador(o.rommUrl, o.fetcher);
+  const auth = crearAutenticador(o.rommUrl, o.fetcher, (id) => rolDe(o.db, id));
   const emuladores = crearComprobador(o.db, o.catalogo, { githubToken: o.githubToken, fetcher: o.fetcher });
   const actualizaciones = crearActualizaciones({ dir: o.app?.dir ?? '/datos/app', repo: o.app?.repo, githubToken: o.githubToken, fetcher: o.fetcher });
   const idsEmuladores = new Set(o.catalogo.emuladores.map((e) => e.id));
@@ -56,7 +58,7 @@ export function crearApp(o: Opciones) {
 
   app.get('/consolas', (c) => c.json(o.catalogo.consolas));
   app.get('/emuladores', (c) => c.json(emuladores.listar()));
-  app.post('/emuladores/comprobar', requiere('admin'), async (c) => {
+  app.post('/emuladores/comprobar', requiere('colaborador'), async (c) => {
     await emuladores.comprobarTodos();
     return c.json(emuladores.listar());
   });
@@ -67,6 +69,8 @@ export function crearApp(o: Opciones) {
   app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
   app.route('/app', actualizaciones.rutas());
   app.route('/carpetas', rutasCarpetas(o.libreria));
+  app.route('/roles', rutasRoles(o.db, auth.olvidar));
+  app.route('/actividad', rutasActividad(o.db));
   app.route('/partidas', rutasPartidas(o.db, o.partidas ?? '/datos/partidas'));
 
   return { app, emuladores, actualizaciones };

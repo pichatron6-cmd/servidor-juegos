@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import type { MiddlewareHandler } from 'hono';
 
-export type Nivel = 'lector' | 'editor' | 'admin';
+export type Nivel = 'lector' | 'editor' | 'colaborador' | 'admin';
 
 export interface Usuario {
   id: number;
@@ -35,7 +35,18 @@ export function nivelDe(r: RespuestaRomm): Nivel {
 
 const CACHE_MS = 60_000;
 
-export function crearAutenticador(rommUrl: string, fetcher: typeof fetch = fetch) {
+/**
+ * Lo que RomM dice, más el rol colaborador que guarda el servicio. Un
+ * colaborador tiene que estar en el grupo Editor de RomM para poder subir
+ * juegos y añadir consolas; aquí se le suben los permisos del servicio.
+ */
+export function nivelFinal(romm: Nivel, rolServicio: string | null): Nivel {
+  if (romm === 'admin') return 'admin';
+  if (rolServicio === 'colaborador') return 'colaborador';
+  return romm;
+}
+
+export function crearAutenticador(rommUrl: string, fetcher: typeof fetch = fetch, rolDe: (id: number) => string | null = () => null) {
   const cache = new Map<string, { usuario: Usuario; hasta: number }>();
 
   async function quienEs(authorization: string): Promise<Usuario | null> {
@@ -50,7 +61,7 @@ export function crearAutenticador(rommUrl: string, fetcher: typeof fetch = fetch
     if (!res.ok) throw new Error(`RomM respondió ${res.status} en /api/users/me`);
     const datos = (await res.json()) as RespuestaRomm;
     if (datos.enabled === false) return null;
-    const usuario: Usuario = { id: datos.id, nombre: datos.username, nivel: nivelDe(datos) };
+    const usuario: Usuario = { id: datos.id, nombre: datos.username, nivel: nivelFinal(nivelDe(datos), rolDe(datos.id)) };
     cache.set(clave, { usuario, hasta: Date.now() + CACHE_MS });
     if (cache.size > 500) {
       for (const [k, v] of cache) if (v.hasta <= Date.now()) cache.delete(k);
@@ -73,10 +84,10 @@ export function crearAutenticador(rommUrl: string, fetcher: typeof fetch = fetch
     await next();
   };
 
-  return { middleware, quienEs };
+  return { middleware, quienEs, olvidar: () => cache.clear() };
 }
 
-const ORDEN: Record<Nivel, number> = { lector: 0, editor: 1, admin: 2 };
+const ORDEN: Record<Nivel, number> = { lector: 0, editor: 1, colaborador: 2, admin: 3 };
 
 export function requiere(nivel: Nivel): MiddlewareHandler<{ Variables: Variables }> {
   return async (c, next) => {

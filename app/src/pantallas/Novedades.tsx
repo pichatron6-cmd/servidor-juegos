@@ -17,6 +17,16 @@ export function describirActividad(a: Actividad, nombres?: Map<number, string>):
       return `${a.usuario} etiquetó ${juego}`;
     case 'destacado':
       return `${a.usuario} destacó ${juego}`;
+    case 'etiqueta-creada':
+      return `${a.usuario} creó la etiqueta «${a.detalle?.nombre ?? '?'}»`;
+    case 'etiqueta-editada':
+      return `${a.usuario} cambió la etiqueta «${a.detalle?.nombre ?? '?'}»`;
+    case 'etiqueta-borrada':
+      return `${a.usuario} borró una etiqueta`;
+    case 'invitacion':
+      return `${a.usuario} creó un código de invitación para ${a.detalle?.para ?? 'alguien'}`;
+    case 'rol':
+      return a.detalle?.nivel ? `${a.usuario} hizo ${a.detalle.nivel} a ${a.detalle?.usuario}` : `${a.usuario} quitó el rol a ${a.detalle?.usuario}`;
     default:
       return `${a.usuario}: ${a.tipo}`;
   }

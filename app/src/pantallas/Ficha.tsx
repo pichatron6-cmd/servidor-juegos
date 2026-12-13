@@ -188,7 +188,7 @@ export function Ficha({ romId }: { romId: number }) {
                 Editar datos
               </button>
             )}
-            {yo.nivel === 'admin' && (
+            {servicio.puede(yo, 'colaborador') && (
               <button className="boton texto" onClick={() => hacer(async () => (await servicio.destacar(r.id, ''), qc.invalidateQueries({ queryKey: ['novedades'] })))}>
                 Destacar esta semana
               </button>

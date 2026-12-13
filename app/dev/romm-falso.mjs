@@ -125,13 +125,22 @@ createServer(async (req, res) => {
   if (!u) return json(res, 401, { detail: 'Not authenticated' });
 
   if (ruta === '/api/users/me') {
-    const admin = u !== 'lector';
+    // Las cuentas creadas en Administrar entran con sus permisos; cualquier otro nombre entra como admin (salvo "lector").
+    const c = cuentas.find((x) => x.username === u);
+    const admin = c ? c.role === 'admin' : u !== 'lector';
+    const editor = !admin && c?.permission_group_id === 2;
+    if (c && !c.enabled) return json(res, 401, { detail: 'Disabled' });
     return json(res, 200, {
-      id: u === 'lector' ? 2 : 1,
+      id: c?.id ?? (u === 'lector' ? 2 : 1),
       username: u,
       enabled: true,
       role: admin ? 'admin' : 'user',
-      oauth_scopes: admin ? ['me.read', 'roms.read', 'roms.write', 'platforms.read', 'platforms.write', 'assets.read', 'tasks.run', 'users.read', 'users.write'] : ['me.read', 'roms.read', 'platforms.read'],
+      permission_group_id: c?.permission_group_id ?? null,
+      oauth_scopes: admin
+        ? ['me.read', 'roms.read', 'roms.write', 'platforms.read', 'platforms.write', 'assets.read', 'tasks.run', 'users.read', 'users.write']
+        : editor
+          ? ['me.read', 'roms.read', 'roms.write', 'platforms.read', 'platforms.write', 'assets.read']
+          : ['me.read', 'roms.read', 'platforms.read'],
     });
   }
   if (ruta === '/api/platforms/supported') return json(res, 200, soportadas);
@@ -160,6 +169,8 @@ createServer(async (req, res) => {
     const cuerpo = (await leer(req)).toString();
     const en = cuerpo.match(/name="enabled"\r\n\r\n([^\r]*)/)?.[1];
     if (en !== undefined) c.enabled = en === 'true';
+    const rol = cuerpo.match(/name="role"\r\n\r\n([^\r]*)/)?.[1];
+    if (rol) c.role = rol === 'admin' ? 'admin' : 'user';
     return json(res, 200, c);
   }
   if (ruta === '/api/permissions/groups') return json(res, 200, grupos);
@@ -167,7 +178,7 @@ createServer(async (req, res) => {
   if (m && req.method === 'PUT') {
     const b = JSON.parse((await leer(req)).toString());
     const c = cuentas.find((x) => x.id === Number(m[1]));
-    if (b.set_group) c.permission_group_id = b.permission_group_id;
+    if (b.set_group) c.permission_group_id = b.permission_group_id ?? 1;
     return json(res, 200, { user_id: c.id, group_id: c.permission_group_id });
   }
   if (ruta === '/api/platforms') {

@@ -158,3 +158,8 @@ export function activarUsuario(id: number, activo: boolean) {
   f.set('enabled', String(activo));
   return pedir<UsuarioRomm>(`/api/users/${id}`, { metodo: 'PUT', cuerpo: f });
 }
+export function cambiarRolRomm(id: number, role: 'admin' | 'user') {
+  const f = new FormData();
+  f.set('role', role);
+  return pedir<UsuarioRomm>(`/api/users/${id}`, { metodo: 'PUT', cuerpo: f });
+}

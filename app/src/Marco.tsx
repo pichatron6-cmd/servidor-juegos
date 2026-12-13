@@ -1,3 +1,4 @@
+import * as servicio from './api/servicio.ts';
 import { useEffect, useState } from 'react';
 import { escuchar } from './api/plataforma.ts';
 import { AvisoActualizacion } from './componentes/Actualizacion.tsx';
@@ -26,7 +27,7 @@ const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'administrar', texto: 'Administrar', icono: 'admin' },
 ];
 
-const NIVEL: Record<string, string> = { admin: 'Admin', editor: 'Puede subir', lector: 'Lector' };
+const NIVEL: Record<string, string> = { admin: 'Admin', colaborador: 'Colaborador', editor: 'Puede subir', lector: 'Lector' };
 
 export function Marco() {
   const { vista, ir, atras, yo, app } = useApp();
@@ -34,7 +35,7 @@ export function Marco() {
   const [caido, setCaido] = useState(false);
   const activas = lista.filter((t) => t.estado === 'en_curso').length;
   const seccion = vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' ? 'inicio' : vista.p;
-  const menu = MENU.filter((m) => (m.p !== 'subir' || yo.nivel !== 'lector') && (m.p !== 'administrar' || yo.nivel === 'admin'));
+  const menu = MENU.filter((m) => (m.p !== 'subir' || yo.nivel !== 'lector') && (m.p !== 'administrar' || servicio.puede(yo, 'colaborador')));
 
   useEffect(() => escuchar('conexion-perdida', () => setCaido(true)), []);
   useTeclado({ atras });

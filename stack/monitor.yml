@@ -1,0 +1,35 @@
+# Gráficas del servidor con Beszel (paso 15): el panel (hub) en el puerto 8090 y
+# el agente que mide CPU, memoria, discos, red, temperaturas y contenedores.
+# Lo arranca el paso 15 con: docker compose -f monitor.yml --env-file <DATOS_DIR>/beszel/beszel.env up -d
+# Beszel gasta muy poco: unos 20-30 MB de memoria entre los dos.
+name: monitor
+
+services:
+  beszel:
+    image: henrygd/beszel:${BESZEL_VERSION:-0.21}
+    container_name: beszel
+    restart: unless-stopped
+    environment:
+      - APP_URL=${BESZEL_URL:-http://servidor:8090}
+    ports:
+      - "8090:8090"
+    volumes:
+      - ${DATOS_DIR:-/srv/romm}/beszel/datos:/beszel_data
+      - ${DATOS_DIR:-/srv/romm}/beszel/socket:/beszel_socket
+
+  beszel-agent:
+    image: henrygd/beszel-agent:${BESZEL_VERSION:-0.21}
+    container_name: beszel-agent
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - LISTEN=/beszel_socket/beszel.sock
+      - HUB_URL=http://localhost:8090
+      - KEY=${BESZEL_KEY:-}
+      - TOKEN=${BESZEL_TOKEN:-}
+    volumes:
+      - ${DATOS_DIR:-/srv/romm}/beszel/agente:/var/lib/beszel-agent
+      - ${DATOS_DIR:-/srv/romm}/beszel/socket:/beszel_socket
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # Espacio y uso del pool de juegos, además del disco del sistema
+      - ${JUEGOS_DIR:-/srv/juegos}/.snapshots:/extra-filesystems/juegos:ro

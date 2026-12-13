@@ -15,6 +15,7 @@
 | `Caddyfile` | Reparto de rutas entre servicio y RomM. |
 | `env.ejemplo` | Plantilla de `.env` (que no se sube al repositorio). |
 | `preparar.sh` | Crea `.env` desde `env.ejemplo` con contraseñas aleatorias y prepara las carpetas de datos. No toca un `.env` que ya exista. |
+| `monitor.yml` | Beszel (gráficas del servidor), aparte del resto. Lo arranca el paso 15; ver [arch/guias/panel-y-graficas.md](../arch/guias/panel-y-graficas.md). |
 
 ## Versión de RomM
 

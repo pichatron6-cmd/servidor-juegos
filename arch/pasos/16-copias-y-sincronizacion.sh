@@ -207,7 +207,7 @@ UNIT
     ufw allow from "$RED_LOCAL" to any port 21027 proto udp comment 'Syncthing descubrimiento casa' >/dev/null
   fi
   echo "Syncthing: http://$SERVIDOR_NOMBRE:8384 (usuario $ADMIN_USUARIO). Comparte desde ahí las carpetas de $JUEGOS_DIR/partidas/<persona>."
-  amarillo "No compartas $JUEGOS_DIR/partidas/app: es de la app La Estantería."
+  amarillo "No compartas $JUEGOS_DIR/partidas/app: es de la app El Baúl."
 else
   systemctl disable --now "syncthing@$ADMIN_USUARIO.service" 2>/dev/null || true
 fi

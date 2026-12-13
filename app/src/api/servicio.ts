@@ -264,3 +264,30 @@ export const NOMBRES_CATEGORIA: Record<string, string> = {
   'estado-emulador': 'Estado en el emulador',
   grupo: 'Del grupo',
 };
+
+// ---------------------------------------------------------------- Tablón
+
+export interface MensajeTablon {
+  id: number;
+  usuario_id: number;
+  usuario: string;
+  texto: string;
+  fijado: boolean;
+  fijado_por: string | null;
+  creado_en: string;
+  editado_en: string | null;
+}
+
+export interface Tablon {
+  mensajes: MensajeTablon[];
+  hay_mas: boolean;
+  fijados: MensajeTablon[];
+  ultimo: number;
+}
+
+export const tablon = (limite = 50) => pedir<Tablon>(`/extra/tablon?limite=${limite}`);
+export const tablonUltimo = () => pedir<{ ultimo: number }>('/extra/tablon/ultimo');
+export const escribirTablon = (texto: string) => pedir<MensajeTablon>('/extra/tablon', { metodo: 'POST', cuerpo: { texto } });
+export const editarTablon = (id: number, texto: string) => pedir<MensajeTablon>(`/extra/tablon/${id}`, { metodo: 'PATCH', cuerpo: { texto } });
+export const fijarTablon = (id: number, si: boolean) => pedir<MensajeTablon>(`/extra/tablon/${id}/fijado`, { metodo: si ? 'PUT' : 'DELETE' });
+export const borrarTablon = (id: number) => pedir(`/extra/tablon/${id}`, { metodo: 'DELETE' });

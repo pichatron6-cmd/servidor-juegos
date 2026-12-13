@@ -348,3 +348,12 @@ html[data-tarjetas='grandes'] .tarjeta-pequena { width: 120px; }
 .respuesta { border-left: 3px solid var(--acento); padding: 4px 10px; color: var(--texto-2); }
 .respuesta-caja { gap: 10px; padding: 12px; border: 1px solid var(--borde-2); border-radius: 10px; background: var(--tarjeta-2); }
 .comentarios { gap: 8px; padding-top: 8px; border-top: 1px solid var(--borde); }
+
+/* ---------------------------------------------------------------- Tablón */
+.mensaje { display: flex; gap: 12px; align-items: flex-start; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 16px; }
+.mensaje.fijado { border-color: var(--acento); background: var(--acento-fondo); }
+.mensaje.nuevo { border-left: 3px solid var(--acento); }
+.texto-mensaje { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; color: var(--texto); }
+.acciones-mensaje .boton.texto { height: 28px; font-size: 13px; }
+.chip-consola.nuevo { border-color: var(--acento); color: var(--acento-claro); }
+.insignia.punto-nuevo { width: 9px; height: 9px; padding: 0; border-radius: 50%; }

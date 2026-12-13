@@ -469,6 +469,11 @@ function PasosDatos(p: PropsDatos) {
   );
 }
 
+/** RomM responde así cuando no tiene claves de IGDB ni de ScreenScraper. */
+export function sinProveedores(e: unknown): boolean {
+  return /no metadata providers/i.test(e instanceof Error ? e.message : String(e ?? ''));
+}
+
 function portadaDe(c: Coincidencia): string {
   return c.igdb_url_cover || c.ss_url_cover || c.moby_url_cover || c.launchbox_url_cover || '';
 }
@@ -481,6 +486,7 @@ function PasoIdentificar({ rom, datos, setDatos }: { rom: Rom | null; datos: Dat
     queryFn: () => romm.buscarCoincidencias(rom!.id, buscado),
     enabled: !!rom && !!buscado,
     staleTime: 5 * 60_000,
+    retry: (n, e) => !sinProveedores(e) && n < 2,
   });
 
   if (!rom) {
@@ -493,12 +499,23 @@ function PasoIdentificar({ rom, datos, setDatos }: { rom: Rom | null; datos: Dat
   return (
     <div className="col" style={{ gap: 12 }}>
       <span className="tenue">
-        {rom.igdb_id || rom.ss_id
-          ? `El servidor ya lo ha reconocido como «${romm.tituloRom(rom)}». Si no es ese, elige el correcto:`
-          : `Hemos buscado «${buscado}» en IGDB y ScreenScraper. Elige el juego correcto:`}
+        {r.error && sinProveedores(r.error)
+          ? `«${romm.tituloRom(rom)}» ya está en el baúl.`
+          : rom.igdb_id || rom.ss_id
+            ? `El servidor ya lo ha reconocido como «${romm.tituloRom(rom)}». Si no es ese, elige el correcto:`
+            : `Hemos buscado «${buscado}» en IGDB y ScreenScraper. Elige el juego correcto:`}
       </span>
       {r.isLoading && <span className="tenue">Buscando…</span>}
-      {r.error && <div className="error-caja">{(r.error as Error).message}</div>}
+      {r.error &&
+        (sinProveedores(r.error) ? (
+          <div className="aviso-caja col" style={{ gap: 4 }}>
+            <b>El servidor no tiene activada la búsqueda de datos (IGDB, ScreenScraper).</b>
+            <span>No pasa nada: el juego ya está subido. Pulsa «Siguiente» y pon tú el nombre, la portada y la información.</span>
+            <span className="pequeno tenue">Para activarla, el admin pone las claves de IGDB o ScreenScraper en stack/.env del servidor y reinicia con «docker compose up -d».</span>
+          </div>
+        ) : (
+          <div className="error-caja">{(r.error as Error).message}</div>
+        ))}
       {r.data?.length === 0 && <div className="vacio">No hay coincidencias. Prueba con otro nombre o rellena los datos a mano en el paso 4.</div>}
       <div className="lista">
         {r.data?.slice(0, 8).map((c, i) => {
@@ -522,20 +539,22 @@ function PasoIdentificar({ rom, datos, setDatos }: { rom: Rom | null; datos: Dat
           );
         })}
       </div>
-      <form
-        className="fila"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setBuscado(termino.trim());
-        }}
-      >
-        <input className="entrada" style={{ maxWidth: 360 }} value={termino} onChange={(e) => setTermino(e.target.value)} aria-label="Buscar con otro nombre" />
-        <button className="boton">Buscar</button>
-        <span className="tenue pequeno">o</span>
-        <button type="button" className="boton texto" onClick={() => setDatos((d) => ({ ...d, coincidencia: null }))}>
-          No aparece: rellenar a mano
-        </button>
-      </form>
+      {!(r.error && sinProveedores(r.error)) && (
+        <form
+          className="fila"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setBuscado(termino.trim());
+          }}
+        >
+          <input className="entrada" style={{ maxWidth: 360 }} value={termino} onChange={(e) => setTermino(e.target.value)} aria-label="Buscar con otro nombre" />
+          <button className="boton">Buscar</button>
+          <span className="tenue pequeno">o</span>
+          <button type="button" className="boton texto" onClick={() => setDatos((d) => ({ ...d, coincidencia: null }))}>
+            No aparece: rellenar a mano
+          </button>
+        </form>
+      )}
     </div>
   );
 }

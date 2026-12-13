@@ -75,7 +75,7 @@ export function Inicio() {
       <div className="fila entre final">
         <div className="col" style={{ gap: 2 }}>
           <h1>¿A qué jugamos hoy?</h1>
-          <span className="tenue">{plataformas.data ? `${total} juegos en ${conJuegos.length} consolas` : ' '}</span>
+          <span className="tenue">{plataformas.data ? `${total} juegos en ${conJuegos.length} consolas${todas.length > conJuegos.length ? ` (y ${todas.length - conJuegos.length} sin juegos aún)` : ''}` : ' '}</span>
         </div>
         <form
           className="buscador"

@@ -85,7 +85,7 @@
       "web": "https://melonds.kuribo64.net/",
       "github": "melonDS-emu/melonDS",
       "sistemas": ["windows", "linux", "macos"],
-      "necesita": "Para DSi: BIOS, firmware y NAND de tu DSi (la DS funciona sin ellos)",
+      "necesita": "BIOS, firmware y NAND de tu DSi (solo para juegos de DSi; la DS funciona sin ellos)",
       "descargas": {
         "windows": "windows.*\\.zip$",
         "linux": "appimage.*\\.zip$",

@@ -30,7 +30,7 @@ for p in $PERSONAS $ADMIN_USUARIO; do usermod -aG gamemode "$p" 2>/dev/null || t
 
 paso "Flathub y aplicaciones con un clic (Discover)"
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-APPS=(com.discordapp.Discord net.lutris.Lutris com.heroicgameslauncher.hgdl)
+APPS=(com.discordapp.Discord net.lutris.Lutris com.heroicgameslauncher.hgl)
 if [[ "${PC_EMULADORES:-si}" == "si" ]]; then
   APPS+=(org.libretro.RetroArch net.pcsx2.PCSX2 org.ppsspp.PPSSPP org.DolphinEmu.dolphin-emu
          net.rpcs3.RPCS3 info.cemu.Cemu org.azahar_emu.Azahar app.xemu.xemu)

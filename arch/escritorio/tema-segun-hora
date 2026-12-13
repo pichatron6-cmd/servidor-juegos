@@ -32,6 +32,9 @@ fi
 plasma-apply-lookandfeel --apply "$ASPECTO" >/dev/null 2>&1 || true
 plasma-apply-colorscheme "MacTahoe${ASPECTO##*-}" >/dev/null 2>&1 || true
 plasma-apply-cursortheme "$CURSOR" >/dev/null 2>&1 || true
+# Fondo a juego: con el fondo oscuro, la barra de arriba clara apenas se lee
+fondo="/usr/share/wallpapers/MacTahoe-${ASPECTO##*-}"
+[[ -d "$fondo" ]] && { plasma-apply-wallpaperimage "$fondo" >/dev/null 2>&1 || true; }
 kwriteconfig6 --file kdeglobals --group Icons --key Theme "$ICONOS"
 kwriteconfig6 --file kdeglobals --group KDE --key widgetStyle "$ESTILO"
 kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "$CURSOR"

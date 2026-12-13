@@ -112,9 +112,20 @@ if [[ -n "${APAGADO_HORA:-}" ]]; then
 set -uo pipefail
 ocupado() {
   # Alguien conectado por Samba con archivos abiertos
-  smbstatus -L 2>/dev/null | grep -q '^[0-9]' && { echo "archivos abiertos por Samba"; return 0; }
+  # (grep -q sobre una variable, no detrás de una tubería: con pipefail el
+  # programa de delante podía morir por SIGPIPE y la comprobación salir falsa)
+  grep -q '^[0-9]' <<< "\$(smbstatus -L 2>/dev/null)" && { echo "archivos abiertos por Samba"; return 0; }
   # Sesiones SSH
-  who | grep -q 'pts/' && { echo "sesión SSH abierta"; return 0; }
+  # (las terminales abiertas en el escritorio también salen en who, con origen
+  # "(:0)" o "(:1)": esas no cuentan, de eso se encarga la comprobación de abajo)
+  grep -qE 'pts/[0-9]+ .*\([^:]' <<< "\$(who)" && { echo "sesión SSH abierta"; return 0; }
+  # Alguien usando el escritorio (el paso 14 lo convierte en PC de uso diario):
+  # una sesión gráfica activa que no lleve un rato sin tocarse
+  for s in \$(loginctl list-sessions --no-legend | awk '{print \$1}'); do
+    [[ "\$(loginctl show-session "\$s" -p Type --value)" =~ ^(x11|wayland)\$ ]] || continue
+    [[ "\$(loginctl show-session "\$s" -p Active --value)" == yes ]] || continue
+    [[ "\$(loginctl show-session "\$s" -p IdleHint --value)" == no ]] && { echo "alguien usando el escritorio"; return 0; }
+  done
   # Copia o actualización en marcha
   systemctl is-active -q copia-servidor-juegos.service btrbk.service 2>/dev/null && { echo "copia en marcha"; return 0; }
   pgrep -x pacman >/dev/null && { echo "pacman en marcha"; return 0; }
@@ -223,7 +234,14 @@ CONF
     amarillo "No se encuentra el SAI. ¿Está conectado por USB? Prueba: sudo nut-scanner -U"
   fi
 else
-  echo "SAI=no en config.env: se salta."
+  # Si antes estaba en "si", apaga NUT: sin SAI el controlador falla en cada arranque
+  if systemctl is-enabled -q nut-monitor.service 2>/dev/null; then
+    systemctl disable --now nut-monitor.service nut-server.service nut-driver-enumerator.service nut.target 2>/dev/null || true
+    systemctl stop 'nut-driver@*.service' 2>/dev/null || true
+    echo "SAI=no en config.env: NUT desactivado."
+  else
+    echo "SAI=no en config.env: se salta."
+  fi
 fi
 
 verde "Paso 12 terminado."

@@ -27,7 +27,18 @@ volume ${JUEGOS_DIR}
   subvolume personal
 CONF
 btrbk -n run >/dev/null && echo "Configuración de btrbk correcta"
+# Las fotos a las 4:15, justo antes de la copia de las 4:30: así los discos de
+# juegos se despiertan una sola vez de madrugada (btrbk trae las 0:00)
+mkdir -p /etc/systemd/system/btrbk.timer.d
+cat > /etc/systemd/system/btrbk.timer.d/hora.conf <<'UNIT'
+[Timer]
+OnCalendar=
+OnCalendar=*-*-* 04:15
+RandomizedDelaySec=0
+UNIT
+systemctl daemon-reload
 systemctl enable --now btrbk.timer
+systemctl restart btrbk.timer
 
 paso "Copia diaria con restic"
 install -m 700 -d /etc/servidor-juegos

@@ -37,7 +37,7 @@ logger -t servidor-juegos -p user.warning "$titulo - $mensaje"
 [[ -n "$AVISOS_NTFY_TEMA" ]] || exit 0
 jq -n --arg t "$AVISOS_NTFY_TEMA" --arg ti "$titulo" --arg m "$mensaje" --argjson p "$prioridad" \
   '{topic: $t, title: $ti, message: $m, priority: $p, tags: ["warning"]}' |
-  curl -fsS --max-time 20 -o /dev/null -d @- "$AVISOS_NTFY_SERVIDOR" ||
+  curl -fsS --max-time 20 --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null -d @- "$AVISOS_NTFY_SERVIDOR" ||
   logger -t servidor-juegos -p user.err "No se pudo enviar el aviso a $AVISOS_NTFY_SERVIDOR"
 SCRIPT
 chmod 755 /usr/local/bin/aviso-servidor
@@ -113,7 +113,7 @@ if ! mountpoint -q "$JUEGOS_DIR"; then
   problemas+=("El pool de juegos no está montado en $JUEGOS_DIR")
 else
   btrfs filesystem show "$JUEGOS_DIR" 2>&1 | mostrar
-  btrfs filesystem show "$JUEGOS_DIR" 2>&1 | grep -qi missing && problemas+=("Falta un disco del RAID1: el pool funciona con una sola copia")
+  grep -qi missing <<< "$(btrfs filesystem show "$JUEGOS_DIR" 2>&1)" && problemas+=("Falta un disco del RAID1: el pool funciona con una sola copia")
   if ! btrfs device stats --check "$JUEGOS_DIR" >/dev/null 2>&1; then
     problemas+=("Hay errores de lectura o escritura en el pool (btrfs device stats $JUEGOS_DIR)")
   fi

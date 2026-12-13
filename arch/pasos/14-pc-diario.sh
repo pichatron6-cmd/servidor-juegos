@@ -22,7 +22,8 @@ command -v plasmashell >/dev/null || { amarillo "No hay escritorio KDE Plasma: s
 paso "Aplicaciones del sistema (pacman)"
 instalar firefox firefox-i18n-es-es vlc libreoffice-fresh libreoffice-fresh-es \
   discover flatpak gamemode \
-  bluez bluez-utils cups cups-pdf print-manager system-config-printer avahi nss-mdns
+  bluez bluez-utils cups cups-pdf print-manager system-config-printer avahi nss-mdns \
+  rtkit fwupd
 # gamemode de 32 bits para juegos de Steam antiguos (necesita multilib, que activa el paso 1)
 grep -q '^\[multilib\]' /etc/pacman.conf && instalar lib32-gamemode
 # gamemode: los juegos piden más rendimiento solo mientras están abiertos
@@ -30,6 +31,9 @@ for p in $PERSONAS $ADMIN_USUARIO; do usermod -aG gamemode "$p" 2>/dev/null || t
 
 paso "Flathub y aplicaciones con un clic (Discover)"
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+# Catálogo de Flathub ya descargado: sin él, Discover dice "No hay fuentes Flatpak"
+# hasta que alguien con permisos lo actualiza a mano
+flatpak update --appstream -y --noninteractive >/dev/null 2>&1 || amarillo "No se pudo descargar el catálogo de Flathub; Discover lo intentará al abrirse."
 APPS=(com.discordapp.Discord net.lutris.Lutris com.heroicgameslauncher.hgl)
 if [[ "${PC_EMULADORES:-si}" == "si" ]]; then
   APPS+=(org.libretro.RetroArch net.pcsx2.PCSX2 org.ppsspp.PPSSPP org.DolphinEmu.dolphin-emu

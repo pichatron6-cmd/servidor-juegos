@@ -7,7 +7,7 @@ import { enTauri } from '../api/plataforma.ts';
 import * as servicio from '../api/servicio.ts';
 import type { DatosEmulador, Emulador } from '../api/servicio.ts';
 import { PartidasEmuladores } from '../componentes/Partidas.tsx';
-import { Cargando, Fallo, Progreso } from '../componentes/piezas.tsx';
+import { Cargando, Fallo, Icono, Progreso } from '../componentes/piezas.tsx';
 import { useApp, useCola, useConsolas, useEmuladores, useLocales } from '../estado/contexto.tsx';
 import { bytes, haceCuanto } from '../util/formato.ts';
 
@@ -48,6 +48,8 @@ export function Emuladores() {
   }
 
   const nombresConsolas = (e: Emulador) => e.consolas.map((s) => consolas.data?.[s]?.nombre ?? s).join(', ');
+  const [buscar, setBuscar] = useState('');
+  const visibles = filtrarEmuladores(emuladores.data ?? [], buscar, nombresConsolas);
 
   return (
     <>
@@ -95,8 +97,15 @@ export function Emuladores() {
       {emuladores.isLoading && <Cargando />}
       {emuladores.error && <Fallo error={emuladores.error} reintentar={() => emuladores.refetch()} />}
 
+      {!!emuladores.data?.length && (
+        <label className="buscador" style={{ width: 360, height: 40 }}>
+          <Icono n="buscar" t={16} />
+          <input type="search" placeholder="Buscar emulador o consola" aria-label="Buscar emulador" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+        </label>
+      )}
+      {buscar.trim() && emuladores.data && !visibles.length && <div className="vacio">Ningún emulador coincide con «{buscar.trim()}».</div>}
       <div className="lista">
-        {emuladores.data?.map((e) => {
+        {visibles.map((e) => {
           const local = locales.data?.emuladores.find((l) => l.id === e.id);
           const t = lista.find((x) => x.id === `emulador-${e.id}`);
           const instalando = t && t.estado === 'en_curso';
@@ -203,6 +212,22 @@ export function Emuladores() {
       {enTauri && <PartidasEmuladores nombres={Object.fromEntries(emuladores.data?.map((e) => [e.id, e.nombre]) ?? [])} />}
     </>
   );
+}
+
+const sinAcentos = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+/** Emuladores cuyo nombre, id o consolas contienen todas las palabras buscadas. */
+export function filtrarEmuladores(lista: Emulador[], texto: string, consolasDe: (e: Emulador) => string): Emulador[] {
+  const palabras = sinAcentos(texto).split(/\s+/).filter(Boolean);
+  if (!palabras.length) return lista;
+  return lista.filter((e) => {
+    const donde = sinAcentos(`${e.nombre} ${e.id} ${e.consolas.join(' ')} ${consolasDe(e)}`);
+    return palabras.every((p) => donde.includes(p));
+  });
 }
 
 /** Comprueba lo que se puede comprobar antes de mandarlo al servidor. */

@@ -22,8 +22,15 @@ New-Item -ItemType Directory -Force $Carpeta | Out-Null
 if (Get-VM -Name $NombreVM -ErrorAction SilentlyContinue) {
     if (-not $Rehacer) { throw "Ya existe la VM '$NombreVM'. Usa -Rehacer para borrarla y empezar de cero." }
     Stop-VM -Name $NombreVM -TurnOff -Force -ErrorAction SilentlyContinue
+    # Sin puntos de control y con sus discos ya fusionados: si no, New-VM falla luego
+    # con "Acceso denegado" en la carpeta Snapshots
+    Get-VMSnapshot -VMName $NombreVM | Remove-VMSnapshot -IncludeAllChildSnapshots
+    while ((Get-VM -Name $NombreVM).OperationalStatus -contains 'MergingDisks') { Start-Sleep -Seconds 2 }
     Remove-VM -Name $NombreVM -Force
-    Remove-Item -Recurse -Force "$Carpeta\discos" -ErrorAction SilentlyContinue
+}
+# Restos de una VM borrada o de un intento que falló (discos vacíos, carpeta de la VM)
+foreach ($resto in "$Carpeta\discos", "$Carpeta\$NombreVM") {
+    if (Test-Path $resto) { Remove-Item -Recurse -Force $resto }
 }
 
 # --- ISO de SRPS3 ---

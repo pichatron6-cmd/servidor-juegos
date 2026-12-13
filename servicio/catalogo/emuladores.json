@@ -87,8 +87,8 @@
       "sistemas": ["windows", "linux", "macos"],
       "necesita": "BIOS, firmware y NAND de tu DSi (solo para juegos de DSi; la DS funciona sin ellos)",
       "descargas": {
-        "windows": "windows.*\\.zip$",
-        "linux": "appimage.*\\.zip$",
+        "windows": "windows-x86_64\\.zip$",
+        "linux": "appimage-x86_64\\.zip$",
         "macos": "mac.*\\.zip$"
       }
     },

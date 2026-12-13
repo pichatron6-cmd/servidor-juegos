@@ -20,3 +20,4 @@ desktop.ini
 
 # Ajustes locales de Claude Code (los compartidos, .claude/settings.json, sí se suben)
 .claude/settings.local.json
+iso/salida/

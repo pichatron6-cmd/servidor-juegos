@@ -1,0 +1,62 @@
+# Construye la ISO de SRPS3 (instalador en pendrive) con archiso.
+# - En un PR que toca iso/: la construye para comprobar que sale (no se guarda:
+#   pesa más de 1 GB y no cabe en el espacio de artefactos de un repositorio privado).
+# - A mano (Actions → ISO de SRPS3 → Run workflow): la publica en Releases como
+#   "SRPS3 (pruebas)", sustituyendo la anterior.
+# - Al subir una etiqueta srps3-v* (p. ej. srps3-v1.0): borrador de publicación con la ISO.
+name: ISO de SRPS3
+
+on:
+  pull_request:
+    paths: ['iso/**', '.github/workflows/iso.yml']
+  push:
+    tags: ['srps3-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:latest
+      # mkarchiso monta /proc, /dev... dentro del sistema que prepara
+      options: --privileged
+    steps:
+      - name: Herramientas
+        run: pacman -Syu --noconfirm --needed archiso git
+      - uses: actions/checkout@v4
+      - name: Versión
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/srps3-v* ]]; then v=${GITHUB_REF_NAME#srps3-v}; else v=$(date +%Y.%m.%d); fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+        shell: bash
+      - name: Construir la ISO
+        run: iso/construir.sh "${{ steps.version.outputs.v }}"
+        shell: bash
+      - name: Tamaño
+        run: ls -lh iso/salida/
+      - name: Publicar como "SRPS3 (pruebas)"
+        if: github.event_name == 'workflow_dispatch'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: srps3-pruebas
+          name: SRPS3 (pruebas) ${{ steps.version.outputs.v }}
+          prerelease: true
+          make_latest: false
+          body: ISO de pruebas construida a mano desde ${{ github.sha }}. Cómo grabarla en un pendrive en iso/README.md.
+          files: |
+            iso/salida/*.iso
+            iso/salida/*.sha256
+      - name: Borrador de publicación
+        if: startsWith(github.ref, 'refs/tags/srps3-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          make_latest: false
+          name: SRPS3 ${{ steps.version.outputs.v }}
+          files: |
+            iso/salida/*.iso
+            iso/salida/*.sha256

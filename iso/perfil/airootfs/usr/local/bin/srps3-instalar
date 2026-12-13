@@ -1,0 +1,321 @@
+#!/usr/bin/env bash
+# Instalador de SRPS3. Se abre solo al arrancar el pendrive (o: srps3-instalar).
+# Pregunta lo necesario con menús, instala Arch en el disco elegido con la marca
+# SRPS3, deja este repositorio en la carpeta del administrador con config.env
+# relleno y, al primer inicio, abre "Terminar la instalación de SRPS3", que
+# ejecuta los pasos de arch/ (discos de juegos, cuentas, Samba, Docker,
+# Tailscale, RomM...). Registro completo en /tmp/srps3-instalacion.log.
+set -uo pipefail
+
+REPO_ISO=/opt/srps3/servidor-juegos
+VERSION=$(cat /opt/srps3/version 2>/dev/null || echo "?")
+REGISTRO=/tmp/srps3-instalacion.log
+FONDO="SRPS3 $VERSION - instalador"
+
+# whiptail devuelve la respuesta por stderr: se intercambia con stdout
+w() { whiptail --backtitle "$FONDO" "$@" 3>&1 1>&2 2>&3; }
+aviso() { whiptail --backtitle "$FONDO" --title "${2:-SRPS3}" --msgbox "$1" 0 0; }
+salir() { clear; echo "Instalación cancelada. Para volver a empezar: srps3-instalar"; exit 1; }
+verde() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
+
+[[ $EUID -eq 0 ]] || { echo "Ejecuta como root"; exit 1; }
+loadkeys es 2>/dev/null || true
+
+# ---------------------------------------------------------------- Bienvenida
+w --title "Bienvenido a SRPS3" --yes-button "Empezar" --no-button "Ir a la terminal" --yesno \
+"SRPS3 convierte este PC en el servidor de juegos de casa (y, si quieres, también en un PC para jugar y para el día a día).
+
+El instalador:
+  1. Te pide unos pocos datos.
+  2. BORRA el disco que elijas para el sistema e instala SRPS3.
+  3. Al reiniciar, termina de configurar los discos de juegos, las cuentas, RomM, Samba y Tailscale.
+
+Necesitas conexión a Internet (cable o Wi-Fi)." 20 74 || { clear; echo "Para abrir el instalador: srps3-instalar"; exit 0; }
+
+if [[ ! -d /sys/firmware/efi ]]; then
+  aviso "Este PC ha arrancado el pendrive en modo BIOS antiguo (Legacy/CSM).
+
+SRPS3 necesita arranque UEFI. Reinicia, entra en la BIOS (Supr, F2 o F10 al encender), activa UEFI (o desactiva CSM/Legacy) y arranca otra vez el pendrive eligiendo la opción \"UEFI\"." "Hace falta UEFI"
+  salir
+fi
+
+# ---------------------------------------------------------------- Red
+hay_red() { curl -fsS --max-time 8 -o /dev/null https://archlinux.org; }
+until hay_red; do
+  op=$(w --title "Sin conexión a Internet" --menu "No hay Internet. Con cable suele funcionar solo: conecta el cable y pulsa Reintentar." 15 70 3 \
+    wifi "Conectar a una red Wi-Fi" \
+    reintentar "Reintentar" \
+    terminal "Salir a la terminal") || salir
+  case $op in
+    wifi)
+      dispositivo=$(iwctl device list 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' | awk '$2=="station" || /station/{print $1; exit}')
+      [[ -n "$dispositivo" ]] || for n in /sys/class/net/wl*; do [[ -e $n ]] && { dispositivo=${n##*/}; break; }; done
+      if [[ -z "$dispositivo" ]]; then aviso "No se encuentra ninguna tarjeta Wi-Fi. Usa un cable de red."; continue; fi
+      iwctl station "$dispositivo" scan >/dev/null 2>&1; sleep 4
+      mapfile -t redes < <(iwctl station "$dispositivo" get-networks 2>/dev/null | sed 's/\x1b\[[0-9;]*m//g' |
+        awk 'NR>4 && NF>=3 {sub(/^ *> */,""); n=NF-2; s=$1; for(i=2;i<=n;i++) s=s" "$i; print s}' | sed '/^\s*$/d')
+      opciones=(); for r in "${redes[@]}"; do opciones+=("$r" ""); done
+      opciones+=("(otra)" "Escribir el nombre a mano")
+      ssid=$(w --title "Wi-Fi" --menu "Elige tu red:" 20 70 10 "${opciones[@]}") || continue
+      [[ "$ssid" == "(otra)" ]] && { ssid=$(w --inputbox "Nombre de la red Wi-Fi:" 8 60) || continue; }
+      clave=$(w --passwordbox "Contraseña de \"$ssid\":" 8 60) || continue
+      iwctl --passphrase "$clave" station "$dispositivo" connect "$ssid" >/dev/null 2>&1
+      sleep 6 ;;
+    terminal) clear; echo "Cuando tengas red: srps3-instalar"; exit 0 ;;
+  esac
+done
+timedatectl set-ntp true 2>/dev/null || true
+
+# ---------------------------------------------------------------- Discos
+# Disco del pendrive (no se ofrece)
+PENDRIVE=$(lsblk -no PKNAME "$(findmnt -no SOURCE /run/archiso/bootmnt 2>/dev/null)" 2>/dev/null | head -1)
+mapfile -t DISCOS < <(lsblk -dpno NAME,TYPE,RO | awk '$2=="disk" && $3==0 {print $1}' | grep -v -E '/dev/(loop|sr|zram)' | grep -v "^/dev/${PENDRIVE:-ninguno}$")
+[[ ${#DISCOS[@]} -gt 0 ]] || { aviso "No se encuentra ningún disco donde instalar."; salir; }
+
+describir() {
+  local d=$1 tam modelo
+  tam=$(lsblk -dno SIZE "$d" | tr -d ' ')
+  modelo=$(lsblk -dno MODEL "$d" | sed 's/  */ /g; s/ $//')
+  local tipo="HDD"; [[ $(lsblk -dno ROTA "$d") == 0 ]] && tipo="SSD"
+  [[ $d == /dev/nvme* ]] && tipo="NVMe"
+  echo "$tam $tipo ${modelo:-sin nombre}"
+}
+por_id() {
+  # Ruta /dev/disk/by-id del disco (la que usan los pasos para no confundirse)
+  local d=$1 l
+  for l in /dev/disk/by-id/{nvme,ata,scsi,usb}-*; do
+    [[ -e $l && $l != *-part* && $(readlink -f "$l") == "$d" ]] && { echo "$l"; return; }
+  done
+  echo "$d"
+}
+
+opciones=(); for d in "${DISCOS[@]}"; do opciones+=("$d" "$(describir "$d")"); done
+DISCO=$(w --title "Disco del sistema" --menu "¿En qué disco se instala SRPS3? Mejor un SSD (con 120 GB basta).
+TODO LO QUE TENGA SE BORRARÁ." 20 76 8 "${opciones[@]}") || salir
+
+opciones=()
+for d in "${DISCOS[@]}"; do [[ $d == "$DISCO" ]] || opciones+=("$d" "$(describir "$d")" OFF); done
+JUEGOS=()
+if (( ${#opciones[@]} )); then
+  sel=$(w --title "Discos de juegos" --separate-output --checklist "Marca con la barra espaciadora los discos para los juegos:
+ - 2 o más: RAID1 (cada juego en dos discos; si uno se rompe no pierdes nada).
+ - 1: sin RAID.
+ - Ninguno: los juegos van en el disco del sistema.
+
+Se borran en el primer inicio, cuando lo vuelvas a confirmar." 20 76 8 "${opciones[@]}") || salir
+  [[ -n "$sel" ]] && mapfile -t JUEGOS <<< "$sel"
+fi
+JUEGOS_ID=(); for d in "${JUEGOS[@]}"; do JUEGOS_ID+=("$(por_id "$d")"); done
+
+# ---------------------------------------------------------------- Datos
+NOMBRE=$(w --title "Nombre del equipo" --inputbox "Nombre del servidor en casa y en Tailscale (minúsculas, sin espacios):" 9 70 "srps3") || salir
+NOMBRE=$(echo "$NOMBRE" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-'); NOMBRE=${NOMBRE:-srps3}
+
+ADMIN=$(w --title "Administrador" --inputbox "Tu usuario de administrador (minúsculas, sin espacios):" 9 70 "admin") || salir
+ADMIN=$(echo "$ADMIN" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9_-'); ADMIN=${ADMIN:-admin}
+while true; do
+  C1=$(w --title "Contraseña" --passwordbox "Contraseña de $ADMIN (para entrar y para sudo):" 9 70) || salir
+  C2=$(w --title "Contraseña" --passwordbox "Repite la contraseña:" 9 70) || salir
+  [[ -n "$C1" && "$C1" == "$C2" ]] && break
+  aviso "Las contraseñas no coinciden o están vacías. Prueba otra vez."
+done
+
+PERSONAS=$(w --title "Personas" --inputbox "Cuentas de las personas de casa, separadas por espacios (minúsculas). Cada una tendrá su carpeta privada y sus partidas. Puedes dejarlo vacío y añadirlas luego." 11 74 "") || salir
+PERSONAS=$(echo "$PERSONAS" | tr 'A-Z' 'a-z' | tr -cs 'a-z0-9_ -' ' ' | xargs)
+[[ -n "$PERSONAS" ]] || PERSONAS=$ADMIN
+
+ZONA=$(w --title "Zona horaria" --inputbox "Zona horaria (Europe/Madrid, America/Mexico_City, America/Bogota...):" 9 70 "Europe/Madrid") || salir
+[[ -f /usr/share/zoneinfo/$ZONA ]] || ZONA=Europe/Madrid
+
+IFAZ=$(ip -4 route show default | awk '{print $5; exit}')
+RED=$(ip -4 route show dev "$IFAZ" scope link 2>/dev/null | awk '$1 ~ /\//{print $1; exit}')
+RED=$(w --title "Red de casa" --inputbox "Red de casa (la que podrá entrar a Samba y al panel). Normalmente se detecta sola:" 9 70 "${RED:-192.168.1.0/24}") || salir
+
+ESCRITORIO=no
+w --title "Escritorio" --yes-button "Con escritorio" --no-button "Solo servidor" --yesno \
+"¿Instalar escritorio (KDE Plasma con aspecto de Mac, Steam, mandos, navegador...)?
+
+Con escritorio, el PC sirve también para jugar y para el día a día.
+Solo servidor: gasta menos y se maneja desde otro equipo." 12 74 && ESCRITORIO=si
+
+# ---------------------------------------------------------------- Resumen
+resumen="Disco del sistema (SE BORRA AHORA): $DISCO
+   $(describir "$DISCO")
+Discos de juegos (se borran en el primer inicio): ${JUEGOS[*]:-ninguno por ahora}
+Equipo: $NOMBRE    Administrador: $ADMIN
+Personas: $PERSONAS
+Zona horaria: $ZONA    Red de casa: $RED
+Escritorio: $ESCRITORIO"
+w --title "Resumen" --yes-button "Instalar" --no-button "Cancelar" --yesno "$resumen" 16 78 || salir
+confirma=$(w --title "Última confirmación" --inputbox "Se borrará TODO lo que hay en $DISCO.
+Escribe BORRAR para seguir:" 10 70) || salir
+[[ "$confirma" == "BORRAR" ]] || salir
+
+# ---------------------------------------------------------------- Instalación
+clear
+exec > >(tee -a "$REGISTRO") 2>&1
+set -e
+trap 'echo; echo "ERROR en la línea $LINENO. El registro está en $REGISTRO"; echo "Puedes volver a intentarlo con: srps3-instalar"' ERR
+
+verde "Particiones en $DISCO: EFI de 1 GiB y el resto btrfs"
+umount -R /mnt 2>/dev/null || true
+swapoff -a 2>/dev/null || true
+wipefs -af "$DISCO"
+sgdisk -Z "$DISCO"
+sgdisk -n1:0:+1G -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:srps3 "$DISCO"
+partprobe "$DISCO" 2>/dev/null || true
+udevadm settle
+P1=$(lsblk -lnpo NAME "$DISCO" | sed -n 2p)
+P2=$(lsblk -lnpo NAME "$DISCO" | sed -n 3p)
+mkfs.fat -F32 -n EFI "$P1"
+mkfs.btrfs -f -L srps3 "$P2"
+
+verde "Subvolúmenes btrfs (como archinstall)"
+mount "$P2" /mnt
+for sv in @ @home @log @pkg; do btrfs subvolume create "/mnt/$sv"; done
+umount /mnt
+OPC=noatime,compress=zstd
+mount -o "$OPC,subvol=@" "$P2" /mnt
+mkdir -p /mnt/{boot,home,var/log,var/cache/pacman/pkg}
+mount -o "$OPC,subvol=@home" "$P2" /mnt/home
+mount -o "$OPC,subvol=@log" "$P2" /mnt/var/log
+mount -o "$OPC,subvol=@pkg" "$P2" /mnt/var/cache/pacman/pkg
+mount -o fmask=0077,dmask=0077 "$P1" /mnt/boot
+
+verde "Instalando el sistema (varios minutos, según la conexión)"
+PAQUETES=(base linux-lts linux-firmware amd-ucode intel-ucode btrfs-progs sudo openssh networkmanager
+  nano vim git man-db man-pages-es bash-completion terminus-font)
+if [[ $ESCRITORIO == si ]]; then
+  PAQUETES+=(plasma-meta sddm konsole dolphin kate ark spectacle gwenview okular kcalc
+    pipewire pipewire-pulse wireplumber noto-fonts noto-fonts-emoji xdg-user-dirs)
+fi
+pacstrap -K /mnt "${PAQUETES[@]}"
+genfstab -U /mnt >> /mnt/etc/fstab
+
+verde "Configurando SRPS3"
+UUID_RAIZ=$(blkid -s UUID -o value "$P2")
+install -Dm755 "$REPO_ISO/iso/sistema/srps3-marca" /mnt/usr/local/bin/srps3-marca
+install -Dm755 "$REPO_ISO/iso/sistema/srps3-terminar" /mnt/usr/local/bin/srps3-terminar
+install -Dm644 "$REPO_ISO/iso/sistema/srps3-marca.hook" /mnt/etc/pacman.d/hooks/srps3-marca.hook
+install -Dm644 /opt/srps3/version /mnt/etc/srps3-version
+
+arch-chroot /mnt /bin/bash -s -- "$ADMIN" "$C1" "$NOMBRE" "$ZONA" "$UUID_RAIZ" "$ESCRITORIO" <<'CHROOT'
+set -euo pipefail
+ADMIN=$1; CLAVE=$2; NOMBRE=$3; ZONA=$4; UUID_RAIZ=$5; ESCRITORIO=$6
+ln -sf "/usr/share/zoneinfo/$ZONA" /etc/localtime
+hwclock --systohc
+sed -i 's/^#es_ES.UTF-8/es_ES.UTF-8/; s/^#en_US.UTF-8/en_US.UTF-8/' /etc/locale.gen
+locale-gen
+echo LANG=es_ES.UTF-8 > /etc/locale.conf
+printf 'KEYMAP=es\nFONT=ter-v18n\n' > /etc/vconsole.conf
+echo "$NOMBRE" > /etc/hostname
+printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$NOMBRE" > /etc/hosts
+
+# Arranque: systemd-boot con la entrada "SRPS3"
+bootctl install
+cat > /boot/loader/loader.conf <<EOF
+default srps3.conf
+timeout 3
+console-mode max
+EOF
+cat > /boot/loader/entries/srps3.conf <<EOF
+title   SRPS3
+linux   /vmlinuz-linux-lts
+initrd  /amd-ucode.img
+initrd  /intel-ucode.img
+initrd  /initramfs-linux-lts.img
+options root=UUID=$UUID_RAIZ rootflags=subvol=@ rw quiet
+EOF
+cat > /boot/loader/entries/srps3-rescate.conf <<EOF
+title   SRPS3 (modo de rescate)
+linux   /vmlinuz-linux-lts
+initrd  /amd-ucode.img
+initrd  /intel-ucode.img
+initrd  /initramfs-linux-lts-fallback.img
+options root=UUID=$UUID_RAIZ rootflags=subvol=@ rw
+EOF
+systemctl enable systemd-boot-update.service
+
+# Administrador con sudo; root sin contraseña (bloqueado)
+useradd -m -G wheel -s /bin/bash "$ADMIN"
+echo "$ADMIN:$CLAVE" | chpasswd
+passwd -l root
+echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
+chmod 440 /etc/sudoers.d/10-wheel
+
+systemctl enable NetworkManager sshd fstrim.timer
+if [[ $ESCRITORIO == si ]]; then
+  systemctl enable sddm
+  # Entrada directa a Plasma en la sesión del administrador la primera vez
+  mkdir -p /etc/sddm.conf.d
+  printf '[Theme]\nCurrent=breeze\n' > /etc/sddm.conf.d/10-srps3.conf
+fi
+
+# Marca SRPS3 (nombre del sistema; se mantiene tras actualizar)
+/usr/local/bin/srps3-marca
+CHROOT
+
+verde "Copiando servidor-juegos a /home/$ADMIN/servidor-juegos"
+CASA=/mnt/home/$ADMIN
+cp -a "$REPO_ISO" "$CASA/servidor-juegos"
+CONF=$CASA/servidor-juegos/arch/config.env
+cp "$CASA/servidor-juegos/arch/config.env.ejemplo" "$CONF"
+poner() {
+  # poner CLAVE valor: cambia CLAVE=... en config.env (o la añade al final)
+  local clave=$1 valor=$2
+  if grep -q "^$clave=" "$CONF"; then
+    sed -i "s|^$clave=.*|$clave=$(printf '%s' "$valor" | sed 's/[|&\\]/\\&/g')|" "$CONF"
+  else
+    echo "$clave=$valor" >> "$CONF"
+  fi
+}
+poner SERVIDOR_NOMBRE "$NOMBRE"
+poner ZONA_HORARIA "$ZONA"
+poner RED_LOCAL "$RED"
+poner ADMIN_USUARIO "$ADMIN"
+poner PERSONAS "\"$PERSONAS\""
+poner DISCOS_JUEGOS "\"${JUEGOS_ID[*]}\""
+poner EXTRAS_ESCRITORIO "$ESCRITORIO"
+poner ESCRITORIO_MAC "$ESCRITORIO"
+poner PC_DIARIO "$ESCRITORIO"
+chmod 600 "$CONF"
+arch-chroot /mnt chown -R "$ADMIN:$ADMIN" "/home/$ADMIN/servidor-juegos"
+
+verde "Primer inicio: terminar la instalación"
+install -d /mnt/var/lib/srps3
+cat > /mnt/etc/profile.d/srps3.sh <<'PERFIL'
+# Recordatorio en la terminal mientras falte terminar la instalación de SRPS3
+if [[ $- == *i* && ! -e /var/lib/srps3/terminado ]] && id -nG | grep -qw wheel; then
+  printf '\n\033[1;33mFalta terminar la instalación de SRPS3: ejecuta  srps3-terminar\033[0m\n\n'
+fi
+PERFIL
+if [[ $ESCRITORIO == si ]]; then
+  install -d /mnt/etc/xdg/autostart /mnt/usr/local/share/applications
+  cat > /mnt/usr/local/share/applications/srps3-terminar.desktop <<'DESKTOP'
+[Desktop Entry]
+Type=Application
+Name=Terminar la instalación de SRPS3
+Comment=Discos de juegos, cuentas, RomM, Samba y Tailscale
+Exec=konsole --hold -e srps3-terminar
+Icon=system-software-install
+Categories=System;
+DESKTOP
+  # Se abre sola al entrar mientras no esté terminada (srps3-terminar --si-falta sale enseguida si ya está)
+  sed 's|^Exec=.*|Exec=konsole --hold -e srps3-terminar --si-falta|' \
+    /mnt/usr/local/share/applications/srps3-terminar.desktop > /mnt/etc/xdg/autostart/srps3-terminar.desktop
+fi
+
+cp "$REGISTRO" /mnt/var/log/srps3-instalacion.log 2>/dev/null || true
+umount -R /mnt
+trap - ERR
+set +e
+
+whiptail --backtitle "$FONDO" --title "SRPS3 instalado" --msgbox \
+"¡Listo! SRPS3 está instalado en $DISCO.
+
+1. Pulsa Aceptar: el equipo se apaga para reiniciar.
+2. Quita el pendrive cuando se apague la pantalla.
+3. Entra como $ADMIN. $( [[ $ESCRITORIO == si ]] && echo 'Se abrirá sola la ventana \"Terminar la instalación de SRPS3\".' || echo 'Escribe:  srps3-terminar' )
+
+Ese último paso configura los discos de juegos, las cuentas, Samba, Docker, Tailscale y RomM. Ten a mano la guía arch/README.md." 18 76
+reboot

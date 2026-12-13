@@ -29,6 +29,7 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | `config.env.ejemplo` | Plantilla de `config.env` (que no se sube al repositorio). |
 | `tailscale-acl.hujson` | Política de acceso de Tailscale: `tag:servidor` y `tag:amigos`. |
 | `escritorio/` | Lo que instala el paso 9 (`escritorio-mac` y `disposicion.js`). |
+| `guias/` | Guías de los pasos opcionales: PC de uso diario, panel y gráficas, copias comprobadas y Syncthing. |
 
 | Paso | Qué hace |
 |---|---|

@@ -17,6 +17,7 @@ import type { Coincidencia, Rom } from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
 import { NOMBRES_CATEGORIA } from '../api/servicio.ts';
 import { Icono, Imagen, Progreso } from '../componentes/piezas.tsx';
+import { olvidar, usePersistente } from '../estado/persistente.ts';
 import { useApp, useCola, useConsolas, useEmuladores, useEtiquetas, usePlataformas } from '../estado/contexto.tsx';
 import { deducir, EXTENSIONES_ACEPTADAS } from '../util/archivos.ts';
 import { bytes, porcentaje } from '../util/formato.ts';
@@ -69,22 +70,34 @@ async function aplicar(rom: Rom, d: Datos, nuevo: boolean) {
 
 // --------------------------------------------------------------- Subir
 
+/** Prefijo de las claves del asistente de subida en el estado persistente. */
+export const BORRADOR = 'subir.';
+
 export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
   const { ir } = useApp();
   const qc = useQueryClient();
   const plataformas = usePlataformas();
   const { lista } = useCola();
-  const [paso, setPaso] = useState(1);
-  const [archivo, setArchivo] = useState<InfoArchivo | null>(null);
-  const [plataforma, setPlataforma] = useState<number | null>(plataformaInicial ?? null);
-  const [idSubida, setIdSubida] = useState<string | null>(null);
-  const [rom, setRom] = useState<Rom | null>(null);
+  // Todo lo del asistente vive fuera de la pantalla: si te vas a otra ventana
+  // mientras se sube, al volver sigues en el mismo paso con lo que habías puesto.
+  const [paso, setPaso] = usePersistente(`${BORRADOR}paso`, 1);
+  const [archivo, setArchivo] = usePersistente<InfoArchivo | null>(`${BORRADOR}archivo`, null);
+  const [plataforma, setPlataforma] = usePersistente<number | null>(`${BORRADOR}plataforma`, plataformaInicial ?? null);
+  const [idSubida, setIdSubida] = usePersistente<string | null>(`${BORRADOR}id`, null);
+  const [rom, setRom] = usePersistente<Rom | null>(`${BORRADOR}rom`, null);
   const [buscandoRom, setBuscandoRom] = useState(false);
   const [intento, setIntento] = useState(0);
-  const [datos, setDatos] = useState<Datos>(datosIniciales());
+  const [datos, setDatos] = usePersistente<Datos>(`${BORRADOR}datos`, datosIniciales);
   const [error, setError] = useState<string | null>(null);
   const [publicando, setPublicando] = useState(false);
-  const [hecho, setHecho] = useState<Rom | null>(null);
+  const [hecho, setHecho] = usePersistente<Rom | null>(`${BORRADOR}hecho`, null);
+
+  // Al terminar, lo siguiente que se abra en Subir empieza de cero.
+  const salirTrasPublicar = (v: Parameters<typeof ir>[0]) => {
+    olvidar(BORRADOR);
+    ir(v);
+  };
+  const empezarDeNuevo = () => olvidar(BORRADOR);
 
   const subida = lista.find((t) => t.id === idSubida) ?? null;
   const plat = plataformas.data?.find((p) => p.id === plataforma) ?? null;
@@ -193,10 +206,13 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
           {datos.titulo || romm.tituloRom(hecho)} ya está en el catálogo de {plat ? romm.nombrePlataforma(plat) : 'su consola'} y sale en Novedades.
         </p>
         <div className="fila">
-          <button className="boton primario" onClick={() => ir({ p: 'ficha', rom: hecho.id })}>
+          <button className="boton primario" onClick={() => salirTrasPublicar({ p: 'ficha', rom: hecho.id })}>
             Ver la ficha
           </button>
-          <button className="boton" onClick={() => ir({ p: 'novedades' })}>
+          <button className="boton" onClick={empezarDeNuevo}>
+            Subir otro juego
+          </button>
+          <button className="boton texto" onClick={() => salirTrasPublicar({ p: 'novedades' })}>
             Ir a Novedades
           </button>
         </div>
@@ -211,6 +227,13 @@ export function Subir({ plataformaInicial }: { plataformaInicial?: number }) {
         <h1>Subir juego</h1>
         <span className="tenue">Solo copias de juegos que tengas tú. Las BIOS no se suben aquí.</span>
       </div>
+      {(archivo || idSubida) && !enCurso && (
+        <div className="fila" style={{ justifyContent: 'flex-end', marginTop: -8 }}>
+          <button className="boton texto" onClick={empezarDeNuevo}>
+            {idSubida ? 'Dejar este juego y subir otro' : 'Empezar de nuevo'}
+          </button>
+        </div>
+      )}
       <Pasos actual={paso} ir={setPaso} desde={1} bloqueados={idSubida ? [1] : [2, 3, 4].filter(() => !idSubida)} />
 
       {subida && (

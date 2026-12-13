@@ -71,7 +71,7 @@ export function App() {
               Reintentar
             </button>
             <button className="boton" onClick={() => setFase({ f: 'bienvenida', paso: 'servidor', app: fase.app })}>
-              Usar otra invitación
+              Cambiar dirección o invitación
             </button>
           </div>
         </div>

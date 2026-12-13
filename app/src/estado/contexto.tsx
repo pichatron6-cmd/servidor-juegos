@@ -15,6 +15,7 @@ export type Vista =
   | { p: 'emuladores' }
   | { p: 'descargas' }
   | { p: 'perfil' }
+  | { p: 'administrar' }
   | { p: 'buscar'; texto: string };
 
 interface Contexto {

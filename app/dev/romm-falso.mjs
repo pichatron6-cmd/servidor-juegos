@@ -66,6 +66,18 @@ function portada(id) {
 }
 
 const subidas = new Map();
+const grupos = [
+  { id: 1, name: 'Viewer', system_key: 'viewer', is_default: true },
+  { id: 2, name: 'Editor', system_key: 'editor', is_default: false },
+];
+const cuentas = [
+  { id: 1, username: 'ader', enabled: true, role: 'admin', permission_group_id: null, last_active: new Date().toISOString(), created_at: new Date().toISOString() },
+  { id: 2, username: 'lector', enabled: true, role: 'user', permission_group_id: 1, last_active: null, created_at: new Date().toISOString() },
+];
+const soportadas = [
+  ['psx', 'PlayStation'], ['ps4', 'PlayStation 4'], ['wiiu', 'Wii U'], ['3ds', 'Nintendo 3DS'], ['snes', 'Super Nintendo'],
+  ['genesis', 'Sega Mega Drive'], ['dc', 'Dreamcast'], ['saturn', 'Sega Saturn'], ['nds', 'Nintendo DS'],
+].map(([fs_slug, name]) => ({ slug: fs_slug, fs_slug, name }));
 
 function json(res, estado, datos) {
   res.writeHead(estado, { 'content-type': 'application/json' });
@@ -119,8 +131,44 @@ createServer(async (req, res) => {
       username: u,
       enabled: true,
       role: admin ? 'admin' : 'user',
-      oauth_scopes: admin ? ['me.read', 'roms.read', 'roms.write', 'platforms.read', 'assets.read', 'tasks.run'] : ['me.read', 'roms.read', 'platforms.read'],
+      oauth_scopes: admin ? ['me.read', 'roms.read', 'roms.write', 'platforms.read', 'platforms.write', 'assets.read', 'tasks.run', 'users.read', 'users.write'] : ['me.read', 'roms.read', 'platforms.read'],
     });
+  }
+  if (ruta === '/api/platforms/supported') return json(res, 200, soportadas);
+  if (ruta === '/api/platforms' && req.method === 'POST') {
+    const { fs_slug } = JSON.parse((await leer(req)).toString());
+    if (!plataformas.some((p) => p.fs_slug === fs_slug)) {
+      const nombre = soportadas.find((p) => p.fs_slug === fs_slug)?.name ?? fs_slug;
+      plataformas.push({ id: plataformas.length + 1, slug: fs_slug, fs_slug, name: nombre, display_name: nombre });
+    }
+    const p = plataformas.find((x) => x.fs_slug === fs_slug);
+    return json(res, 201, { ...p, rom_count: roms.filter((r) => r.platform_id === p.id).length });
+  }
+  if (ruta === '/api/users' && req.method === 'GET') return json(res, 200, cuentas);
+  if (ruta === '/api/users' && req.method === 'POST') {
+    const b = JSON.parse((await leer(req)).toString());
+    if (!/^[A-Za-z0-9_-]{3,}$/.test(b.username ?? '')) return json(res, 400, { detail: 'Username can only contain letters, numbers, underscores, and hyphens' });
+    if ((b.password ?? '').length < 6) return json(res, 400, { detail: 'Password must be at least 6 characters long' });
+    if (cuentas.some((c) => c.username === b.username.toLowerCase())) return json(res, 400, { detail: `Username ${b.username} already exists` });
+    const c = { id: cuentas.length + 1, username: b.username.toLowerCase(), enabled: true, role: b.role === 'admin' ? 'admin' : 'user', permission_group_id: 1, last_active: null, created_at: new Date().toISOString() };
+    cuentas.push(c);
+    return json(res, 201, c);
+  }
+  let m = ruta.match(/^\/api\/users\/(\d+)$/);
+  if (m && req.method === 'PUT') {
+    const c = cuentas.find((x) => x.id === Number(m[1]));
+    const cuerpo = (await leer(req)).toString();
+    const en = cuerpo.match(/name="enabled"\r\n\r\n([^\r]*)/)?.[1];
+    if (en !== undefined) c.enabled = en === 'true';
+    return json(res, 200, c);
+  }
+  if (ruta === '/api/permissions/groups') return json(res, 200, grupos);
+  m = ruta.match(/^\/api\/permissions\/users\/(\d+)$/);
+  if (m && req.method === 'PUT') {
+    const b = JSON.parse((await leer(req)).toString());
+    const c = cuentas.find((x) => x.id === Number(m[1]));
+    if (b.set_group) c.permission_group_id = b.permission_group_id;
+    return json(res, 200, { user_id: c.id, group_id: c.permission_group_id });
   }
   if (ruta === '/api/platforms') {
     return json(res, 200, plataformas.map((p) => ({ ...p, rom_count: roms.filter((r) => r.platform_id === p.id).length })));
@@ -143,7 +191,7 @@ createServer(async (req, res) => {
     const offset = Number(url.searchParams.get('offset') ?? 0);
     return json(res, 200, { items: l.slice(offset, offset + limit), total: l.length, limit, offset });
   }
-  let m = ruta.match(/^\/api\/roms\/(\d+)$/);
+  m = ruta.match(/^\/api\/roms\/(\d+)$/);
   if (m) {
     const r = roms.find((x) => x.id === Number(m[1]));
     if (!r) return json(res, 404, { detail: 'Rom not found' });

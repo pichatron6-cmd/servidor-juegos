@@ -7,13 +7,16 @@ import * as romm from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
 import { Avatar, Cargando, Fallo, Icono, Imagen, Portada, Progreso } from '../componentes/piezas.tsx';
 import { useApp, useCola, useConsolas, useEmuladores, useEtiquetas, useLocales } from '../estado/contexto.tsx';
-import { bytes, haceCuanto } from '../util/formato.ts';
+import { bytes, colorDe, haceCuanto } from '../util/formato.ts';
+import { useFondo } from '../componentes/Fondo.tsx';
 import { EditarDatos } from './Subir.tsx';
 
 export function Ficha({ romId }: { romId: number }) {
   const { atras, puedeAtras, ir, yo } = useApp();
   const qc = useQueryClient();
   const rom = useQuery({ queryKey: ['rom', romId], queryFn: () => romm.rom(romId) });
+  // Fondo: una captura del juego (o su portada), como en la ficha de una consola.
+  useFondo({ imagen: rom.data?.merged_screenshots?.[0] ?? rom.data?.path_cover_large ?? null, color: rom.data ? colorDe(rom.data.fs_name) : undefined });
   const ficha = useQuery({ queryKey: ['ficha', romId], queryFn: () => servicio.ficha(romId) });
   const etiquetas = useEtiquetas();
   const consolas = useConsolas();

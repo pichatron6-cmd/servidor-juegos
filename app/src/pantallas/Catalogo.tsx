@@ -3,7 +3,9 @@ import { useEffect, useMemo, useState } from 'react';
 import * as romm from '../api/romm.ts';
 import { nombrePlataforma, type Rom } from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
-import { CajaConsola, Cargando, Fallo, Icono, Portada } from '../componentes/piezas.tsx';
+import { CajaConsola, Cargando, Fallo, Icono, Portada, estiloConsola } from '../componentes/piezas.tsx';
+import { useFondo } from '../componentes/Fondo.tsx';
+import { colorDe } from '../util/formato.ts';
 import { useApp, useEmuladorDe, useEtiquetas, useLocales, usePlataformas } from '../estado/contexto.tsx';
 
 type Orden = 'recientes' | 'nombre' | 'tamano';
@@ -21,6 +23,13 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
   const locales = useLocales();
   const p = plataformas.data?.find((x) => x.id === plataforma);
   const emu = useEmuladorDe(p?.slug);
+  // Fondo: el juego que tiene el foco o, si no, el color de la consola.
+  const [fondo, setFondo] = useState<Rom | null>(null);
+  useFondo(
+    fondo
+      ? { imagen: fondo.path_cover_large || fondo.path_cover_small, color: colorDe(fondo.fs_name) }
+      : { color: p ? estiloConsola(p.slug, p.name).color : undefined },
+  );
 
   const [texto, setTexto] = useState(buscarInicial ?? '');
   const [busqueda, setBusqueda] = useState(buscarInicial ?? '');
@@ -178,10 +187,17 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
       {!cargando && !error && juegos.length === 0 && <div className="vacio">{filtrando || busqueda ? 'Ningún juego cumple esos filtros.' : 'Esta consola no tiene juegos todavía.'}</div>}
 
       <div className="rejilla-juegos">
-        {juegos.map((j) => {
+        {juegos.map((j, i) => {
           const quien = resumen.data?.[j.id]?.subido_por;
           return (
-            <button key={j.id} className="juego" onClick={() => ir({ p: 'ficha', rom: j.id })}>
+            <button
+              key={j.id}
+              className="juego"
+              data-teclado-inicio={i === 0 ? '' : undefined}
+              onClick={() => ir({ p: 'ficha', rom: j.id })}
+              onFocus={() => setFondo(j)}
+              onMouseEnter={() => setFondo(j)}
+            >
               <Portada rom={j} local={idsLocales.has(j.id)} />
               <span className="titulo" title={j.name ?? j.fs_name}>
                 {j.name ?? j.fs_name}

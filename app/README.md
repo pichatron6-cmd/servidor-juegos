@@ -12,7 +12,7 @@ Los instaladores salen de GitHub Actions (ver "Compilar los instaladores"). Cada
 
 | Sistema | Archivo | Aviso al instalar |
 |---|---|---|
-| Windows 10/11 | `El Baúl_x.y.z_x64-setup.exe` (o el `.msi`) | La app no está firmada: Windows enseña "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**. |
+| Windows 10/11 | `El Baúl_x.y.z_x64-setup.exe` (o el `.msi`) | La app no está firmada: Windows enseña "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**. Si Microsoft Defender la borra (detección «Bearfoos…!ml», un falso positivo por no estar firmada), recupérala en Seguridad de Windows → Historial de protección → **Permitir en el dispositivo**. |
 | macOS con chip Apple (M1 o posterior) | `..._aarch64.dmg` | No está firmada por Apple. Arrastra la app a Aplicaciones y, la primera vez, **clic derecho → Abrir → Abrir**. Si dice que "está dañada", en Terminal: `xattr -dr com.apple.quarantine "/Applications/El Baúl.app"`. |
 | macOS con Intel | `..._x64.dmg` | Igual que el anterior. |
 | Linux | `.AppImage` (cualquier distro) o `.deb` (Debian, Ubuntu, Mint) | AppImage: dale permiso de ejecución (`chmod +x`) y ábrelo. |
@@ -43,6 +43,8 @@ El amigo instala la app, elige «Tengo un código de invitación», pega el cód
 Para quitarle el acceso: **Desactivar** en Administrar → Amigos, **Revocar** su código (si aún no lo usó) o borrar su dispositivo `baul-<nombre>` en la consola de Tailscale.
 
 ## Qué hace cada pantalla
+
+Con capturas de cada pantalla en [Cómo se ve El Baúl](../docs/app-diseno.md).
 
 | Pantalla | Qué se puede hacer |
 |---|---|

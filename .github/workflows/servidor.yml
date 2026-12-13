@@ -7,9 +7,9 @@ name: Servidor
 on:
   push:
     branches: [main]
-    paths: ['servicio/**', 'stack/**', 'arch/**', 'vm/**', '.github/workflows/servidor.yml']
+    paths: ['servicio/**', 'stack/**', 'arch/**', 'vm/**', 'iso/**', '.github/workflows/servidor.yml']
   pull_request:
-    paths: ['servicio/**', 'stack/**', 'arch/**', 'vm/**', '.github/workflows/servidor.yml']
+    paths: ['servicio/**', 'stack/**', 'arch/**', 'vm/**', 'iso/**', '.github/workflows/servidor.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: shellcheck
-        run: shellcheck -S warning arch/*.sh arch/pasos/*.sh arch/escritorio/escritorio-mac stack/*.sh vm/*.sh vm/pruebas/*.sh
+        run: shellcheck -S warning arch/*.sh arch/pasos/*.sh iso/construir.sh iso/sistema/srps3-marca iso/sistema/srps3-terminar iso/perfil/airootfs/usr/local/bin/srps3-instalar arch/escritorio/escritorio-mac stack/*.sh vm/*.sh vm/pruebas/*.sh
       - name: docker compose config
         working-directory: stack
         env:

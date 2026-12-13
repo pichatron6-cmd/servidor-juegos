@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Termina la instalación de SRPS3 en el primer inicio: ejecuta todos los pasos
+# de arch/ (discos de juegos, cuentas, Samba, Docker, Tailscale, RomM, copias...)
+# con el config.env que dejó el instalador. Se puede repetir sin romper nada.
+#   srps3-terminar             pregunta y ejecuta los pasos
+#   srps3-terminar --si-falta  igual, pero sale enseguida si ya está terminada
+set -uo pipefail
+HECHO=/var/lib/srps3/terminado
+if [[ "${1:-}" == "--si-falta" && -e $HECHO ]]; then exit 0; fi
+
+usuario=${SUDO_USER:-$USER}
+casa=$(getent passwd "$usuario" | cut -d: -f6)
+REPO=$casa/servidor-juegos
+[[ -x $REPO/arch/instalar.sh ]] || { echo "No encuentro $REPO/arch/instalar.sh"; exit 1; }
+
+cat <<TEXTO
+
+  SRPS3: terminar la instalación
+  ===============================
+
+  Se van a ejecutar los pasos de $REPO/arch con la configuración de
+  $REPO/arch/config.env (revísala antes si quieres: nano $REPO/arch/config.env).
+
+  Durante los pasos te pedirá:
+   - Escribir BORRAR para preparar los discos de juegos.
+   - Una contraseña para cada persona (Linux y Samba).
+   - Confirmar en Tailscale (se abre un enlace para entrar con tu cuenta).
+
+  Tarda entre 15 y 40 minutos según la conexión. Si algo falla, se puede
+  repetir el paso que falló con:  sudo $REPO/arch/instalar.sh <número>
+
+TEXTO
+read -r -p "¿Empezar ahora? [S/n] " r
+[[ "$r" =~ ^[nN]$ ]] && { echo "Cuando quieras: srps3-terminar"; exit 0; }
+
+# Comprueba la red antes de empezar
+if ! curl -fsS --max-time 10 -o /dev/null https://archlinux.org; then
+  echo "No hay Internet. Conéctate (icono de red, o: nmtui) y vuelve a ejecutar srps3-terminar."
+  exit 1
+fi
+
+if sudo "$REPO/arch/instalar.sh"; then
+  sudo install -d /var/lib/srps3
+  sudo touch "$HECHO"
+  printf '\n\033[1;32mSRPS3 está listo.\033[0m Siguientes pasos: %s (apartado "Después de instalar").\n' "$REPO/arch/README.md"
+else
+  printf '\n\033[1;31mAlgún paso ha fallado.\033[0m Mira el mensaje de arriba, arréglalo y vuelve a ejecutar srps3-terminar\n'
+  printf '(o solo ese paso: sudo %s/arch/instalar.sh <número>).\n' "$REPO"
+  exit 1
+fi

@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Pone el nombre SRPS3 al sistema sin dejar de ser Arch por dentro (ID=arch se
+# mantiene: pacman, paru y los programas que miran la distribución siguen
+# funcionando). La vuelve a aplicar el gancho de pacman cuando se actualiza
+# el paquete filesystem, que trae su propio os-release.
+set -euo pipefail
+version=$(cat /etc/srps3-version 2>/dev/null || echo "")
+f=/usr/lib/os-release
+[[ -f $f ]] || exit 0
+sed -i -E \
+  -e 's/^NAME=.*/NAME="SRPS3"/' \
+  -e 's/^PRETTY_NAME=.*/PRETTY_NAME="SRPS3'"${version:+ $version}"' (basado en Arch Linux)"/' \
+  "$f"
+grep -q '^ID_LIKE=' "$f" || echo 'ID_LIKE=arch' >> "$f"
+grep -q '^VARIANT=' "$f" || echo 'VARIANT="Servidor de juegos"' >> "$f"
+# Pantalla de entrada en la terminal
+cat > /etc/issue <<'ISSUE'
+
+  \e[1;36mSRPS3\e[0m  servidor de juegos de casa  (\n, \l)
+
+ISSUE

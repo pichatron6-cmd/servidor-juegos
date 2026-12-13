@@ -6,6 +6,7 @@ import * as nucleo from '../api/nucleo.ts';
 import { enTauri, olvidarServidor } from '../api/plataforma.ts';
 import { Avatar } from '../componentes/piezas.tsx';
 import { useApp, useLocales } from '../estado/contexto.tsx';
+import { confirmar } from '../util/confirmar.ts';
 
 const NIVEL: Record<string, string> = {
   admin: 'Administrador: puede todo, también crear cuentas, cambiar roles e invitar.',
@@ -75,7 +76,7 @@ export function Perfil() {
           <button
             className="boton peligro"
             onClick={async () => {
-              if (window.confirm('¿Desconectar este equipo de la biblioteca? Necesitarás un código de invitación nuevo para volver.')) {
+              if (await confirmar('¿Desconectar este equipo de la biblioteca? Necesitarás un código de invitación nuevo para volver.')) {
                 await olvidarServidor();
                 location.reload();
               }

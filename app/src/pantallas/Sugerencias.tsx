@@ -9,6 +9,7 @@ import type { EstadoSugerencia, Sugerencia } from '../api/servicio.ts';
 import { Avatar, Cargando, Fallo, Icono, estiloConsola } from '../componentes/piezas.tsx';
 import { useApp, useConsolas, usePlataformas } from '../estado/contexto.tsx';
 import { haceCuanto } from '../util/formato.ts';
+import { confirmar } from '../util/confirmar.ts';
 
 const PESTANAS: Array<[EstadoSugerencia, string]> = [
   ['abierta', 'Pedidas'],
@@ -229,7 +230,7 @@ function TarjetaSugerencia({ s, consola, alCambiar }: { s: Sugerencia; consola: 
             </button>
           )}
           {(colaborador || (s.usuario_id === yo.id && s.estado === 'abierta')) && (
-            <button className="boton texto peligro" onClick={() => window.confirm(`¿Borrar la sugerencia «${s.titulo}»?`) && hacer(() => servicio.borrarSugerencia(s.id))}>
+            <button className="boton texto peligro" onClick={async () => (await confirmar(`¿Borrar la sugerencia «${s.titulo}»?`)) && hacer(() => servicio.borrarSugerencia(s.id))}>
               Borrar
             </button>
           )}

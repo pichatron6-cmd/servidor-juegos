@@ -12,6 +12,7 @@ import type { PartidaJuego } from '../api/servicio.ts';
 import { useApp } from '../estado/contexto.tsx';
 import { bytes, haceCuanto } from '../util/formato.ts';
 import { Fallo } from './piezas.tsx';
+import { confirmar } from '../util/confirmar.ts';
 
 const MAX = 1024 * 1024 * 1024;
 
@@ -101,7 +102,7 @@ export function PartidasJuego({ romId }: { romId: number }) {
         <button
           className="boton texto peligro"
           disabled={!!ocupado}
-          onClick={() => window.confirm(`¿Borrar ${p.nombre} del servidor?`) && hacer('borrar', async () => (await servicio.borrarPartidaJuego(p.id), recargar()))}
+          onClick={async () => (await confirmar(`¿Borrar ${p.nombre} del servidor?`)) && hacer('borrar', async () => (await servicio.borrarPartidaJuego(p.id), recargar()))}
         >
           Borrar
         </button>

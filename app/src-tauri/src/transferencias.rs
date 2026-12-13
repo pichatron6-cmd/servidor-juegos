@@ -400,7 +400,7 @@ async fn ejecutar_subida(app: &AppHandle, estado: &Estado, id: &str, flag: &Atom
                 .await
                 .txt()?;
             if res.status() == 403 {
-                return Err("Tu cuenta no puede subir juegos. Pide que te pongan en el grupo Editor de RomM.".into());
+                return Err("Tu sesión no tiene permiso para subir juegos. Si te lo acaban de dar, cierra sesión (Perfil → Cerrar sesión) y vuelve a entrar; si no, pide a un administrador «Puede subir juegos».".into());
             }
             if !res.status().is_success() {
                 let e = error_de_respuesta(res).await;
@@ -648,7 +648,7 @@ async fn subir_carpeta_dentro(
                 .await
                 .txt()?;
             if res.status() == 403 {
-                return Err("Tu cuenta no puede subir juegos. Pide que te pongan en el grupo Editor de RomM.".into());
+                return Err("Tu sesión no tiene permiso para subir juegos. Si te lo acaban de dar, cierra sesión (Perfil → Cerrar sesión) y vuelve a entrar; si no, pide a un administrador «Puede subir juegos».".into());
             }
             if res.status() == 404 {
                 return Err("El servidor aún no sabe recibir carpetas: hay que actualizarlo.".into());

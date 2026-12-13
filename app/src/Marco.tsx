@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { escuchar } from './api/plataforma.ts';
 import { AvisoActualizacion } from './componentes/Actualizacion.tsx';
 import { AvisoPartidas } from './componentes/Partidas.tsx';
+import { AvisoPermisos } from './componentes/AvisoPermisos.tsx';
 import { ProveedorFondo } from './componentes/Fondo.tsx';
 import { useTeclado } from './componentes/Teclado.tsx';
 import { Avatar, Icono } from './componentes/piezas.tsx';
@@ -89,6 +90,7 @@ export function Marco() {
           <div className="fila estado-sup" style={{ gap: 10, justifyContent: 'flex-end' }}>
             <AvisoActualizacion />
             <AvisoPartidas />
+            <AvisoPermisos />
             <span className={`punto${caido ? ' mal' : ''}`} title={caido ? 'Conexión perdida: se reintentará al pedir algo' : app.servidor?.modo === 'directo' ? 'Conectado en la red de casa' : 'Conectado por la red privada'} />
             {caido && <span className="pequeno mal">Sin conexión</span>}
             <Reloj />

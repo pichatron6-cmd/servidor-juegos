@@ -50,7 +50,7 @@ kw() { kwriteconfig6 "$@"; }
 # Espera a que la shell de Plasma esté en el bus de sesión (máx. 60 s)
 plasma_listo() {
   dbus-send --session --print-reply --dest=org.freedesktop.DBus / \
-    org.freedesktop.DBus.NameHasOwner string:org.kde.plasmashell 2>/dev/null | grep -q true
+    org.freedesktop.DBus.NameHasOwner string:org.kde.plasmashell 2>/dev/null | grep true >/dev/null
 }
 for _ in $(seq 60); do plasma_listo && break; sleep 1; done
 plasma_listo || { echo "Plasma no responde; vuelve a probar con: escritorio-mac --forzar"; exit 1; }
@@ -64,6 +64,9 @@ kw --file kdeglobals --group KDE --key widgetStyle "$ESTILO"
 kw --file kcminputrc --group Mouse --key cursorTheme "$CURSOR"
 mkdir -p "$HOME/.config/Kvantum"
 kw --file "$HOME/.config/Kvantum/kvantum.kvconfig" --group General --key theme "$KVANTUM"
+# Fondo a juego: con el tema claro sobre el fondo oscuro, la barra de arriba no se lee
+fondo="/usr/share/wallpapers/MacTahoe-${ASPECTO##*-}"
+[[ -d "$fondo" ]] && { plasma-apply-wallpaperimage "$fondo" >/dev/null 2>&1 || true; }
 
 # 2. Botones de ventana a la izquierda (cerrar, minimizar, maximizar) y transparencias
 kw --file kwinrc --group org.kde.kdecoration2 --key ButtonsOnLeft XIA
@@ -74,7 +77,9 @@ kw --file kwinrc --group Plugins --key contrastEnabled true
 kw --file kdeglobals --group KDE --key AnimationDurationFactor 0.7
 
 # 3. Fuente Inter, parecida a la del sistema de Mac
-if fc-list | grep -qi 'Inter'; then
+# Sin "grep -q" detrás de una tubería: con pipefail, fc-list puede morir por
+# SIGPIPE cuando grep ya ha encontrado la fuente y la condición saldría falsa.
+if fc-list : family | grep -i 'Inter' >/dev/null; then
   for clave in font menuFont toolBarFont; do
     kw --file kdeglobals --group General --key "$clave" "Inter,10,-1,5,400,0,0,0,0,0,0,0,0,0,0,1"
   done

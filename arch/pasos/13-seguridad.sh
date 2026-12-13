@@ -68,6 +68,24 @@ fs.protected_regular = 2
 CONF
 sysctl -q --system
 
+paso "Partición de arranque solo para root"
+# archinstall monta /boot (FAT) legible por todos; bootctl avisa en cada arranque de
+# que la semilla aleatoria del cargador queda expuesta. Se monta con permisos 700/600.
+if [[ "$(findmnt -no FSTYPE /boot 2>/dev/null)" == vfat ]] &&
+   grep -qE '^[^#]*[[:space:]]/boot[[:space:]]+vfat[[:space:]].*fmask=0022' /etc/fstab; then
+  cp /etc/fstab /etc/fstab.antes-paso13
+  sed -i -E '/^[^#]*[[:space:]]\/boot[[:space:]]+vfat[[:space:]]/ s/fmask=0022/fmask=0077/; /^[^#]*[[:space:]]\/boot[[:space:]]+vfat[[:space:]]/ s/dmask=0022/dmask=0077/' /etc/fstab
+  systemctl daemon-reload
+  if umount /boot && mount /boot; then
+    echo "/boot ya solo lo puede leer root."
+  else
+    cp /etc/fstab.antes-paso13 /etc/fstab
+    systemctl daemon-reload
+    mountpoint -q /boot || mount /boot
+    amarillo "No se pudo volver a montar /boot; se deja como estaba."
+  fi
+fi
+
 paso "Bloqueo tras intentos fallidos"
 # faillock ya está activo en Arch (pam); por defecto 3 fallos bloquean 10 min. Aquí, 5.
 if [[ -f /etc/security/faillock.conf ]]; then

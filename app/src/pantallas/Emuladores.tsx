@@ -1,11 +1,11 @@
 import { open } from '@tauri-apps/plugin-dialog';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import * as nucleo from '../api/nucleo.ts';
 import { enTauri } from '../api/plataforma.ts';
 import * as servicio from '../api/servicio.ts';
-import type { Emulador } from '../api/servicio.ts';
+import type { DatosEmulador, Emulador } from '../api/servicio.ts';
 import { PartidasEmuladores } from '../componentes/Partidas.tsx';
 import { Cargando, Fallo, Progreso } from '../componentes/piezas.tsx';
 import { useApp, useCola, useConsolas, useEmuladores, useLocales } from '../estado/contexto.tsx';
@@ -22,6 +22,10 @@ export function Emuladores() {
   const { lista } = useCola();
   const [error, setError] = useState<string | null>(null);
   const [comprobando, setComprobando] = useState(false);
+  // null: cerrado; 'nuevo': añadir; un id: editar ese emulador propio.
+  const [editando, setEditando] = useState<string | null>(null);
+  const colaborador = servicio.puede(yo, 'colaborador');
+  const recargar = () => Promise.all([qc.invalidateQueries({ queryKey: ['emuladores'] }), qc.invalidateQueries({ queryKey: ['consolas'] })]);
 
   async function hacer(f: () => Promise<unknown>) {
     setError(null);
@@ -52,25 +56,40 @@ export function Emuladores() {
           <h1>Emuladores</h1>
           <span className="tenue">Se descargan de su publicación oficial. La BIOS y el firmware los pone cada uno desde su consola.</span>
         </div>
-        {servicio.puede(yo, 'colaborador') && (
-          <button
-            className="boton"
-            disabled={comprobando}
-            onClick={() =>
-              hacer(async () => {
-                setComprobando(true);
-                try {
-                  qc.setQueryData(['emuladores'], await servicio.comprobarEmuladores());
-                } finally {
-                  setComprobando(false);
-                }
-              })
-            }
-          >
-            {comprobando ? 'Comprobando…' : 'Buscar versiones nuevas'}
-          </button>
+        {colaborador && (
+          <div className="fila">
+            <button className="boton primario" onClick={() => setEditando('nuevo')}>
+              Añadir emulador
+            </button>
+            <button
+              className="boton"
+              disabled={comprobando}
+              onClick={() =>
+                hacer(async () => {
+                  setComprobando(true);
+                  try {
+                    qc.setQueryData(['emuladores'], await servicio.comprobarEmuladores());
+                  } finally {
+                    setComprobando(false);
+                  }
+                })
+              }
+            >
+              {comprobando ? 'Comprobando…' : 'Buscar versiones nuevas'}
+            </button>
+          </div>
         )}
       </div>
+      {editando === 'nuevo' && (
+        <FormEmulador
+          cerrar={() => setEditando(null)}
+          guardar={async (d) => {
+            await servicio.crearEmulador(d);
+            await recargar();
+            setEditando(null);
+          }}
+        />
+      )}
       {!enTauri && <div className="aviso-caja">Instalar emuladores solo funciona en la app instalada.</div>}
       {error && <div className="error-caja">{error}</div>}
       {emuladores.isLoading && <Cargando />}
@@ -85,68 +104,236 @@ export function Emuladores() {
           const soportado = e.sistemas.includes(app.sistema);
           const hayNueva = local?.version && e.version && local.version !== e.version;
           return (
-            <div key={e.id} className="elemento" style={{ alignItems: 'flex-start' }}>
-              <div className="crece">
-                <div className="fila" style={{ gap: 10 }}>
-                  <h3>{e.nombre}</h3>
-                  {local?.ejecutable ? (
-                    <span className="pequeno bien">Instalado{local.version ? ` · ${local.version}` : ''}</span>
-                  ) : local ? (
-                    <span className="pequeno aviso">Falta indicar su programa</span>
-                  ) : (
-                    <span className="pequeno tenue">Sin instalar</span>
-                  )}
-                  {hayNueva && <span className="pequeno" style={{ color: 'var(--acento-claro)' }}>Hay versión nueva{versionLegible(e.version) ? `: ${versionLegible(e.version)}` : ''}</span>}
-                </div>
-                <span className="pequeno tenue">
-                  {nombresConsolas(e) || 'Varias consolas'}
-                  {versionLegible(e.version) ? ` · última versión ${versionLegible(e.version)}` : ''}
-                  {e.publicada_en ? ` (${haceCuanto(e.publicada_en)})` : ''}
-                </span>
-                {e.necesita && <span className="pequeno aviso">Necesita: {e.necesita}</span>}
-                {!soportado && <span className="pequeno tenue">No existe para {SISTEMA[app.sistema]}.</span>}
-                {soportado && !descarga && !e.version && (
-                  <span className="pequeno tenue">{e.error ? `No se pudo comprobar su última versión (${e.error}).` : 'El servidor aún no ha comprobado su última versión.'} Mientras, puedes instalarlo desde su web e indicar dónde está su programa.</span>
-                )}
-                {soportado && !descarga && !!e.version && (
-                  <span className="pequeno tenue">No publica una descarga directa para {SISTEMA[app.sistema]}: instálalo desde su web y luego indica dónde está su programa.</span>
-                )}
-                {t && t.estado !== 'hecha' && t.estado !== 'cancelada' && (
-                  <div className="col" style={{ gap: 4, maxWidth: 420 }}>
-                    <span className="pequeno">{t.estado === 'error' ? <span className="mal">{t.mensaje}</span> : (t.mensaje ?? `Descargando · ${bytes(t.hechos)} de ${bytes(t.total)}`)}</span>
-                    {t.estado !== 'error' && <Progreso hechos={t.hechos} total={t.total} />}
+            <Fragment key={e.id}>
+              <div className="elemento" style={{ alignItems: 'flex-start' }}>
+                <div className="crece">
+                  <div className="fila" style={{ gap: 10 }}>
+                    <h3>{e.nombre}</h3>
+                    {local?.ejecutable ? (
+                      <span className="pequeno bien">Instalado{local.version ? ` · ${local.version}` : ''}</span>
+                    ) : local ? (
+                      <span className="pequeno aviso">Falta indicar su programa</span>
+                    ) : (
+                      <span className="pequeno tenue">Sin instalar</span>
+                    )}
+                    {e.propio && <span className="chip-consola">Añadido por el grupo</span>}
+                    {hayNueva && <span className="pequeno" style={{ color: 'var(--acento-claro)' }}>Hay versión nueva{versionLegible(e.version) ? `: ${versionLegible(e.version)}` : ''}</span>}
                   </div>
-                )}
-                {t?.estado === 'hecha' && t.resultado?.instalador === true && (
-                  <span className="pequeno aviso">Se ha abierto su instalador. Cuando termine, pulsa «Elegir su programa».</span>
-                )}
+                  <span className="pequeno tenue">
+                    {nombresConsolas(e) || 'Varias consolas'}
+                    {versionLegible(e.version) ? ` · última versión ${versionLegible(e.version)}` : ''}
+                    {e.publicada_en ? ` (${haceCuanto(e.publicada_en)})` : ''}
+                  </span>
+                  {e.necesita && <span className="pequeno aviso">Necesita: {e.necesita}</span>}
+                  {e.nota && <span className="pequeno">{e.nota}</span>}
+                  {!soportado && <span className="pequeno tenue">No existe para {SISTEMA[app.sistema]}.</span>}
+                  {soportado && !descarga && e.propio && !e.github && (
+                    <span className="pequeno tenue">Instálalo desde su web y pulsa «Elegir su programa».</span>
+                  )}
+                  {soportado && !descarga && !e.version && !(e.propio && !e.github) && (
+                    <span className="pequeno tenue">{e.error ? `No se pudo comprobar su última versión (${e.error}).` : 'El servidor aún no ha comprobado su última versión.'} Mientras, puedes instalarlo desde su web e indicar dónde está su programa.</span>
+                  )}
+                  {soportado && !descarga && !!e.version && (
+                    <span className="pequeno tenue">No publica una descarga directa para {SISTEMA[app.sistema]}: instálalo desde su web y luego indica dónde está su programa.</span>
+                  )}
+                  {t && t.estado !== 'hecha' && t.estado !== 'cancelada' && (
+                    <div className="col" style={{ gap: 4, maxWidth: 420 }}>
+                      <span className="pequeno">{t.estado === 'error' ? <span className="mal">{t.mensaje}</span> : (t.mensaje ?? `Descargando · ${bytes(t.hechos)} de ${bytes(t.total)}`)}</span>
+                      {t.estado !== 'error' && <Progreso hechos={t.hechos} total={t.total} />}
+                    </div>
+                  )}
+                  {t?.estado === 'hecha' && t.resultado?.instalador === true && (
+                    <span className="pequeno aviso">Se ha abierto su instalador. Cuando termine, pulsa «Elegir su programa».</span>
+                  )}
+                </div>
+                <div className="fila" style={{ flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 380 }}>
+                  {descarga && (!local?.ejecutable || hayNueva) && (
+                    <button className="boton primario" disabled={!enTauri || instalando} onClick={() => instalar(e)}>
+                      {instalando ? 'Instalando…' : hayNueva ? 'Actualizar' : `Instalar · ${bytes(descarga.tamano)}`}
+                    </button>
+                  )}
+                  {soportado && enTauri && (
+                    <button className="boton" onClick={() => elegirPrograma(e)}>
+                      {local?.ejecutable ? 'Cambiar programa' : 'Elegir su programa'}
+                    </button>
+                  )}
+                  {e.web && (
+                    <button className="boton texto" onClick={() => (enTauri ? openUrl(e.web) : window.open(e.web, '_blank'))}>
+                      Web oficial
+                    </button>
+                  )}
+                  {e.propio && colaborador && (
+                    <button className="boton texto" onClick={() => setEditando(e.id)}>
+                      Editar
+                    </button>
+                  )}
+                  {e.propio && colaborador && (
+                    <button
+                      className="boton texto peligro"
+                      onClick={() =>
+                        window.confirm(`¿Quitar ${e.nombre} para todo el grupo? Se quita también de las consolas y juegos que lo usaban.`) &&
+                        hacer(async () => (await servicio.borrarEmulador(e.id), await recargar()))
+                      }
+                    >
+                      Quitar del grupo
+                    </button>
+                  )}
+                  {local && enTauri && (
+                    <button className="boton texto peligro" onClick={() => hacer(async () => (await nucleo.quitarEmulador(e.id), qc.invalidateQueries({ queryKey: ['locales'] })))}>
+                      Quitar
+                    </button>
+                  )}
+                </div>
               </div>
-              <div className="fila" style={{ flexWrap: 'wrap', justifyContent: 'flex-end', maxWidth: 380 }}>
-                {descarga && (!local?.ejecutable || hayNueva) && (
-                  <button className="boton primario" disabled={!enTauri || instalando} onClick={() => instalar(e)}>
-                    {instalando ? 'Instalando…' : hayNueva ? 'Actualizar' : `Instalar · ${bytes(descarga.tamano)}`}
-                  </button>
-                )}
-                {soportado && enTauri && (
-                  <button className="boton" onClick={() => elegirPrograma(e)}>
-                    {local?.ejecutable ? 'Cambiar programa' : 'Elegir su programa'}
-                  </button>
-                )}
-                <button className="boton texto" onClick={() => (enTauri ? openUrl(e.web) : window.open(e.web, '_blank'))}>
-                  Web oficial
-                </button>
-                {local && enTauri && (
-                  <button className="boton texto peligro" onClick={() => hacer(async () => (await nucleo.quitarEmulador(e.id), qc.invalidateQueries({ queryKey: ['locales'] })))}>
-                    Quitar
-                  </button>
-                )}
-              </div>
-            </div>
+              {editando === e.id && (
+                <FormEmulador
+                  inicial={e}
+                  cerrar={() => setEditando(null)}
+                  guardar={async (d) => {
+                    await servicio.cambiarEmulador(e.id, d);
+                    await recargar();
+                    setEditando(null);
+                  }}
+                />
+              )}
+            </Fragment>
           );
         })}
       </div>
       {enTauri && <PartidasEmuladores nombres={Object.fromEntries(emuladores.data?.map((e) => [e.id, e.nombre]) ?? [])} />}
     </>
+  );
+}
+
+/** Comprueba lo que se puede comprobar antes de mandarlo al servidor. */
+export function validarEmulador(d: DatosEmulador): string | null {
+  if (!d.nombre.trim()) return 'Ponle un nombre.';
+  if (!d.sistemas.length) return 'Marca al menos un sistema.';
+  if (d.web && !/^https?:\/\//.test(d.web)) return 'La web tiene que empezar por http:// o https://';
+  if (d.github && !/^(https?:\/\/github\.com\/)?[\w.-]+\/[\w.-]+\/?$/.test(d.github))
+    return 'GitHub tiene que ser usuario/repositorio, por ejemplo mgba-emu/mgba.';
+  if (d.argumentos && !d.argumentos.includes('{juego}')) return 'Los argumentos tienen que llevar {juego} donde va el juego.';
+  return null;
+}
+
+function FormEmulador({ inicial, guardar, cerrar }: { inicial?: Emulador; guardar: (d: DatosEmulador) => Promise<void>; cerrar: () => void }) {
+  const consolas = useConsolas();
+  const [nombre, setNombre] = useState(inicial?.nombre ?? '');
+  const [web, setWeb] = useState(inicial?.web ?? '');
+  const [github, setGithub] = useState(inicial?.github ?? '');
+  const [sistemas, setSistemas] = useState<string[]>(inicial?.sistemas ?? ['windows', 'linux', 'macos']);
+  const [argumentos, setArgumentos] = useState(inicial?.argumentos ?? '');
+  const [nota, setNota] = useState(inicial?.nota ?? '');
+  const [elegidas, setElegidas] = useState<string[]>(inicial?.consolas ?? []);
+  const [error, setError] = useState<string | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const lista = Object.entries(consolas.data ?? {}).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre));
+  const alternar = <T,>(v: T[], x: T) => (v.includes(x) ? v.filter((y) => y !== x) : [...v, x]);
+
+  async function enviar() {
+    const d: DatosEmulador = {
+      nombre: nombre.trim(),
+      web: web.trim() || null,
+      github: github.trim() || null,
+      sistemas,
+      argumentos: argumentos.trim() || null,
+      nota: nota.trim() || null,
+      consolas: elegidas,
+    };
+    inicial && !d.github ? (({ github: _g, ...resto }) => resto as DatosEmulador)(d) : d;
+    const fallo = validarEmulador(d);
+    if (fallo) return setError(fallo);
+    setError(null);
+    setOcupado(true);
+    try {
+      await guardar(d);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  return (
+    <section className="tarjeta col" style={{ gap: 10 }}>
+      <h2>{inicial ? `Editar ${inicial.nombre}` : 'Añadir un emulador'}</h2>
+      <span className="tenue pequeno">
+        Para emuladores que no están en la lista. Lo verá todo el grupo; luego cada uno lo instala desde su web y pulsa «Elegir su programa». Si publica en
+        GitHub, la app avisa de versiones nuevas y lo puede descargar sola.
+      </span>
+      <div className="fila" style={{ flexWrap: 'wrap', alignItems: 'flex-end' }}>
+        <label className="campo crece" style={{ minWidth: 200 }}>
+          <span>Nombre</span>
+          <input className="entrada" value={nombre} maxLength={60} placeholder="por ejemplo, Mesen" onChange={(e) => setNombre(e.target.value)} />
+        </label>
+        <label className="campo crece" style={{ minWidth: 240 }}>
+          <span>Web oficial</span>
+          <input className="entrada" value={web} maxLength={300} placeholder="https://…" onChange={(e) => setWeb(e.target.value)} />
+        </label>
+        <label className="campo crece" style={{ minWidth: 200 }}>
+          <span>GitHub (opcional)</span>
+          <input
+            className="entrada"
+            value={github}
+            maxLength={200}
+            placeholder="usuario/repositorio"
+            onChange={(e) => setGithub(e.target.value)}
+          />
+        </label>
+      </div>
+      <div className="col" style={{ gap: 6 }}>
+        <span className="pequeno tenue">Sistemas</span>
+        <div className="chips">
+          {Object.entries(SISTEMA).map(([id, texto]) => (
+            <button
+              key={id}
+              type="button"
+              className={`chip${sistemas.includes(id) ? ' activa' : ''}`}
+              aria-pressed={sistemas.includes(id)}
+              onClick={() => setSistemas(alternar(sistemas, id))}
+            >
+              {texto}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="col" style={{ gap: 6 }}>
+        <span className="pequeno tenue">Consolas que abre (se añade a su lista de emuladores, detrás del recomendado)</span>
+        <div className="chips">
+          {lista.map(([slug, c]) => (
+            <button
+              key={slug}
+              type="button"
+              className={`chip${elegidas.includes(slug) ? ' activa' : ''}`}
+              aria-pressed={elegidas.includes(slug)}
+              onClick={() => setElegidas(alternar(elegidas, slug))}
+            >
+              {c.nombre}
+            </button>
+          ))}
+        </div>
+      </div>
+      <label className="campo">
+        <span>Cómo se abre un juego (opcional)</span>
+        <input className="entrada" value={argumentos} maxLength={300} placeholder="{juego}" onChange={(e) => setArgumentos(e.target.value)} />
+        <span className="pequeno tenue">
+          Lo que va detrás del programa. {'{juego}'} es el archivo del juego, por ejemplo «--fullscreen {'{juego}'}». Vacío: solo el juego.
+        </span>
+      </label>
+      <label className="campo">
+        <span>Nota para el grupo (opcional)</span>
+        <input className="entrada" value={nota} maxLength={1000} placeholder="Qué instalar, qué ajustes usar…" onChange={(e) => setNota(e.target.value)} />
+      </label>
+      {error && <div className="error-caja">{error}</div>}
+      <div className="fila">
+        <button className="boton primario" disabled={ocupado} onClick={enviar}>
+          {ocupado ? 'Guardando…' : inicial ? 'Guardar' : 'Añadir'}
+        </button>
+        <button className="boton texto" onClick={cerrar}>
+          Cancelar
+        </button>
+      </div>
+    </section>
   );
 }
 

@@ -10,6 +10,7 @@ import type { DB } from '../db.ts';
 import { registrarActividad } from '../db.ts';
 import { requiere, type Variables } from '../auth.ts';
 import type { Catalogo } from '../emuladores.ts';
+import { todosLosEmuladores } from '../emuladores.ts';
 import { cuerpo, error, texto } from '../util.ts';
 
 export const SLUG_VALIDO = /^[a-z0-9][a-z0-9_-]{0,39}$/;
@@ -82,7 +83,6 @@ function guiasValidas(v: unknown): Guia[] {
 
 export function rutasConsolas(db: DB, catalogo: Catalogo, dirImagenes: string, libreria?: string) {
   const r = new Hono<{ Variables: Variables }>();
-  const ids = new Set(catalogo.emuladores.map((e) => e.id));
   const fila = (slug: string) => db.prepare('SELECT * FROM consolas_info WHERE slug = ?').get(slug) as unknown as Fila | undefined;
   const slugDe = (s: string) => {
     if (!SLUG_VALIDO.test(s)) error(400, 'El nombre de carpeta solo puede llevar minúsculas, números, - y _');
@@ -133,6 +133,7 @@ export function rutasConsolas(db: DB, catalogo: Catalogo, dirImagenes: string, l
       else {
         if (!Array.isArray(b.emuladores) || b.emuladores.some((e) => typeof e !== 'string')) error(400, 'emuladores tiene que ser una lista de ids');
         const lista = [...new Set(b.emuladores as string[])];
+        const ids = new Set(todosLosEmuladores(db, catalogo).map((e) => e.id));
         const malo = lista.find((e) => !ids.has(e));
         if (malo) error(400, `No hay ningún emulador "${malo}" en el catálogo`);
         cambios.emuladores = JSON.stringify(lista);

@@ -57,6 +57,23 @@ export interface Emulador {
   descargas: Descarga[];
   comprobado_en: string | null;
   error: string | null;
+  /** Añadido por el grupo (no viene en el catálogo). */
+  propio?: boolean;
+  /** Repositorio de GitHub de un emulador propio. */
+  github?: string | null;
+  /** Cómo se le pasa el juego; `{juego}` es la ruta. */
+  argumentos?: string | null;
+  nota?: string | null;
+}
+
+export interface DatosEmulador {
+  nombre: string;
+  web: string | null;
+  github: string | null;
+  sistemas: string[];
+  argumentos: string | null;
+  nota: string | null;
+  consolas?: string[];
 }
 
 export interface Etiqueta {
@@ -125,6 +142,9 @@ export const quitarImagenConsola = (slug: string) => pedir<Consola>(`/extra/cons
 export const borrarCarpetaConsola = (slug: string) => pedir(`/extra/consolas/${slug}/carpeta`, { metodo: 'DELETE' });
 export const emuladores = () => pedir<Emulador[]>('/extra/emuladores');
 export const comprobarEmuladores = () => pedir<Emulador[]>('/extra/emuladores/comprobar', { metodo: 'POST' });
+export const crearEmulador = (d: DatosEmulador) => pedir<Emulador>('/extra/emuladores', { metodo: 'POST', cuerpo: d });
+export const cambiarEmulador = (id: string, d: Partial<DatosEmulador>) => pedir<Emulador>(`/extra/emuladores/${encodeURIComponent(id)}`, { metodo: 'PATCH', cuerpo: d });
+export const borrarEmulador = (id: string) => pedir(`/extra/emuladores/${encodeURIComponent(id)}`, { metodo: 'DELETE' });
 
 export const etiquetas = () => pedir<{ categorias: string[]; etiquetas: Etiqueta[] }>('/extra/etiquetas');
 export const crearEtiqueta = (nombre: string, categoria: string) =>

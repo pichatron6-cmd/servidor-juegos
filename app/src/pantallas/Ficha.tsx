@@ -81,7 +81,7 @@ export function Ficha({ romId }: { romId: number }) {
         if (a.estado === 'conflicto') return setPartidas(a);
         if (a.estado === 'bajadas' || a.estado === 'sin_conexion') setPartidas(a);
       }
-      await nucleo.jugar(r.id, idEmu);
+      await nucleo.jugar(r.id, idEmu, emu?.argumentos);
     });
   }
 

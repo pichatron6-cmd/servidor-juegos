@@ -31,6 +31,9 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `DELETE /extra/consolas/:slug/carpeta` | admin | Borra la carpeta `roms/<slug>` si está vacía (después de quitar la consola en RomM). |
 | `GET /extra/emuladores` | todos | Catálogo con versión más reciente, enlaces oficiales y descargas por sistema. Se comprueba en GitHub una vez al día. |
 | `POST /extra/emuladores/comprobar` | colaborador | Comprueba las versiones ahora. |
+| `POST /extra/emuladores` | colaborador | Añade un emulador que no está en el catálogo: `{nombre, web?, github?: "usuario/repo", sistemas: [...], argumentos?: "--opcion {juego}", nota?, consolas?: [slugs]}`. Se pone en esas consolas detrás del recomendado. Sale en la lista con `propio: true`. |
+| `PATCH /extra/emuladores/:id` | colaborador | Cambia un emulador propio; con `consolas`, queda exactamente en esas. Los del catálogo no se pueden cambiar (403). |
+| `DELETE /extra/emuladores/:id` | colaborador | Quita un emulador propio y lo saca de las consolas y juegos que lo usaban. |
 | `GET /extra/etiquetas` | todos | Etiquetas del grupo con su categoría y número de juegos. |
 | `POST /extra/etiquetas` | colaborador | Crea una etiqueta: `{nombre, categoria?, color?}`. |
 | `PATCH /extra/etiquetas/:id`, `DELETE /extra/etiquetas/:id` | colaborador | Renombrar o borrar. |

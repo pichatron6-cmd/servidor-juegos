@@ -165,6 +165,39 @@ pub fn argumentos(emulador: &str, juego: &Path) -> Vec<String> {
     }
 }
 
+/// Argumentos a partir de una plantilla como `--fullscreen "{juego}"`: se
+/// separa por espacios (respetando comillas) y `{juego}` se cambia por la ruta.
+pub fn argumentos_plantilla(plantilla: &str, juego: &Path) -> Vec<String> {
+    let j = juego.to_string_lossy();
+    let mut salida = Vec::new();
+    let mut actual = String::new();
+    let mut comillas: Option<char> = None;
+    let mut hay = false;
+    for c in plantilla.chars() {
+        match (comillas, c) {
+            (None, '"' | '\'') => {
+                comillas = Some(c);
+                hay = true;
+            }
+            (Some(q), c) if c == q => comillas = None,
+            (None, c) if c.is_whitespace() => {
+                if hay {
+                    salida.push(std::mem::take(&mut actual).replace("{juego}", &j));
+                    hay = false;
+                }
+            }
+            (_, c) => {
+                actual.push(c);
+                hay = true;
+            }
+        }
+    }
+    if hay {
+        salida.push(actual.replace("{juego}", &j));
+    }
+    salida
+}
+
 /// Núcleos de RetroArch que sirven para cada consola (slug de RomM), por orden
 /// de preferencia. El nombre es el del archivo sin `_libretro.dll/.so/.dylib`.
 pub fn nucleos_retroarch(consola: &str) -> &'static [&'static str] {
@@ -421,7 +454,7 @@ pub fn borrar_juego_local(estado: State<'_, Estado>, rom_id: i64) -> Result<(), 
 
 /// Abre un juego descargado con su emulador. Para PC (sin emulador) abre la carpeta.
 #[tauri::command]
-pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: Option<String>) -> Result<(), String> {
+pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: Option<String>, argumentos: Option<String>) -> Result<(), String> {
     let a = estado.ajustes();
     let j = a.juegos.get(&rom_id.to_string()).ok_or("Descarga el juego primero.")?;
     let Some(emu) = emulador else {
@@ -431,7 +464,11 @@ pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: O
     let e = a.emuladores.get(&emu).ok_or("Instala primero su emulador en la pantalla Emuladores.")?;
     let exe = e.ejecutable.clone().ok_or("Falta indicar dónde está el programa del emulador (pantalla Emuladores).")?;
     let juego = archivo_a_abrir(&emu, &j.ruta);
-    let mut args = argumentos(&emu, &juego);
+    // Los emuladores que añade el grupo traen su plantilla de argumentos.
+    let mut args = match argumentos.as_deref().map(str::trim).filter(|a| !a.is_empty()) {
+        Some(plantilla) => argumentos_plantilla(plantilla, &juego),
+        None => self::argumentos(&emu, &juego),
+    };
     if emu == "retroarch" {
         if let Some(nucleo) = buscar_nucleo(&j.consola, &carpetas_nucleos(&exe))? {
             args.splice(0..0, ["-L".to_string(), nucleo.to_string_lossy().into_owned()]);
@@ -497,5 +534,14 @@ mod pruebas {
         assert!(url_oficial("https://github.com/PCSX2/pcsx2/releases/download/v2.4.0/pcsx2.7z"));
         assert!(!url_oficial("http://github.com/x"));
         assert!(!url_oficial("https://ejemplo.com/pcsx2.7z"));
+    }
+
+    #[test]
+    fn plantilla_de_argumentos() {
+        let j = Path::new("/juegos/Mi juego.iso");
+        assert_eq!(argumentos_plantilla("{juego}", j), vec!["/juegos/Mi juego.iso"]);
+        assert_eq!(argumentos_plantilla("--fullscreen  -e {juego}", j), vec!["--fullscreen", "-e", "/juegos/Mi juego.iso"]);
+        assert_eq!(argumentos_plantilla("--rom=\"{juego}\" -x 'dos palabras'", j), vec!["--rom=/juegos/Mi juego.iso", "-x", "dos palabras"]);
+        assert_eq!(argumentos_plantilla("-a \"\" {juego}", j), vec!["-a", "", "/juegos/Mi juego.iso"]);
     }
 }

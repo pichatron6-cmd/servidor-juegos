@@ -5,7 +5,8 @@ import { HTTPException } from 'hono/http-exception';
 import type { DB } from './db.ts';
 import { crearAutenticador, requiere, type Variables } from './auth.ts';
 import type { Catalogo } from './emuladores.ts';
-import { crearComprobador } from './emuladores.ts';
+import { crearComprobador, todosLosEmuladores } from './emuladores.ts';
+import { rutasEmuladores } from './rutas/emuladores.ts';
 import type { Tailscale } from './tailscale.ts';
 import { rutasEtiquetas } from './rutas/etiquetas.ts';
 import { rutasJuegos } from './rutas/juegos.ts';
@@ -45,7 +46,7 @@ export function crearApp(o: Opciones) {
   const auth = crearAutenticador(o.rommUrl, o.fetcher, (id) => rolDe(o.db, id));
   const emuladores = crearComprobador(o.db, o.catalogo, { githubToken: o.githubToken, fetcher: o.fetcher });
   const actualizaciones = crearActualizaciones({ dir: o.app?.dir ?? '/datos/app', repo: o.app?.repo, githubToken: o.githubToken, fetcher: o.fetcher });
-  const idsEmuladores = new Set(o.catalogo.emuladores.map((e) => e.id));
+  const idsEmuladores = () => new Set(todosLosEmuladores(o.db, o.catalogo).map((e) => e.id));
 
   app.onError((err, c) => {
     if (err instanceof HTTPException) return c.json({ error: err.message }, err.status);
@@ -66,10 +67,11 @@ export function crearApp(o: Opciones) {
     await emuladores.comprobarTodos();
     return c.json(emuladores.listar());
   });
+  app.route('/emuladores', rutasEmuladores(o.db, o.catalogo, emuladores));
 
   app.route('/consolas', rutasConsolas(o.db, o.catalogo, o.imagenes ?? '/datos/consolas', o.libreria));
   app.route('/etiquetas', rutasEtiquetas(o.db));
-  app.route('/juegos', rutasJuegos(o.db, () => idsEmuladores));
+  app.route('/juegos', rutasJuegos(o.db, idsEmuladores));
   app.route('/novedades', rutasNovedades(o.db));
   app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
   app.route('/app', actualizaciones.rutas());

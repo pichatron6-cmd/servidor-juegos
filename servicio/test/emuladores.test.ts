@@ -42,3 +42,9 @@ test('con las expresiones genéricas tampoco se eligen binarios ARM en Windows n
     ['x-windows-x64.zip', 'x-x86_64.AppImage', 'x-macos-arm64.dmg'],
   );
 });
+
+test('todos los emuladores del catálogo tienen guía de base', async () => {
+  const { GUIAS_BASE } = await import('../src/guiasBase.ts');
+  const sin = catalogo.emuladores.filter((e) => !GUIAS_BASE[e.id]).map((e) => e.id);
+  assert.deepEqual(sin, []);
+});

@@ -56,6 +56,13 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `DELETE /extra/sugerencias/comentarios/:id` | autor o colaborador | Borra un comentario. |
 | `PATCH /extra/sugerencias/:id` | colaborador | Responde: `{estado, respuesta?, rom_id?}`; `subida` necesita el `rom_id` del juego ya en el baúl. |
 | `DELETE /extra/sugerencias/:id` | autor (mientras está abierta) o colaborador | Borra la sugerencia. |
+| `GET /extra/guias` | todos | Por emulador: si tiene guía, si la ha escrito el grupo y cuántos consejos. |
+| `GET /extra/guias/:emulador` | todos | Guía (la del grupo o la de base de `src/guiasBase.ts`) y consejos, los más útiles primero. |
+| `PUT /extra/guias/:emulador` | todos | Escribe o mejora la guía: `{texto}` (hasta 20000 caracteres; `## Título`, `- lista`, `**negrita**`, enlaces). |
+| `DELETE /extra/guias/:emulador` | colaborador | Vuelve a la guía de base. |
+| `POST /extra/guias/:emulador/consejos` | todos | `{tipo: configuracion\|controles\|bios\|rendimiento\|problemas\|otros, texto}`. |
+| `PUT/DELETE /extra/guias/consejos/:id/util` | todos | Marcar o quitar «me sirvió». |
+| `DELETE /extra/guias/consejos/:id` | autor o colaborador | Borra el consejo. |
 | `GET /extra/tablon?limite=50&antes_de=<id>` | todos | Mensajes del tablón, los más nuevos primero: `{mensajes, hay_mas, fijados, ultimo}`. |
 | `GET /extra/tablon/ultimo` | todos | Id del último mensaje (para el aviso de mensajes nuevos). |
 | `POST /extra/tablon` | todos | Escribe `{texto}` (hasta 2000 caracteres). |

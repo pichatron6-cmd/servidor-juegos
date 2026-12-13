@@ -677,6 +677,8 @@ const NOMBRE_TIPO: Record<string, string> = {
   'emulador-anadido': 'Emuladores añadidos',
   'emulador-editado': 'Emuladores cambiados',
   'emulador-quitado': 'Emuladores quitados',
+  'guia-editada': 'Guías mejoradas',
+  consejo: 'Consejos de emuladores',
 };
 
 // ---------------------------------------------------------------- Invitaciones

@@ -47,6 +47,10 @@ export function describirActividad(a: Actividad, nombres?: Map<number, string>):
       return `${a.usuario} cambió el emulador ${a.detalle?.nombre ?? '?'}`;
     case 'emulador-quitado':
       return `${a.usuario} quitó el emulador ${a.detalle?.nombre ?? '?'}`;
+    case 'guia-editada':
+      return `${a.usuario} mejoró la guía de ${a.detalle?.nombre ?? a.detalle?.emulador ?? 'un emulador'}`;
+    case 'consejo':
+      return `${a.usuario} dejó un consejo para ${a.detalle?.nombre ?? a.detalle?.emulador ?? 'un emulador'}`;
     case 'partida-compartida':
       return `${a.usuario} compartió una partida guardada de ${juego}`;
     case 'invitacion':

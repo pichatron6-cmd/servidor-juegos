@@ -16,6 +16,7 @@ import { Inicio } from './pantallas/Inicio.tsx';
 import { Novedades } from './pantallas/Novedades.tsx';
 import { Sugerencias } from './pantallas/Sugerencias.tsx';
 import { Tablon, ultimoVisto } from './pantallas/Tablon.tsx';
+import { Guias } from './pantallas/Guias.tsx';
 import { Administrar } from './pantallas/Administrar.tsx';
 import { PantallaAjustes } from './pantallas/Ajustes.tsx';
 import { useAjustes } from './estado/ajustes.ts';
@@ -31,6 +32,7 @@ const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'sugerencias', texto: 'Sugerencias', icono: 'idea' },
   { p: 'subir', texto: 'Subir juego', icono: 'subir' },
   { p: 'emuladores', texto: 'Emuladores', icono: 'emuladores' },
+  { p: 'guias', texto: 'Guías', icono: 'libro' },
   { p: 'descargas', texto: 'Descargas', icono: 'descargas' },
   { p: 'perfil', texto: 'Perfil', icono: 'perfil' },
   { p: 'administrar', texto: 'Administrar', icono: 'admin' },
@@ -126,6 +128,8 @@ function Pantalla({ vista }: { vista: Vista }) {
       return <Sugerencias />;
     case 'tablon':
       return <Tablon />;
+    case 'guias':
+      return <Guias key={vista.emulador ?? ''} emulador={vista.emulador} />;
     case 'subir':
       return <Subir plataformaInicial={vista.plataforma} />;
     case 'emuladores':

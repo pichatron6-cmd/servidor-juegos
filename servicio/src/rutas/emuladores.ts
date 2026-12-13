@@ -163,6 +163,8 @@ export function rutasEmuladores(db: DB, catalogo: Catalogo, comprobador: Comprob
     if (!antes) error(delCatalogo.has(id) ? 403 : 404, delCatalogo.has(id) ? 'Los emuladores del catálogo no se pueden quitar' : 'No existe ese emulador');
     db.prepare('DELETE FROM emuladores_propios WHERE id = ?').run(id);
     db.prepare('DELETE FROM emulador_versiones WHERE emulador = ?').run(id);
+    db.prepare('DELETE FROM emulador_guias WHERE emulador = ?').run(id);
+    db.prepare('DELETE FROM emulador_consejos WHERE emulador = ?').run(id);
     db.prepare('UPDATE juego_info SET emulador = NULL WHERE emulador = ?').run(id);
     quitarDeConsolas(id);
     registrarActividad(db, 'emulador-quitado', c.get('usuario').nombre, null, { emulador: id, nombre: antes.nombre });

@@ -357,3 +357,30 @@ html[data-tarjetas='grandes'] .tarjeta-pequena { width: 120px; }
 .acciones-mensaje .boton.texto { height: 28px; font-size: 13px; }
 .chip-consola.nuevo { border-color: var(--acento); color: var(--acento-claro); }
 .insignia.punto-nuevo { width: 9px; height: 9px; padding: 0; border-radius: 50%; }
+
+/* ---------------------------------------------------------------- Guías */
+.guias { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 24px; align-items: start; }
+.guias > aside { position: sticky; top: 0; }
+.indice-guias { gap: 4px; max-height: calc(100vh - 260px); overflow: auto; padding-right: 4px; }
+.opcion-guia {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; padding: 9px 12px; text-align: left;
+  border-radius: 10px; border: 1px solid transparent; background: none; color: var(--texto-2); cursor: pointer;
+}
+.opcion-guia:hover { background: var(--tarjeta); }
+.opcion-guia.activa { background: var(--acento-fondo); border-color: var(--acento); color: var(--acento-claro); }
+.recorte { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.marcado { line-height: 1.55; color: var(--texto); }
+.marcado h3 { margin: 14px 0 6px; font-size: 16px; }
+.marcado h4 { margin: 10px 0 4px; font-size: 14px; }
+.marcado > :first-child { margin-top: 0; }
+.marcado p { margin: 6px 0; white-space: pre-wrap; }
+.marcado ul, .marcado ol { margin: 4px 0 8px; padding-left: 22px; }
+.marcado li { margin: 3px 0; }
+.marcado code { background: var(--tarjeta-2); border: 1px solid var(--borde-2); border-radius: 5px; padding: 0 5px; font-size: 0.92em; }
+.pie-guia { border-top: 1px solid var(--borde); padding-top: 10px; }
+.editor-guia { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.editor-guia textarea { min-height: 420px; padding: 12px; resize: vertical; font-family: ui-monospace, monospace; font-size: 13px; line-height: 1.5; height: auto; }
+.vista-previa { border: 1px dashed var(--borde-2); border-radius: 10px; padding: 12px; overflow: auto; max-height: 520px; }
+.consejo { display: flex; gap: 12px; align-items: flex-start; background: var(--tarjeta); border: 1px solid var(--borde); border-radius: 14px; padding: 12px 14px; }
+.consejo .avatar { width: 20px; height: 20px; font-size: 10px; }
+@media (max-width: 900px) { .guias, .editor-guia { grid-template-columns: 1fr; } .guias > aside { position: static; } }

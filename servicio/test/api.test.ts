@@ -476,3 +476,48 @@ test('tablón: escribir, editar, fijar, paginar y borrar', async () => {
   assert.equal(fin.fijados.length, 0);
   assert.equal((await pedir('DELETE', '/tablon/9999', 'luis')).status, 404);
 });
+
+test('guías de emuladores: base, editar, consejos, votos y permisos', async () => {
+  const { pedir } = montar();
+  const lista = (await pedir('GET', '/guias', 'luis')).json;
+  const melon = lista.find((g: { emulador: string }) => g.emulador === 'melonds');
+  assert.deepEqual(melon, { emulador: 'melonds', tiene_guia: true, del_grupo: false, editado_por: null, editado_en: null, consejos: 0 });
+  assert.equal((await pedir('GET', '/guias/nope', 'luis')).status, 404);
+  const base = (await pedir('GET', '/guias/melonds', 'luis')).json;
+  assert.match(base.texto, /Nintendo DS/);
+  assert.equal(base.del_grupo, false);
+  // Cualquiera la mejora
+  assert.equal((await pedir('PUT', '/guias/melonds', 'luis', { texto: '' })).status, 400);
+  assert.equal((await pedir('PUT', '/guias/melonds', 'luis', { texto: '## Mi guía\n- Paso 1' })).status, 200);
+  assert.equal((await pedir('PUT', '/guias/melonds', 'ana', { texto: '## Mi guía\n- Paso 1\n- Paso 2' })).status, 200);
+  const editada = (await pedir('GET', '/guias/melonds', 'luis')).json;
+  assert.equal(editada.texto, '## Mi guía\n- Paso 1\n- Paso 2');
+  assert.equal(editada.editado_por, 'ana');
+  assert.equal(editada.ediciones, 2);
+  assert.ok(editada.base.length > 50);
+  // Consejos y votos
+  assert.equal((await pedir('POST', '/guias/melonds/consejos', 'luis', { texto: 'x', tipo: 'raro' })).status, 400);
+  const k1 = (await pedir('POST', '/guias/melonds/consejos', 'luis', { texto: 'Pon la escala x3', tipo: 'rendimiento' })).json.id;
+  const k2 = (await pedir('POST', '/guias/melonds/consejos', 'ana', { texto: 'El táctil va con el ratón', tipo: 'controles' })).json.id;
+  await pedir('PUT', `/guias/consejos/${k2}/util`, 'luis');
+  await pedir('PUT', `/guias/consejos/${k2}/util`, 'luis');
+  await pedir('PUT', `/guias/consejos/${k2}/util`, 'admin');
+  const conVotos = (await pedir('GET', '/guias/melonds', 'luis')).json.consejos;
+  assert.deepEqual(conVotos.map((k: { id: number; utiles: number; util: boolean }) => [k.id, k.utiles, k.util]), [[k2, 2, true], [k1, 0, false]]);
+  await pedir('DELETE', `/guias/consejos/${k2}/util`, 'luis');
+  assert.equal((await pedir('GET', '/guias/melonds', 'luis')).json.consejos[0].utiles, 1);
+  // Borrar: autor o colaborador
+  assert.equal((await pedir('DELETE', `/guias/consejos/${k1}`, 'ana')).status, 403);
+  assert.equal((await pedir('DELETE', `/guias/consejos/${k1}`, 'luis')).status, 200);
+  assert.equal((await pedir('DELETE', `/guias/consejos/${k2}`, 'admin')).status, 200);
+  // Volver a la base: solo colaborador
+  assert.equal((await pedir('DELETE', '/guias/melonds', 'ana')).status, 403);
+  assert.equal((await pedir('DELETE', '/guias/melonds', 'admin')).status, 200);
+  assert.equal((await pedir('GET', '/guias/melonds', 'luis')).json.del_grupo, false);
+  // Emuladores propios también tienen guía (vacía al principio)
+  await pedir('POST', '/emuladores', 'admin', { nombre: 'Mi Emu', sistemas: ['windows'] });
+  assert.equal((await pedir('GET', '/guias/mi-emu', 'luis')).json.texto, '');
+  assert.equal((await pedir('PUT', '/guias/mi-emu', 'luis', { texto: 'Se configura así' })).status, 200);
+  await pedir('DELETE', '/emuladores/mi-emu', 'admin');
+  assert.equal((await pedir('GET', '/guias/mi-emu', 'luis')).status, 404);
+});

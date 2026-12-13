@@ -204,6 +204,33 @@ const MIGRACIONES: string[] = [
   );
   CREATE INDEX tablon_fijado ON tablon(fijado) WHERE fijado = 1;
   `,
+  // 7: guías de los emuladores (texto que escribe el grupo) y consejos con votos
+  `
+  CREATE TABLE emulador_guias (
+    emulador    TEXT PRIMARY KEY,
+    texto       TEXT NOT NULL,
+    editado_por TEXT NOT NULL,
+    editado_en  TEXT NOT NULL DEFAULT (datetime('now')),
+    ediciones   INTEGER NOT NULL DEFAULT 1
+  );
+
+  CREATE TABLE emulador_consejos (
+    id          INTEGER PRIMARY KEY,
+    emulador    TEXT NOT NULL,
+    tipo        TEXT NOT NULL,
+    texto       TEXT NOT NULL,
+    usuario_id  INTEGER NOT NULL,
+    usuario     TEXT NOT NULL,
+    creado_en   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX emulador_consejos_emu ON emulador_consejos(emulador);
+
+  CREATE TABLE emulador_consejo_votos (
+    consejo_id  INTEGER NOT NULL REFERENCES emulador_consejos(id) ON DELETE CASCADE,
+    usuario_id  INTEGER NOT NULL,
+    PRIMARY KEY (consejo_id, usuario_id)
+  );
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

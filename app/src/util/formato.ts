@@ -42,3 +42,7 @@ export function colorDe(texto: string): string {
   for (const c of texto) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return `hsl(${h % 360} 32% 42%)`;
 }
+
+export function formatoHora(d: Date, h24: boolean, segundos: boolean): string {
+  return d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit', second: segundos ? '2-digit' : undefined, hour12: !h24 });
+}

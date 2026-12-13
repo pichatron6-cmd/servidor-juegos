@@ -14,6 +14,9 @@ import { Ficha } from './pantallas/Ficha.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
 import { Novedades } from './pantallas/Novedades.tsx';
 import { Administrar } from './pantallas/Administrar.tsx';
+import { PantallaAjustes } from './pantallas/Ajustes.tsx';
+import { useAjustes } from './estado/ajustes.ts';
+import { formatoHora } from './util/formato.ts';
 import { EditarConsola } from './pantallas/EditarConsola.tsx';
 import { Perfil } from './pantallas/Perfil.tsx';
 import { Subir } from './pantallas/Subir.tsx';
@@ -26,6 +29,7 @@ const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'descargas', texto: 'Descargas', icono: 'descargas' },
   { p: 'perfil', texto: 'Perfil', icono: 'perfil' },
   { p: 'administrar', texto: 'Administrar', icono: 'admin' },
+  { p: 'ajustes', texto: 'Ajustes', icono: 'ajustes' },
 ];
 
 const NIVEL: Record<string, string> = { admin: 'Admin', colaborador: 'Colaborador', editor: 'Puede subir', lector: 'Lector' };
@@ -87,12 +91,13 @@ export function Marco() {
 }
 
 function Reloj() {
+  const { reloj24, segundos } = useAjustes();
   const [ahora, setAhora] = useState(() => new Date());
   useEffect(() => {
-    const t = setInterval(() => setAhora(new Date()), 15_000);
+    const t = setInterval(() => setAhora(new Date()), segundos ? 1000 : 15_000);
     return () => clearInterval(t);
-  }, []);
-  return <span className="reloj">{ahora.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })}</span>;
+  }, [segundos]);
+  return <span className="reloj">{formatoHora(ahora, reloj24, segundos)}</span>;
 }
 
 function Pantalla({ vista }: { vista: Vista }) {
@@ -117,6 +122,8 @@ function Pantalla({ vista }: { vista: Vista }) {
       return <Perfil />;
     case 'administrar':
       return <Administrar />;
+    case 'ajustes':
+      return <PantallaAjustes />;
     case 'consola-editar':
       return <EditarConsola key={vista.slug} slug={vista.slug} />;
   }

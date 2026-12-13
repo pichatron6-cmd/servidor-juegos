@@ -55,6 +55,7 @@ Para quitarle el acceso: **Desactivar** en Administrar → Amigos, **Revocar** s
 | Descargas | Cola de descargas, subidas e instalaciones, y los juegos que hay en este PC. |
 | Perfil | Carpeta de juegos, cerrar sesión, desconectar el equipo. |
 | Administrar | Colaborador y admin: consolas, etiquetas y registro de actividad. Solo admin: cuentas, permisos y códigos de invitación. |
+| Ajustes | Para todos, solo en ese equipo: tema (Noche, Medianoche, Pizarra, Bosque, Vino), color de acento, tamaño de la interfaz y de las tarjetas, fondo con la imagen del juego, animaciones, reloj, pantalla al abrir y el **registro de la app** (descargas, subidas, instalaciones y errores, sin contraseñas ni códigos) para copiarlo si algo falla. |
 
 ## Cómo está hecha
 

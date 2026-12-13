@@ -1,5 +1,6 @@
 // Peticiones al servidor (RomM y el servicio propio) a través del conector.
 import { conexion, ErrorApp, olvidarToken, reconectar, SIN_SESION, token } from './plataforma.ts';
+import { registrar } from '../estado/registro.ts';
 
 export interface Opciones {
   metodo?: string;
@@ -57,6 +58,7 @@ export async function pedir<T = unknown>(ruta: string, o: Opciones = {}, reinten
       await reconectar().catch(() => {});
       return pedir(ruta, o, 1);
     }
+    registrar('error', `${o.metodo ?? 'GET'} ${ruta.split('?')[0]}: no se llega al servidor`);
     throw new ErrorApp('No se llega al servidor. Revisa tu conexión a internet.');
   }
   if (res.status === 401 && !o.anonimo && reintento === 0) {
@@ -65,7 +67,9 @@ export async function pedir<T = unknown>(ruta: string, o: Opciones = {}, reinten
   }
   if (!res.ok) {
     if (res.status === 401) alPerderSesion?.();
-    throw new ErrorApp(await mensajeDeError(res), res.status);
+    const m = await mensajeDeError(res);
+    registrar(res.status >= 500 ? 'error' : 'aviso', `${o.metodo ?? 'GET'} ${ruta.split('?')[0]} → ${res.status}: ${m}`);
+    throw new ErrorApp(m, res.status);
   }
   if (o.crudo) return res as T;
   if (res.status === 204) return undefined as T;

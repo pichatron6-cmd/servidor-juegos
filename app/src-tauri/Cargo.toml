@@ -40,3 +40,7 @@ codegen-units = 1
 lto = true
 opt-level = "s"
 strip = true
+
+[target.'cfg(windows)'.dependencies]
+# GetShortPathNameW: rutas sin tildes para los emuladores
+windows-sys = { version = "0.59", features = ["Win32_Storage_FileSystem"] }

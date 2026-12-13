@@ -454,6 +454,62 @@ pub fn borrar_juego_local(estado: State<'_, Estado>, rom_id: i64) -> Result<(), 
     })
 }
 
+/// melonDS y otros emuladores en Windows no abren rutas con tildes o ñ que les
+/// llegan por la línea de órdenes («This ROM file does not exist»). Se les pasa la
+/// ruta corta 8.3, que es ASCII; si el disco no guarda nombres cortos, un enlace
+/// duro sin tildes en la carpeta temporal (mismo disco). Si nada vale, la ruta tal cual.
+#[cfg(windows)]
+fn ruta_para_emulador(ruta: &Path) -> PathBuf {
+    let ascii = |p: &Path| p.to_string_lossy().is_ascii();
+    if ascii(ruta) {
+        return ruta.to_path_buf();
+    }
+    if let Some(corta) = ruta_corta(ruta).filter(|c| ascii(c)) {
+        return corta;
+    }
+    if ruta.is_file() {
+        let carpeta = std::env::temp_dir().join("el-baul-juegos");
+        let _ = std::fs::create_dir_all(&carpeta);
+        if let Some(carpeta) = ruta_corta(&carpeta).filter(|c| ascii(c)) {
+            let nombre: String = ruta
+                .file_name()
+                .map(|n| n.to_string_lossy().chars().map(|c| if c.is_ascii_alphanumeric() || ".-_ ()".contains(c) { c } else { '_' }).collect())
+                .unwrap_or_else(|| "juego".into());
+            let enlace = carpeta.join(nombre);
+            let _ = std::fs::remove_file(&enlace);
+            if std::fs::hard_link(ruta, &enlace).is_ok() {
+                return enlace;
+            }
+        }
+    }
+    ruta.to_path_buf()
+}
+
+#[cfg(not(windows))]
+fn ruta_para_emulador(ruta: &Path) -> PathBuf {
+    ruta.to_path_buf()
+}
+
+#[cfg(windows)]
+fn ruta_corta(ruta: &Path) -> Option<PathBuf> {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    use windows_sys::Win32::Storage::FileSystem::GetShortPathNameW;
+    let larga: Vec<u16> = ruta.as_os_str().encode_wide().chain(Some(0)).collect();
+    // SAFETY: larga acaba en 0 y el búfer tiene el tamaño que pide la propia función.
+    let n = unsafe { GetShortPathNameW(larga.as_ptr(), std::ptr::null_mut(), 0) };
+    if n == 0 {
+        return None;
+    }
+    let mut buf = vec![0u16; n as usize];
+    let m = unsafe { GetShortPathNameW(larga.as_ptr(), buf.as_mut_ptr(), n) };
+    if m == 0 || m >= n {
+        return None;
+    }
+    buf.truncate(m as usize);
+    Some(PathBuf::from(OsString::from_wide(&buf)))
+}
+
 /// Abre un juego descargado con su emulador. Para PC (sin emulador) abre la carpeta.
 #[tauri::command]
 pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: Option<String>, argumentos: Option<String>) -> Result<(), String> {
@@ -465,7 +521,7 @@ pub fn jugar(app: AppHandle, estado: State<'_, Estado>, rom_id: i64, emulador: O
     };
     let e = a.emuladores.get(&emu).ok_or("Instala primero su emulador en la pantalla Emuladores.")?;
     let exe = e.ejecutable.clone().ok_or("Falta indicar dónde está el programa del emulador (pantalla Emuladores).")?;
-    let juego = archivo_a_abrir(&emu, &j.ruta);
+    let juego = ruta_para_emulador(&archivo_a_abrir(&emu, &j.ruta));
     // Los emuladores que añade el grupo traen su plantilla de argumentos.
     let mut args = match argumentos.as_deref().map(str::trim).filter(|a| !a.is_empty()) {
         Some(plantilla) => argumentos_plantilla(plantilla, &juego),

@@ -15,6 +15,7 @@ import { estiloConsola, Fallo, Icono } from '../componentes/piezas.tsx';
 import { useApp, useConsolas, usePlataformas } from '../estado/contexto.tsx';
 import { haceCuanto } from '../util/formato.ts';
 import { describirActividad } from './Novedades.tsx';
+import { confirmar } from '../util/confirmar.ts';
 
 // RomM contesta en inglés: lo más habitual, en castellano.
 const TRADUCCIONES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
@@ -127,7 +128,7 @@ function Consolas() {
   }
 
   async function borrar(p: romm.Plataforma) {
-    if (!window.confirm(`¿Quitar ${romm.nombrePlataforma(p)} de la biblioteca? No tiene juegos; se borra también su carpeta vacía roms/${p.fs_slug}.`)) return;
+    if (!(await confirmar(`¿Quitar ${romm.nombrePlataforma(p)} de la biblioteca? No tiene juegos; se borra también su carpeta vacía roms/${p.fs_slug}.`))) return;
     setError(null);
     try {
       await romm.borrarPlataforma(p.id);
@@ -329,7 +330,7 @@ function Amigos() {
   }
 
   async function cambiarPermiso(u: romm.UsuarioRomm, p: Permiso) {
-    if (p === 'admin' && !window.confirm(`¿Hacer administrador a ${u.username}? Podrá crear cuentas, cambiar roles e invitar.`)) return;
+    if (p === 'admin' && !(await confirmar(`¿Hacer administrador a ${u.username}? Podrá crear cuentas, cambiar roles e invitar.`))) return;
     setError(null);
     try {
       await aplicarPermiso(u, p);
@@ -378,7 +379,7 @@ function Amigos() {
   }
 
   async function cambiarActivo(u: romm.UsuarioRomm) {
-    if (u.enabled && !window.confirm(`¿Desactivar a ${u.username}? No podrá entrar hasta que lo actives otra vez.`)) return;
+    if (u.enabled && !(await confirmar(`¿Desactivar a ${u.username}? No podrá entrar hasta que lo actives otra vez.`))) return;
     try {
       await romm.activarUsuario(u.id, !u.enabled);
     } catch (e) {
@@ -560,8 +561,8 @@ function Etiquetas() {
                     <button
                       className="boton texto peligro"
                       aria-label={`Borrar ${e.nombre}`}
-                      onClick={() => {
-                        if (window.confirm(`¿Borrar la etiqueta «${e.nombre}»?${e.juegos ? ` Se quitará de ${e.juegos} juegos.` : ''}`)) hacer(() => servicio.borrarEtiqueta(e.id));
+                      onClick={async () => {
+                        if (await confirmar(`¿Borrar la etiqueta «${e.nombre}»?${e.juegos ? ` Se quitará de ${e.juegos} juegos.` : ''}`)) hacer(() => servicio.borrarEtiqueta(e.id));
                       }}
                     >
                       Borrar

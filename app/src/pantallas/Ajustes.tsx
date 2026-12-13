@@ -5,6 +5,7 @@ import { ACENTOS, POR_DEFECTO, TEMAS, cambiarAjustes, restablecerAjustes, useAju
 import { borrarRegistro, registroComoTexto, useRegistro, type Nivel } from '../estado/registro.ts';
 import { enTauri } from '../api/plataforma.ts';
 import { formatoHora } from '../util/formato.ts';
+import { confirmar } from '../util/confirmar.ts';
 
 const NIVELES: Record<Nivel, string> = { error: 'Errores', aviso: 'Avisos', info: 'Información' };
 
@@ -102,7 +103,7 @@ export function PantallaAjustes() {
           className="boton texto"
           style={{ alignSelf: 'flex-start' }}
           disabled={JSON.stringify(a) === JSON.stringify(POR_DEFECTO)}
-          onClick={() => window.confirm('¿Volver a los ajustes de fábrica?') && restablecerAjustes()}
+          onClick={async () => (await confirmar('¿Volver a los ajustes de fábrica?')) && restablecerAjustes()}
         >
           Volver a los ajustes de fábrica
         </button>
@@ -159,7 +160,7 @@ function Registro() {
             Guardar como archivo
           </button>
         )}
-        <button className="boton texto peligro" disabled={!entradas.length} onClick={() => window.confirm('¿Borrar el registro?') && borrarRegistro()}>
+        <button className="boton texto peligro" disabled={!entradas.length} onClick={async () => (await confirmar('¿Borrar el registro?')) && borrarRegistro()}>
           Borrar
         </button>
       </div>

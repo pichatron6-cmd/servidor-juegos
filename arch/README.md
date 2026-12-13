@@ -4,8 +4,10 @@ Scripts que dejan listo un Arch Linux recién instalado con `archinstall` como s
 
 ## Antes de empezar
 
+> Con el pendrive de SRPS3 ([iso/README.md](../iso/README.md)) no hace falta nada de esto: el instalador deja Arch y `config.env` listos, y `srps3-terminar` ejecuta estos pasos.
+
 - Arch instalado con `archinstall` en el SSD del sistema: KDE Plasma, `linux-lts`, un usuario administrador con sudo (por ejemplo `admin`) y, si quieres snapshots, **Snapper**. No toques los discos de juegos en `archinstall`.
-- Dos discos (o más) para los juegos. **El paso 2 los borra.**
+- Discos para los juegos: con dos o más, RAID1; con uno, sin RAID; sin ninguno (`DISCOS_JUEGOS` vacío), en el disco del sistema. **El paso 2 los borra.**
 - La política de `tailscale-acl.hujson` pegada y guardada en https://login.tailscale.com/admin/acls (para el paso 6).
 
 ## Configurar el servidor con los scripts
@@ -34,7 +36,7 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | Paso | Qué hace |
 |---|---|
 | 01-base | Actualiza, instala paquetes, SSH, nombre y hora, desactiva la suspensión, TRIM y SMART. Opcional: paru, Steam y mandos. |
-| 02-discos | Crea el pool btrfs RAID1 con la etiqueta `juegos` en `/srv/juegos` (pide escribir BORRAR) y los subvolúmenes `biblioteca`, `bios`, `partidas` y `personal`. Si el pool ya existe, no formatea. |
+| 02-discos | Crea el pool btrfs (RAID1 con dos discos o más, sin RAID con uno, o un subvolumen del disco del sistema si `DISCOS_JUEGOS` está vacío) con la etiqueta `juegos` en `/srv/juegos` (pide escribir BORRAR) y los subvolúmenes `biblioteca`, `bios`, `partidas` y `personal`. Si el pool ya existe, no formatea. |
 | 03-usuarios | Grupo `jugadores`, una cuenta por persona, carpetas de consolas y permisos (lo común para el grupo, lo personal solo para su dueño, y escritura para RomM). |
 | 04-samba | Comparte `biblioteca`, `bios` (solo lectura), `partidas` y `personal`; contraseñas de red; cortafuegos (solo casa y Tailscale). |
 | 05-docker | Docker con registros limitados. Docker (y Samba, en el paso 4) no arrancan si el pool de juegos no está montado, para no escribir en el SSD del sistema. |

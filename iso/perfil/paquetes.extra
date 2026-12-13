@@ -1,0 +1,4 @@
+# Paquetes que se añaden al ISO en vivo de SRPS3 (además de los de releng)
+# Menús del instalador (whiptail)
+libnewt
+git

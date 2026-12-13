@@ -102,6 +102,8 @@ func nuevoProxy(destino *url.URL, marcar marcador, clave string) http.Handler {
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
 			log.Printf("[proxy] %s %s: %v", r.Method, r.URL.Path, err)
 			w.Header().Set("Content-Type", "application/json")
+			// Para que la app distinga "no hay nadie en esa dirección" de un 502 del servidor
+			w.Header().Set("X-Conector-Error", "1")
 			w.WriteHeader(http.StatusBadGateway)
 			_ = json.NewEncoder(w).Encode(map[string]string{"error": "No se llega al servidor: " + err.Error()})
 		},

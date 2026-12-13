@@ -204,6 +204,9 @@ async fn comprobar(estado: &Estado, c: &Conexion) -> Result<serde_json::Value, S
         .send()
         .await
         .map_err(|e| format!("No se llega al servidor: {e}"))?;
+    if res.headers().contains_key("x-conector-error") {
+        return Err("No hay ningún servidor de la biblioteca en esa dirección. Comprueba que el servidor está encendido y, si ha cambiado de dirección, pulsa «Cambiar dirección o invitación».".into());
+    }
     if !res.status().is_success() {
         return Err(format!(
             "El servidor responde, pero no encuentra el servicio de la biblioteca ({}).",

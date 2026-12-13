@@ -16,6 +16,22 @@ if [[ ! -f /etc/docker/daemon.json ]]; then
 }
 CONF
 fi
+# Redes internas de Docker en otro rango (DOCKER_RED_BASE en config.env): hace falta
+# si la red de casa usa 172.16-31.x, como la Default Switch de Hyper-V; si no, la
+# red de un contenedor puede chocar con la de casa y el servidor deja de contestar.
+if [[ -n "${DOCKER_RED_BASE:-}" ]]; then
+  instalar jq
+  base=${DOCKER_RED_BASE%/*}; a=${base%%.*}; resto=${base#*.}; b=${resto%%.*}
+  tmp=$(mktemp)
+  jq --arg pool "$DOCKER_RED_BASE" --arg bip "$a.$((b + 1)).0.1/24" \
+    '. + {"bip": $bip, "default-address-pools": [{"base": $pool, "size": 24}]}' /etc/docker/daemon.json > "$tmp"
+  if ! cmp -s "$tmp" /etc/docker/daemon.json; then
+    install -m 644 "$tmp" /etc/docker/daemon.json
+    amarillo "Redes de Docker en $DOCKER_RED_BASE: si ya había contenedores, vuelve a crearlos (paso 7)."
+    systemctl is-active -q docker && systemctl restart docker
+  fi
+  rm -f "$tmp"
+fi
 # Docker no arranca sin el pool de juegos montado: si falta un disco o no se
 # monta, RomM no escribe en carpetas vacías del SSD del sistema.
 mkdir -p /etc/systemd/system/docker.service.d

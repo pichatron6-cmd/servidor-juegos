@@ -21,7 +21,19 @@ verde() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 [[ $EUID -eq 0 ]] || { echo "Ejecuta como root"; exit 1; }
 loadkeys es 2>/dev/null || true
 
+# Modo sin preguntas (pruebas en VM): srps3-instalar --respuestas archivo
+# El archivo define DISCO, JUEGOS (rutas /dev separadas por espacios), NOMBRE,
+# ADMIN, CLAVE, PERSONAS, ZONA, RED, ESCRITORIO (si/no) y, opcional, CLAVE_SSH
+# (clave pública para el administrador) y REINICIAR (si/no). Ver iso/README.md.
+RESPUESTAS=""
+if [[ "${1:-}" == "--respuestas" ]]; then
+  RESPUESTAS=${2:?falta el archivo de respuestas}
+  [[ -f $RESPUESTAS ]] || { echo "No existe $RESPUESTAS"; exit 1; }
+fi
+CLAVE_SSH=""; REINICIAR=si
+
 # ---------------------------------------------------------------- Bienvenida
+if [[ -z $RESPUESTAS ]]; then
 w --title "Bienvenido a SRPS3" --yes-button "Empezar" --no-button "Ir a la terminal" --yesno \
 "SRPS3 convierte este PC en el servidor de juegos de casa (y, si quieres, también en un PC para jugar y para el día a día).
 
@@ -32,6 +44,8 @@ El instalador:
 
 Necesitas conexión a Internet (cable o Wi-Fi)." 20 74 || { clear; echo "Para abrir el instalador: srps3-instalar"; exit 0; }
 
+fi
+
 if [[ ! -d /sys/firmware/efi ]]; then
   aviso "Este PC ha arrancado el pendrive en modo BIOS antiguo (Legacy/CSM).
 
@@ -41,6 +55,7 @@ fi
 
 # ---------------------------------------------------------------- Red
 hay_red() { curl -fsS --max-time 8 -o /dev/null https://archlinux.org; }
+[[ -n $RESPUESTAS ]] && ! hay_red && { echo "Sin Internet"; exit 1; }
 until hay_red; do
   op=$(w --title "Sin conexión a Internet" --menu "No hay Internet. Con cable suele funcionar solo: conecta el cable y pulsa Reintentar." 15 70 3 \
     wifi "Conectar a una red Wi-Fi" \
@@ -89,6 +104,7 @@ por_id() {
   echo "$d"
 }
 
+if [[ -z $RESPUESTAS ]]; then
 opciones=(); for d in "${DISCOS[@]}"; do opciones+=("$d" "$(describir "$d")"); done
 DISCO=$(w --title "Disco del sistema" --menu "¿En qué disco se instala SRPS3? Mejor un SSD (con 120 GB basta).
 TODO LO QUE TENGA SE BORRARÁ." 20 76 8 "${opciones[@]}") || salir
@@ -105,9 +121,11 @@ if (( ${#opciones[@]} )); then
 Se borran en el primer inicio, cuando lo vuelvas a confirmar." 20 76 8 "${opciones[@]}") || salir
   [[ -n "$sel" ]] && mapfile -t JUEGOS <<< "$sel"
 fi
+fi  # (discos, interactivo)
 JUEGOS_ID=(); for d in "${JUEGOS[@]}"; do JUEGOS_ID+=("$(por_id "$d")"); done
 
 # ---------------------------------------------------------------- Datos
+if [[ -z $RESPUESTAS ]]; then
 NOMBRE=$(w --title "Nombre del equipo" --inputbox "Nombre del servidor en casa y en Tailscale (minúsculas, sin espacios):" 9 70 "srps3") || salir
 NOMBRE=$(echo "$NOMBRE" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-'); NOMBRE=${NOMBRE:-srps3}
 
@@ -150,6 +168,14 @@ w --title "Resumen" --yes-button "Instalar" --no-button "Cancelar" --yesno "$res
 confirma=$(w --title "Última confirmación" --inputbox "Se borrará TODO lo que hay en $DISCO.
 Escribe BORRAR para seguir:" 10 70) || salir
 [[ "$confirma" == "BORRAR" ]] || salir
+else
+  # shellcheck source=/dev/null
+  source "$RESPUESTAS"
+  C1=$CLAVE
+  : "${DISCO:?}" "${NOMBRE:?}" "${ADMIN:?}" "${C1:?}" "${PERSONAS:?}" "${ZONA:?}" "${RED:?}" "${ESCRITORIO:?}"
+  read -r -a JUEGOS <<< "${JUEGOS:-}"
+  JUEGOS_ID=(); for d in "${JUEGOS[@]}"; do JUEGOS_ID+=("$(por_id "$d")"); done
+fi
 
 # ---------------------------------------------------------------- Instalación
 clear
@@ -185,6 +211,12 @@ mount -o fmask=0077,dmask=0077 "$P1" /mnt/boot
 verde "Instalando el sistema (varios minutos, según la conexión)"
 PAQUETES=(base linux-lts linux-firmware amd-ucode intel-ucode btrfs-progs sudo openssh networkmanager
   nano vim git man-db man-pages-es bash-completion terminus-font)
+# Si es una máquina virtual, sus herramientas (IP visible desde el anfitrión, apagado limpio)
+case $(systemd-detect-virt 2>/dev/null) in
+  microsoft) PAQUETES+=(hyperv) ;;
+  kvm|qemu) PAQUETES+=(qemu-guest-agent) ;;
+  oracle) PAQUETES+=(virtualbox-guest-utils-nox) ;;
+esac
 if [[ $ESCRITORIO == si ]]; then
   PAQUETES+=(plasma-meta sddm konsole dolphin kate ark spectacle gwenview okular kcalc
     pipewire pipewire-pulse wireplumber noto-fonts noto-fonts-emoji xdg-user-dirs)
@@ -244,6 +276,9 @@ echo '%wheel ALL=(ALL:ALL) ALL' > /etc/sudoers.d/10-wheel
 chmod 440 /etc/sudoers.d/10-wheel
 
 systemctl enable NetworkManager sshd fstrim.timer
+for s in hv_kvp_daemon hv_vss_daemon qemu-guest-agent vboxservice; do
+  systemctl list-unit-files "$s.service" >/dev/null 2>&1 && systemctl enable "$s" 2>/dev/null || true
+done
 if [[ $ESCRITORIO == si ]]; then
   systemctl enable sddm
   # Entrada directa a Plasma en la sesión del administrador la primera vez
@@ -280,6 +315,12 @@ poner ESCRITORIO_MAC "$ESCRITORIO"
 poner PC_DIARIO "$ESCRITORIO"
 chmod 600 "$CONF"
 arch-chroot /mnt chown -R "$ADMIN:$ADMIN" "/home/$ADMIN/servidor-juegos"
+if [[ -n "$CLAVE_SSH" ]]; then
+  install -d -m 700 "$CASA/.ssh"
+  echo "$CLAVE_SSH" > "$CASA/.ssh/authorized_keys"
+  chmod 600 "$CASA/.ssh/authorized_keys"
+  arch-chroot /mnt chown -R "$ADMIN:$ADMIN" "/home/$ADMIN/.ssh"
+fi
 
 verde "Primer inicio: terminar la instalación"
 install -d /mnt/var/lib/srps3
@@ -310,6 +351,11 @@ umount -R /mnt
 trap - ERR
 set +e
 
+if [[ -n $RESPUESTAS ]]; then
+  echo "SRPS3 instalado en $DISCO."
+  [[ $REINICIAR == si ]] && reboot
+  exit 0
+fi
 whiptail --backtitle "$FONDO" --title "SRPS3 instalado" --msgbox \
 "¡Listo! SRPS3 está instalado en $DISCO.
 

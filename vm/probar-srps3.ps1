@@ -1,13 +1,15 @@
 ﻿# Prueba la ISO de SRPS3 en una VM nueva de Hyper-V, sin tocar la VM servidor-juegos:
 # arranca el pendrive virtual, instala SRPS3 sin preguntas (srps3-instalar --respuestas),
 # arranca el sistema instalado y comprueba que todo está en su sitio.
-#   powershell -ExecutionPolicy Bypass -File vm\probar-srps3.ps1 [-Iso ruta.iso] [-Escritorio si|no] [-Rehacer]
+#   powershell -ExecutionPolicy Bypass -File vm\probar-srps3.ps1 [-Iso ruta.iso] [-Escritorio si|no] [-Rehacer] [-MemoriaGB 2]
+# -MemoriaGB: RAM de la VM (6 por defecto; con 2 basta si la otra VM está encendida y no queda más).
 # Sin -Iso, baja la última "SRPS3 (pruebas)" de Releases con gh (gh auth login antes).
 # Necesita Hyper-V activo y el usuario en el grupo "Administradores de Hyper-V".
 param(
     [string]$Iso,
     [ValidateSet('si', 'no')][string]$Escritorio = 'no',
-    [switch]$Rehacer
+    [switch]$Rehacer,
+    [ValidateRange(2, 64)][int]$MemoriaGB = 6
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\comun.ps1"
@@ -74,7 +76,7 @@ New-Item -ItemType Directory -Force "$Carpeta\discos" | Out-Null
 New-VHD -Path "$Carpeta\discos\sistema.vhdx" -SizeBytes 60GB -Dynamic | Out-Null
 New-VHD -Path "$Carpeta\discos\juegos1.vhdx" -SizeBytes 30GB -Dynamic | Out-Null
 New-VHD -Path "$Carpeta\discos\juegos2.vhdx" -SizeBytes 30GB -Dynamic | Out-Null
-New-VM -Name $NombreVM -Generation 2 -MemoryStartupBytes 6GB -Path $Carpeta `
+New-VM -Name $NombreVM -Generation 2 -MemoryStartupBytes ($MemoriaGB * 1GB) -Path $Carpeta `
        -VHDPath "$Carpeta\discos\sistema.vhdx" -SwitchName 'Default Switch' | Out-Null
 Set-VM -Name $NombreVM -ProcessorCount 4 -StaticMemory -AutomaticCheckpointsEnabled $false -AutomaticStopAction ShutDown
 Set-VMFirmware -VMName $NombreVM -EnableSecureBoot Off

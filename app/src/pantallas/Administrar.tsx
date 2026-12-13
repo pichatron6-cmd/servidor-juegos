@@ -671,6 +671,9 @@ const NOMBRE_TIPO: Record<string, string> = {
   'consola-editada': 'Consolas cambiadas',
   'consola-restablecida': 'Consolas restablecidas',
   'consola-borrada': 'Consolas quitadas',
+  sugerencia: 'Juegos pedidos',
+  'sugerencia-estado': 'Respuestas a peticiones',
+  'partida-compartida': 'Partidas compartidas',
 };
 
 // ---------------------------------------------------------------- Invitaciones

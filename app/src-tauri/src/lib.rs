@@ -121,6 +121,7 @@ pub fn run() {
             partidas::partidas_bajar,
             partidas::partidas_fijar_carpeta,
             partidas::partidas_abrir_copias,
+            partidas::partida_juego_bajar,
             emuladores::instalar_emulador,
             emuladores::fijar_ejecutable_emulador,
             emuladores::quitar_emulador,

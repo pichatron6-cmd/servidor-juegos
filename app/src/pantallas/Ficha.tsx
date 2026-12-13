@@ -8,6 +8,7 @@ import * as servicio from '../api/servicio.ts';
 import { Avatar, Cargando, Fallo, Icono, Imagen, Portada, Progreso } from '../componentes/piezas.tsx';
 import { emuladorPreferido, useApp, useCola, useConsolas, useEmuladores, useEtiquetas, useLocales } from '../estado/contexto.tsx';
 import { bytes, colorDe, haceCuanto } from '../util/formato.ts';
+import { PartidasJuego } from '../componentes/PartidasJuego.tsx';
 import { useFondo } from '../componentes/Fondo.tsx';
 import { EditarDatos } from './Subir.tsx';
 
@@ -286,6 +287,8 @@ export function Ficha({ romId }: { romId: number }) {
               </div>
             </div>
           )}
+
+          <PartidasJuego romId={r.id} />
 
           <div className="col" style={{ gap: 6 }}>
             <h3>Notas del grupo</h3>

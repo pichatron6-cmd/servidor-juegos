@@ -48,8 +48,9 @@ Para quitarle el acceso: **Desactivar** en Administrar → Amigos, **Revocar** s
 |---|---|
 | Inicio | Una tarjeta por consola con su número de juegos, novedades de la semana y si su emulador está instalado. Buscar en todas. |
 | Catálogo de una consola | Portadas, búsqueda, filtros por etiquetas del grupo, por quién lo subió y por "descargados en este PC", orden. Botón para subir un juego de esa consola. |
-| Ficha | Descargar (con pausa y reanudación), Jugar, ver en la carpeta, borrar del PC, etiquetas del grupo, notas, emulador recomendado, BIOS, ajustes que funcionan. Editores: Editar datos. Admin: Destacar. |
+| Ficha | Descargar (con pausa y reanudación), Jugar, ver en la carpeta, borrar del PC, etiquetas del grupo, notas, emulador recomendado, BIOS, ajustes que funcionan, partidas guardadas (subir un archivo, compartirlo con el grupo, bajarlo). Editores: Editar datos. Admin: Destacar. |
 | Novedades | Destacado de la semana, subidos recientemente y actividad del grupo. |
+| Sugerencias | Pedir juegos para el baúl, votarlos y comentarlos. Pestañas Pedidas, Aceptadas, Ya en el baúl y Rechazadas. Colaboradores y admin: aceptar, rechazar o marcar como subido enlazando el juego. |
 | Subir juego | Asistente en 4 pasos: Archivos (se sube en segundo plano por trozos de 10 MB y se reanuda si se corta, incluso tras cerrar la app), Identificar (IGDB y ScreenScraper a través de RomM), Imágenes (portada de las fuentes o la tuya) e Información (título, descripción, etiquetas, emulador, ajustes y nota). |
 | Emuladores | Instalar o actualizar en un clic desde GitHub, o indicar dónde está su programa si se instaló a mano. |
 | Descargas | Cola de descargas, subidas e instalaciones, y los juegos que hay en este PC. |

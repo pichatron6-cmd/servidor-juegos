@@ -13,6 +13,7 @@ import { Emuladores } from './pantallas/Emuladores.tsx';
 import { Ficha } from './pantallas/Ficha.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
 import { Novedades } from './pantallas/Novedades.tsx';
+import { Sugerencias } from './pantallas/Sugerencias.tsx';
 import { Administrar } from './pantallas/Administrar.tsx';
 import { PantallaAjustes } from './pantallas/Ajustes.tsx';
 import { useAjustes } from './estado/ajustes.ts';
@@ -24,6 +25,7 @@ import { Subir } from './pantallas/Subir.tsx';
 const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'inicio', texto: 'Inicio', icono: 'inicio' },
   { p: 'novedades', texto: 'Novedades', icono: 'novedades' },
+  { p: 'sugerencias', texto: 'Sugerencias', icono: 'idea' },
   { p: 'subir', texto: 'Subir juego', icono: 'subir' },
   { p: 'emuladores', texto: 'Emuladores', icono: 'emuladores' },
   { p: 'descargas', texto: 'Descargas', icono: 'descargas' },
@@ -112,6 +114,8 @@ function Pantalla({ vista }: { vista: Vista }) {
       return <Ficha key={vista.rom} romId={vista.rom} />;
     case 'novedades':
       return <Novedades />;
+    case 'sugerencias':
+      return <Sugerencias />;
     case 'subir':
       return <Subir plataformaInicial={vista.plataforma} />;
     case 'emuladores':

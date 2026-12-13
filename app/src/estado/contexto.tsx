@@ -14,6 +14,7 @@ export type Vista =
   | { p: 'catalogo'; plataforma: number }
   | { p: 'ficha'; rom: number }
   | { p: 'novedades' }
+  | { p: 'sugerencias' }
   | { p: 'subir'; plataforma?: number }
   | { p: 'emuladores' }
   | { p: 'descargas' }
@@ -40,7 +41,7 @@ export function ProveedorApp({ yo, app, salir, children }: { yo: servicio.Yo; ap
   const ir = useCallback((v: Vista) => {
     setPila((p) => {
       // Las secciones del menú empiezan una pila nueva.
-      if (['inicio', 'novedades', 'subir', 'emuladores', 'descargas', 'perfil', 'administrar', 'ajustes'].includes(v.p)) return [v];
+      if (['inicio', 'novedades', 'sugerencias', 'subir', 'emuladores', 'descargas', 'perfil', 'administrar', 'ajustes'].includes(v.p)) return [v];
       return [...p, v];
     });
     document.querySelector('.principal')?.scrollTo(0, 0);

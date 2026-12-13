@@ -50,7 +50,7 @@ const fetchFalso: typeof fetch = async (entrada, init) => {
   throw new Error(`URL inesperada en el test: ${url}`);
 };
 
-function montar(tsConfigurado = true, extra: { imagenes?: string; libreria?: string } = {}) {
+function montar(tsConfigurado = true, extra: { imagenes?: string; libreria?: string; partidas?: string } = {}) {
   const db = abrirDB(':memory:');
   const { app, emuladores } = crearApp({
     db,
@@ -73,7 +73,7 @@ function montar(tsConfigurado = true, extra: { imagenes?: string; libreria?: str
     const crudo = cuerpo instanceof Uint8Array;
     if (crudo) headers['content-type'] = 'image/png';
     const res = await app.request(`/extra${ruta}`, { method: metodo, headers, body: cuerpo === undefined ? undefined : crudo ? cuerpo : JSON.stringify(cuerpo) });
-    if ((res.headers.get('content-type') ?? '').startsWith('image/')) return { status: res.status, json: null, bytes: new Uint8Array(await res.arrayBuffer()) };
+    if (/^(image\/|application\/octet-stream)/.test(res.headers.get('content-type') ?? '')) return { status: res.status, json: null, bytes: new Uint8Array(await res.arrayBuffer()) };
     const txt = await res.text();
     return { status: res.status, json: txt ? JSON.parse(txt) : null };
   };
@@ -321,4 +321,68 @@ test('consolas: catálogo, cambios del grupo, consolas nuevas, imagen y guías',
   assert.equal((await pedir('DELETE', '/consolas/switch2/carpeta', 'admin')).status, 204);
   assert.equal(existsSync(join(lib, 'roms', 'switch2')), false);
   assert.equal((await pedir('GET', '/consolas', 'luis')).json.switch2, undefined);
+});
+
+test('sugerencias: pedir, repetidas, votos, comentarios y estados', async () => {
+  const { pedir } = montar();
+  const s = await pedir('POST', '/sugerencias', 'luis', { titulo: 'Okami', consola: 'ps2', comentario: 'Un clásico' });
+  assert.equal(s.status, 201);
+  assert.equal(s.json.votos, 1);
+  assert.equal(s.json.votada, true);
+  // repetida (sin acentos ni mayúsculas)
+  const rep = await pedir('POST', '/sugerencias', 'ana', { titulo: 'ÓKAMI' });
+  assert.equal(rep.status, 409);
+  assert.equal(rep.json.id, s.json.id);
+  // votar y quitar voto
+  assert.equal((await pedir('PUT', `/sugerencias/${s.json.id}/voto`, 'ana')).json.votos, 2);
+  assert.equal((await pedir('PUT', `/sugerencias/${s.json.id}/voto`, 'ana')).json.votos, 2);
+  assert.equal((await pedir('DELETE', `/sugerencias/${s.json.id}/voto`, 'ana')).json.votos, 1);
+  // comentarios
+  const k = await pedir('POST', `/sugerencias/${s.json.id}/comentarios`, 'ana', { texto: 'Yo también' });
+  assert.equal(k.status, 201);
+  assert.equal((await pedir('GET', `/sugerencias/${s.json.id}/comentarios`, 'luis')).json.length, 1);
+  assert.equal((await pedir('DELETE', `/sugerencias/comentarios/${k.json.id}`, 'luis')).status, 403);
+  // estados: solo colaborador o admin
+  assert.equal((await pedir('PATCH', `/sugerencias/${s.json.id}`, 'ana', { estado: 'aceptada' })).status, 403);
+  assert.equal((await pedir('PATCH', `/sugerencias/${s.json.id}`, 'admin', { estado: 'subida' })).status, 400);
+  const sub = await pedir('PATCH', `/sugerencias/${s.json.id}`, 'admin', { estado: 'subida', rom_id: 4, respuesta: 'Ya está' });
+  assert.equal(sub.json.estado, 'subida');
+  assert.equal(sub.json.rom_id, 4);
+  const lista = await pedir('GET', '/sugerencias?estado=subida', 'luis');
+  assert.equal(lista.json.sugerencias.length, 1);
+  assert.equal(lista.json.cuentas.subida, 1);
+  assert.equal((await pedir('GET', '/sugerencias?estado=x', 'luis')).status, 400);
+  // borrar: el autor ya no puede (no está abierta); un admin sí
+  assert.equal((await pedir('DELETE', `/sugerencias/${s.json.id}`, 'luis')).status, 403);
+  assert.equal((await pedir('DELETE', `/sugerencias/${s.json.id}`, 'admin')).status, 204);
+  // una rechazada no bloquea volver a pedirla
+  const otra = await pedir('POST', '/sugerencias', 'luis', { titulo: 'Ico' });
+  await pedir('PATCH', `/sugerencias/${otra.json.id}`, 'admin', { estado: 'rechazada', respuesta: 'No cabe' });
+  assert.equal((await pedir('POST', '/sugerencias', 'ana', { titulo: 'ico' })).status, 201);
+});
+
+test('partidas de un juego: subir, compartir, bajar y borrar', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'partidas-'));
+  const { pedir } = montar(true, { partidas: dir });
+  const datos = new Uint8Array([1, 2, 3, 4, 5]);
+  const sub = await pedir('POST', '/partidas-juego/7?nombre=..%2F..%2Fmemcard.ps2&nota=Final', 'luis', datos);
+  assert.equal(sub.status, 201);
+  assert.equal(sub.json.nombre, 'memcard.ps2');
+  assert.equal(sub.json.tamano, 5);
+  assert.equal(sub.json.compartida, false);
+  // otro no la ve hasta que se comparte
+  assert.equal((await pedir('GET', '/partidas-juego/7', 'ana')).json.length, 0);
+  assert.equal((await pedir('GET', `/partidas-juego/archivo/${sub.json.id}`, 'ana')).status, 404);
+  assert.equal((await pedir('PATCH', `/partidas-juego/archivo/${sub.json.id}`, 'ana', { compartida: true })).status, 403);
+  assert.equal((await pedir('PATCH', `/partidas-juego/archivo/${sub.json.id}`, 'luis', { compartida: true })).json.compartida, true);
+  assert.equal((await pedir('GET', '/partidas-juego/7', 'ana')).json.length, 1);
+  const bajada = await pedir('GET', `/partidas-juego/archivo/${sub.json.id}`, 'ana');
+  assert.equal(bajada.status, 200);
+  assert.deepEqual(bajada.bytes, datos);
+  // vacío no
+  assert.equal((await pedir('POST', '/partidas-juego/7?nombre=x', 'luis', new Uint8Array())).status, 400);
+  // borrar: otro no, el dueño sí
+  assert.equal((await pedir('DELETE', `/partidas-juego/archivo/${sub.json.id}`, 'ana')).status, 403);
+  assert.equal((await pedir('DELETE', `/partidas-juego/archivo/${sub.json.id}`, 'luis')).status, 204);
+  assert.equal((await pedir('GET', '/partidas-juego/7', 'luis')).json.length, 0);
 });

@@ -56,8 +56,9 @@ export function EditarConsola({ slug }: { slug: string }) {
   const [hecho, setHecho] = useState(false);
 
   useEffect(() => {
-    if (!b && consolas.data) setB(borradorDe(slug, consolas.data[slug], p?.name));
-  }, [b, consolas.data, slug, p?.name]);
+    // Sin isFetching, una consola recién creada saldría con los valores por defecto de la caché vieja
+    if (!b && consolas.data && !consolas.isFetching) setB(borradorDe(slug, consolas.data[slug], p?.name));
+  }, [b, consolas.data, consolas.isFetching, slug, p?.name]);
 
   if (consolas.error) return <Fallo error={consolas.error} />;
   if (!b) return <Cargando />;

@@ -114,8 +114,8 @@ function Consolas() {
     try {
       await romm.anadirPlataforma(slug);
       await servicio.guardarConsola(slug, { nombre: nueva.nombre.trim(), corto: nueva.corto.trim() || null, color: nueva.color });
-      qc.invalidateQueries({ queryKey: ['plataformas'] });
-      qc.invalidateQueries({ queryKey: ['consolas'] });
+      // Esperar a tener las consolas nuevas: el editor saca su borrador de ellas
+      await Promise.all([qc.refetchQueries({ queryKey: ['plataformas'] }), qc.refetchQueries({ queryKey: ['consolas'] })]);
       setNueva({ nombre: '', carpeta: '', corto: '', color: '#7f8fa6' });
       setCarpetaTocada(false);
       ir({ p: 'consola-editar', slug });
@@ -325,7 +325,7 @@ function Amigos() {
     } else if (p === 'jugar') {
       await romm.ponerGrupo(u.id, null);
     }
-    await servicio.ponerRol(u.id, u.username, p === 'colaborador' ? 'colaborador' : null);
+    await servicio.ponerRol(u.id, u.username, p === 'colaborador' ? 'colaborador' : null, p);
   }
 
   async function cambiarPermiso(u: romm.UsuarioRomm, p: Permiso) {

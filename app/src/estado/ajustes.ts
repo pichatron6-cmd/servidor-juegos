@@ -44,7 +44,7 @@ export const TEMAS: Record<Tema, { nombre: string; vars: Record<string, string> 
   },
   bosque: {
     nombre: 'Bosque',
-    vars: { '--fondo': '#0f1512', '--barra': '#0a0f0c', '--tarjeta': '#16201b', '--tarjeta-2': '#1c2822', '--borde': '#22302a', '--borde-2': '#2a3a33' },
+    vars: { '--fondo': '#0c1a12', '--barra': '#07120b', '--lateral': '#0f1f16', '--tarjeta': '#14281c', '--tarjeta-2': '#1a3324', '--borde': '#22412e', '--borde-2': '#2b4e38' },
   },
   vino: {
     nombre: 'Vino',

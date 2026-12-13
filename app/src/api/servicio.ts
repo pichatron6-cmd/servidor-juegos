@@ -164,8 +164,8 @@ export interface Rol {
   nivel: 'colaborador';
 }
 export const roles = () => pedir<Rol[]>('/extra/roles');
-export const ponerRol = (usuarioId: number, usuario: string, nivel: 'colaborador' | null) =>
-  pedir(`/extra/roles/${usuarioId}`, { metodo: 'PUT', cuerpo: { usuario, nivel } });
+export const ponerRol = (usuarioId: number, usuario: string, nivel: 'colaborador' | null, permiso?: 'jugar' | 'subir' | 'colaborador' | 'admin') =>
+  pedir(`/extra/roles/${usuarioId}`, { metodo: 'PUT', cuerpo: { usuario, nivel, permiso } });
 
 export interface PaginaActividad {
   entradas: Actividad[];

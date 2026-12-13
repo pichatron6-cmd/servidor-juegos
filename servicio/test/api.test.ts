@@ -163,6 +163,21 @@ test('subida, emulador, notas, resumen y novedades', async () => {
   assert.equal((await pedir('GET', '/juegos/20', 'luis')).json.info, null);
 });
 
+test('ajuste de portada: lo ponen los editores y lo ve todo el grupo', async () => {
+  const { pedir } = montar();
+  assert.deepEqual((await pedir('GET', '/juegos/portadas', 'luis')).json, {});
+  assert.equal((await pedir('PUT', '/juegos/30/portada', 'luis', { modo: 'rellenar' })).status, 403);
+  assert.equal((await pedir('PUT', '/juegos/30/portada', 'ana', { modo: 'estirar' })).status, 400);
+  assert.equal((await pedir('PUT', '/juegos/30/portada', 'ana', { modo: 'rellenar', zoom: 5 })).status, 400);
+  const puesta = await pedir('PUT', '/juegos/30/portada', 'ana', { modo: 'rellenar', zoom: 1.4, x: 50, y: 20 });
+  assert.equal(puesta.status, 200);
+  assert.deepEqual((await pedir('GET', '/juegos/portadas', 'luis')).json, { '30': { modo: 'rellenar', zoom: 1.4, x: 50, y: 20 } });
+  await pedir('PUT', '/juegos/30/portada', 'ana', { modo: 'encajar' });
+  assert.deepEqual((await pedir('GET', '/juegos/portadas', 'luis')).json['30'], { modo: 'encajar', zoom: 1, x: 50, y: 50 });
+  assert.equal((await pedir('DELETE', '/juegos/30/portada', 'ana')).status, 204);
+  assert.deepEqual((await pedir('GET', '/juegos/portadas', 'luis')).json, {});
+});
+
 test('invitaciones con la API de Tailscale', async () => {
   const { pedir } = montar();
   assert.equal((await pedir('POST', '/invitaciones', 'ana', { para: 'Luis' })).status, 403);

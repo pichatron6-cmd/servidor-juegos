@@ -5,7 +5,7 @@ import * as nucleo from '../api/nucleo.ts';
 import { enTauri } from '../api/plataforma.ts';
 import * as romm from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
-import { Avatar, Cargando, Fallo, Icono, Imagen, Portada, Progreso } from '../componentes/piezas.tsx';
+import { AJUSTE_POR_DEFECTO, Avatar, Cargando, Fallo, Icono, Imagen, Portada, Progreso, usePortadas } from '../componentes/piezas.tsx';
 import { emuladorPreferido, useApp, useCola, useConsolas, useEmuladores, useEtiquetas, useLocales } from '../estado/contexto.tsx';
 import { bytes, colorDe, haceCuanto } from '../util/formato.ts';
 import { PartidasJuego } from '../componentes/PartidasJuego.tsx';
@@ -29,6 +29,7 @@ export function Ficha({ romId }: { romId: number }) {
   const [partidas, setPartidas] = useState<nucleo.AntesDeJugar | null>(null);
   const [nota, setNota] = useState('');
   const [elegido, setElegido] = useState<string | null>(null);
+  const [ajustando, setAjustando] = useState(false);
 
   if (rom.isLoading) return <Cargando />;
   if (rom.error || !rom.data) return <Fallo error={rom.error ?? 'No existe ese juego'} reintentar={() => rom.refetch()} />;
@@ -115,7 +116,18 @@ export function Ficha({ romId }: { romId: number }) {
       )}
       <div className="ficha">
         <div className="col" style={{ gap: 10 }}>
-          <Portada rom={r} grande />
+          {ajustando ? (
+            <AjustarPortada rom={r} alTerminar={() => setAjustando(false)} />
+          ) : (
+            <>
+              <Portada rom={r} grande />
+              {servicio.puede(yo, 'editor') && (r.path_cover_large || r.path_cover_small) && (
+                <button className="boton" onClick={() => setAjustando(true)}>
+                  Ajustar portada
+                </button>
+              )}
+            </>
+          )}
         </div>
         <div className="col" style={{ gap: 18 }}>
           <div className="col" style={{ gap: 10 }}>
@@ -323,5 +335,71 @@ export function Ficha({ romId }: { romId: number }) {
         </div>
       </div>
     </>
+  );
+}
+
+/** Elegir cómo se ve la portada en su recuadro: entera o llenándolo, con zoom y enfoque. */
+function AjustarPortada({ rom, alTerminar }: { rom: romm.Rom; alTerminar: () => void }) {
+  const qc = useQueryClient();
+  const portadas = usePortadas();
+  const guardado = portadas.data?.[rom.id];
+  const [a, setA] = useState<servicio.AjustePortada>(guardado ?? AJUSTE_POR_DEFECTO);
+  const [error, setError] = useState<string | null>(null);
+  const [guardando, setGuardando] = useState(false);
+
+  async function hacer(f: () => Promise<unknown>) {
+    setError(null);
+    setGuardando(true);
+    try {
+      await f();
+      await qc.invalidateQueries({ queryKey: ['portadas'] });
+      alTerminar();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  const modo = (m: servicio.ModoPortada, titulo: string, texto: string) => (
+    <button className={`opcion-portada${a.modo === m ? ' elegida' : ''}`} aria-pressed={a.modo === m} onClick={() => setA({ ...a, modo: m })}>
+      <b>{titulo}</b>
+      <span className="pequeno tenue">{texto}</span>
+    </button>
+  );
+
+  return (
+    <div className="col ajustar-portada" style={{ gap: 12 }}>
+      <Portada rom={rom} grande ajuste={a} />
+      {modo('encajar', 'Encajar entera', 'Se ve toda la imagen; el hueco se rellena con la misma imagen difuminada.')}
+      {modo('rellenar', 'Rellenar el recuadro', 'La imagen ocupa todo el recuadro y se recortan los bordes.')}
+      <label className="col" style={{ gap: 4 }}>
+        <span className="pequeno tenue">Zoom: {Math.round(a.zoom * 100)} %</span>
+        <input type="range" min={1} max={3} step={0.05} value={a.zoom} onChange={(e) => setA({ ...a, zoom: Number(e.target.value) })} />
+      </label>
+      <label className="col" style={{ gap: 4 }}>
+        <span className="pequeno tenue">Izquierda · derecha</span>
+        <input type="range" min={0} max={100} step={1} value={a.x} onChange={(e) => setA({ ...a, x: Number(e.target.value) })} />
+      </label>
+      <label className="col" style={{ gap: 4 }}>
+        <span className="pequeno tenue">Arriba · abajo</span>
+        <input type="range" min={0} max={100} step={1} value={a.y} onChange={(e) => setA({ ...a, y: Number(e.target.value) })} />
+      </label>
+      <span className="pequeno tenue">Lo verá así todo el grupo, en todas las pantallas.</span>
+      {error && <div className="error-caja">{error}</div>}
+      <div className="fila" style={{ flexWrap: 'wrap' }}>
+        <button className="boton primario" disabled={guardando} onClick={() => hacer(() => servicio.ponerPortada(rom.id, a))}>
+          Guardar
+        </button>
+        <button className="boton texto" disabled={guardando} onClick={alTerminar}>
+          Cancelar
+        </button>
+        {guardado && (
+          <button className="boton texto" disabled={guardando} onClick={() => hacer(() => servicio.quitarAjustePortada(rom.id))}>
+            Volver al ajuste normal
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

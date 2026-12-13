@@ -163,6 +163,16 @@ export const ponerEmulador = (romId: number, emulador: string | null, ajustes: s
   pedir(`/extra/juegos/${romId}/emulador`, { metodo: 'PUT', cuerpo: { emulador, ajustes } });
 export const marcarSubido = (romId: number, nombre: string, consola: string) =>
   pedir(`/extra/juegos/${romId}/subido`, { metodo: 'POST', cuerpo: { nombre, consola } });
+export type ModoPortada = 'encajar' | 'rellenar';
+export interface AjustePortada {
+  modo: ModoPortada;
+  zoom: number;
+  x: number;
+  y: number;
+}
+export const portadas = () => pedir<Record<string, AjustePortada>>('/extra/juegos/portadas');
+export const ponerPortada = (romId: number, a: AjustePortada) => pedir<AjustePortada>(`/extra/juegos/${romId}/portada`, { metodo: 'PUT', cuerpo: a });
+export const quitarAjustePortada = (romId: number) => pedir(`/extra/juegos/${romId}/portada`, { metodo: 'DELETE' });
 export const crearNota = (romId: number, texto: string) => pedir<Nota>(`/extra/juegos/${romId}/notas`, { metodo: 'POST', cuerpo: { texto } });
 export const borrarNota = (id: number) => pedir(`/extra/juegos/notas/${id}`, { metodo: 'DELETE' });
 

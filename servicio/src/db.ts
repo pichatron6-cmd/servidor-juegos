@@ -231,6 +231,18 @@ const MIGRACIONES: string[] = [
     PRIMARY KEY (consejo_id, usuario_id)
   );
   `,
+  // 2: cómo se coloca la portada de cada juego en su recuadro (igual para todos)
+  `
+  CREATE TABLE juego_portada (
+    rom_id          INTEGER PRIMARY KEY,
+    modo            TEXT NOT NULL CHECK (modo IN ('encajar', 'rellenar')),
+    zoom            REAL NOT NULL DEFAULT 1,
+    x               REAL NOT NULL DEFAULT 50,
+    y               REAL NOT NULL DEFAULT 50,
+    actualizado_por TEXT,
+    actualizado_en  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

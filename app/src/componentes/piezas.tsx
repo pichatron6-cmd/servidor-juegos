@@ -1,5 +1,8 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
 import { urlImagen } from '../api/http.ts';
+import * as servicio from '../api/servicio.ts';
+import type { AjustePortada } from '../api/servicio.ts';
 import type { Rom } from '../api/romm.ts';
 import { fijarNombresConsolas, tituloRom } from '../api/romm.ts';
 import { colorDe, inicial, porcentaje } from '../util/formato.ts';
@@ -127,12 +130,54 @@ export function Imagen({ ruta, alt, className }: { ruta: string | null | undefin
   return url ? <img src={url} alt={alt} className={className} loading="lazy" /> : null;
 }
 
-export function Portada({ rom, local, grande }: { rom: Rom; local?: boolean; grande?: boolean }) {
+/** Cómo se coloca la portada de cada juego en su recuadro (lo decide el grupo). */
+export const usePortadas = () => useQuery({ queryKey: ['portadas'], queryFn: servicio.portadas, staleTime: 5 * 60_000, retry: false });
+
+export const AJUSTE_POR_DEFECTO: AjustePortada = { modo: 'encajar', zoom: 1, x: 50, y: 50 };
+
+/** Estilo de la imagen principal: entera o llenando el recuadro, con zoom y punto de enfoque. */
+export function estiloAjuste(a: AjustePortada): CSSProperties {
+  const origen = `${a.x}% ${a.y}%`;
+  return {
+    objectFit: a.modo === 'rellenar' ? 'cover' : 'contain',
+    objectPosition: origen,
+    transform: a.zoom !== 1 ? `scale(${a.zoom})` : undefined,
+    transformOrigin: origen,
+  };
+}
+
+/**
+ * Imagen de portada dentro de un recuadro de forma fija: detrás va la misma
+ * imagen difuminada, así una caja de DS o una captura cuadrada se ven enteras
+ * sin dejar bandas vacías.
+ */
+export function ImagenPortada({ ruta, alt, ajuste }: { ruta: string | null | undefined; alt: string; ajuste: AjustePortada }) {
+  const [url, setUrl] = useState<string | null>(null);
+  useEffect(() => {
+    let vivo = true;
+    setUrl(null);
+    if (ruta) urlImagen(ruta).then((u) => vivo && setUrl(u)).catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [ruta]);
+  if (!url) return null;
+  return (
+    <>
+      <img src={url} alt="" aria-hidden="true" className="portada-difuminada" loading="lazy" />
+      <img src={url} alt={alt} className="portada-principal" style={estiloAjuste(ajuste)} loading="lazy" />
+    </>
+  );
+}
+
+export function Portada({ rom, local, grande, ajuste }: { rom: Rom; local?: boolean; grande?: boolean; ajuste?: AjustePortada }) {
+  const portadas = usePortadas();
   const ruta = (grande ? rom.path_cover_large : rom.path_cover_small) || rom.path_cover_large || rom.path_cover_small;
+  const a = ajuste ?? portadas.data?.[rom.id] ?? AJUSTE_POR_DEFECTO;
   return (
     <div className="portada" style={{ background: colorDe(rom.fs_name) }}>
       <span className="sin-imagen">{tituloRom(rom)}</span>
-      <Imagen ruta={ruta} alt={`Portada de ${tituloRom(rom)}`} />
+      <ImagenPortada ruta={ruta} alt={`Portada de ${tituloRom(rom)}`} ajuste={a} />
       {local && <span className="marca-local">En este PC</span>}
     </div>
   );

@@ -30,7 +30,8 @@ export function normalizar(t: string): string {
 
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function Sugerencias() {
+/** Con `incrustado` va dentro del tablón: sin título propio. */
+export function Sugerencias({ incrustado = false }: { incrustado?: boolean }) {
   const qc = useQueryClient();
   const plataformas = usePlataformas();
   const consolas = useConsolas();
@@ -79,11 +80,15 @@ export function Sugerencias() {
   const cuentas = todas.data?.cuentas;
 
   return (
-    <div className="col" style={{ gap: 18, maxWidth: 980 }}>
-      <div>
-        <h1>Sugerencias</h1>
+    <div className="col" style={{ gap: 18, maxWidth: incrustado ? undefined : 980 }}>
+      {incrustado ? (
         <span className="tenue">Pide los juegos que quieras en el baúl y vota los que piden los demás. Los más votados salen primero.</span>
-      </div>
+      ) : (
+        <div>
+          <h1>Sugerencias</h1>
+          <span className="tenue">Pide los juegos que quieras en el baúl y vota los que piden los demás. Los más votados salen primero.</span>
+        </div>
+      )}
 
       <section className="tarjeta col" style={{ gap: 10 }}>
         <h2>Pedir un juego</h2>

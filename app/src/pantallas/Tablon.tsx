@@ -11,6 +11,8 @@ import { Avatar, Cargando, Fallo, Icono } from '../componentes/piezas.tsx';
 import { useApp } from '../estado/contexto.tsx';
 import { haceCuanto } from '../util/formato.ts';
 import { confirmar } from '../util/confirmar.ts';
+import { UltimasNovedades } from './Novedades.tsx';
+import { Sugerencias } from './Sugerencias.tsx';
 
 const MAX = 2000;
 const claveVisto = (usuario: number) => `baul.tablon.visto.${usuario}`;
@@ -64,7 +66,40 @@ function Texto({ texto }: { texto: string }) {
   );
 }
 
-export function Tablon() {
+export type PestanaTablon = 'mensajes' | 'pedidos';
+
+/**
+ * Tablón, novedades y sugerencias en una sola pantalla: a la izquierda los
+ * mensajes del grupo (o los pedidos de juegos) y a la derecha las 10 últimas
+ * novedades, que llevan a cada juego.
+ */
+export function Tablon({ pestana: inicial = 'mensajes' }: { pestana?: PestanaTablon }) {
+  const [pestana, setPestana] = useState<PestanaTablon>(inicial);
+  return (
+    <>
+      <div className="col" style={{ gap: 4 }}>
+        <h1>Tablón</h1>
+        <span className="tenue">Mensajes del grupo, pedidos de juegos y lo último que ha pasado en el baúl.</span>
+      </div>
+      <div className="tablon">
+        <div className="col tablon-principal" style={{ gap: 14 }}>
+          <div className="chips" role="tablist" aria-label="Qué ver en el tablón">
+            <button role="tab" aria-selected={pestana === 'mensajes'} className={`chip${pestana === 'mensajes' ? ' activa' : ''}`} onClick={() => setPestana('mensajes')}>
+              Mensajes
+            </button>
+            <button role="tab" aria-selected={pestana === 'pedidos'} className={`chip${pestana === 'pedidos' ? ' activa' : ''}`} onClick={() => setPestana('pedidos')}>
+              Pedidos de juegos
+            </button>
+          </div>
+          {pestana === 'mensajes' ? <Mensajes /> : <Sugerencias incrustado />}
+        </div>
+        <UltimasNovedades />
+      </div>
+    </>
+  );
+}
+
+function Mensajes() {
   const { yo } = useApp();
   const qc = useQueryClient();
   const [limite, setLimite] = useState(50);
@@ -103,12 +138,7 @@ export function Tablon() {
   const fijadosIds = new Set(datos.data?.fijados.map((m) => m.id));
   return (
     <>
-      <div className="col" style={{ gap: 4 }}>
-        <h1>Tablón</h1>
-        <span className="tenue">Para lo que queráis decir al grupo: quedar para jugar, avisar de algo, pedir ayuda…</span>
-      </div>
-
-      <section className="tarjeta col" style={{ gap: 10, maxWidth: 820 }}>
+      <section className="tarjeta col" style={{ gap: 10 }}>
         <div className="fila" style={{ alignItems: 'flex-start' }}>
           <Avatar nombre={yo.nombre} />
           <textarea
@@ -141,7 +171,7 @@ export function Tablon() {
       {datos.error && <Fallo error={datos.error} reintentar={() => datos.refetch()} />}
 
       {!!datos.data?.fijados.length && (
-        <div className="col" style={{ gap: 8, maxWidth: 820 }}>
+        <div className="col" style={{ gap: 8 }}>
           <h3>Fijados</h3>
           {datos.data.fijados.map((m) => (
             <TarjetaMensaje key={`f${m.id}`} m={m} nuevo={false} alCambiar={recargar} />
@@ -149,7 +179,7 @@ export function Tablon() {
         </div>
       )}
 
-      <div className="col" style={{ gap: 8, maxWidth: 820 }}>
+      <div className="col" style={{ gap: 8 }}>
         {datos.data && datos.data.mensajes.length === 0 && <div className="vacio">Aún no ha escrito nadie. ¡Rompe el hielo!</div>}
         {datos.data?.mensajes
           .filter((m) => !fijadosIds.has(m.id))

@@ -56,6 +56,12 @@ export function rutasJuegos(db: DB, emuladoresValidos: () => Set<string>) {
     return c.json(salida);
   });
 
+  // Ajuste de portada de todos los juegos que lo tienen (es poco: se pide de una vez).
+  r.get('/portadas', (c) => {
+    const filas = db.prepare('SELECT rom_id, modo, zoom, x, y FROM juego_portada').all() as Array<{ rom_id: number; modo: string; zoom: number; x: number; y: number }>;
+    return c.json(Object.fromEntries(filas.map((f) => [f.rom_id, { modo: f.modo, zoom: f.zoom, x: f.x, y: f.y }])));
+  });
+
   // ---- Notas (antes que /:romId para que no choquen las rutas) ----
   r.patch('/notas/:id', async (c) => {
     const id = entero(c.req.param('id'), 'id');
@@ -130,6 +136,35 @@ export function rutasJuegos(db: DB, emuladoresValidos: () => Set<string>) {
     return c.json({ rom_id: romId, emulador, ajustes });
   });
 
+  // Cómo se coloca la portada en su recuadro: entera (encajar) o llenándolo
+  // (rellenar), con zoom y punto de enfoque. Lo ve todo el grupo (editores).
+  r.put('/:romId/portada', requiere('editor'), async (c) => {
+    const romId = entero(c.req.param('romId'), 'romId');
+    const b = await cuerpo(c);
+    if (b.modo !== 'encajar' && b.modo !== 'rellenar') error(400, 'modo tiene que ser encajar o rellenar');
+    const num = (v: unknown, nombre: string, min: number, max: number, def: number) => {
+      if (v === undefined || v === null) return def;
+      const n = Number(v);
+      if (!Number.isFinite(n) || n < min || n > max) error(400, `${nombre} tiene que estar entre ${min} y ${max}`);
+      return n;
+    };
+    const zoom = num(b.zoom, 'zoom', 1, 3, 1);
+    const x = num(b.x, 'x', 0, 100, 50);
+    const y = num(b.y, 'y', 0, 100, 50);
+    db.prepare(
+      `INSERT INTO juego_portada (rom_id, modo, zoom, x, y, actualizado_por) VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(rom_id) DO UPDATE SET modo = excluded.modo, zoom = excluded.zoom, x = excluded.x, y = excluded.y,
+         actualizado_por = excluded.actualizado_por, actualizado_en = datetime('now')`,
+    ).run(romId, b.modo as string, zoom, x, y, c.get('usuario').nombre);
+    return c.json({ rom_id: romId, modo: b.modo, zoom, x, y });
+  });
+
+  r.delete('/:romId/portada', requiere('editor'), (c) => {
+    const romId = entero(c.req.param('romId'), 'romId');
+    db.prepare('DELETE FROM juego_portada WHERE rom_id = ?').run(romId);
+    return c.body(null, 204);
+  });
+
   // La app lo llama al terminar el asistente de subida.
   r.post('/:romId/subido', requiere('editor'), async (c) => {
     const romId = entero(c.req.param('romId'), 'romId');
@@ -168,7 +203,7 @@ export function rutasJuegos(db: DB, emuladoresValidos: () => Set<string>) {
   r.delete('/:romId', requiere('admin'), (c) => {
     const romId = entero(c.req.param('romId'), 'romId');
     enTransaccion(db, () => {
-      for (const t of ['juego_etiquetas', 'juego_info', 'notas', 'destacados', 'actividad'])
+      for (const t of ['juego_etiquetas', 'juego_info', 'juego_portada', 'notas', 'destacados', 'actividad'])
         db.prepare(`DELETE FROM ${t} WHERE rom_id = ?`).run(romId);
     });
     return c.body(null, 204);

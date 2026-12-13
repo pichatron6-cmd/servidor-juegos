@@ -14,8 +14,6 @@ import { Descargas } from './pantallas/Descargas.tsx';
 import { Emuladores } from './pantallas/Emuladores.tsx';
 import { Ficha } from './pantallas/Ficha.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
-import { Novedades } from './pantallas/Novedades.tsx';
-import { Sugerencias } from './pantallas/Sugerencias.tsx';
 import { Tablon, ultimoVisto } from './pantallas/Tablon.tsx';
 import { Guias } from './pantallas/Guias.tsx';
 import { Administrar } from './pantallas/Administrar.tsx';
@@ -25,12 +23,11 @@ import { formatoHora } from './util/formato.ts';
 import { EditarConsola } from './pantallas/EditarConsola.tsx';
 import { Perfil } from './pantallas/Perfil.tsx';
 import { Subir } from './pantallas/Subir.tsx';
+import { VerMas } from './pantallas/VerMas.tsx';
 
 const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'inicio', texto: 'Inicio', icono: 'inicio' },
-  { p: 'novedades', texto: 'Novedades', icono: 'novedades' },
   { p: 'tablon', texto: 'Tablón', icono: 'tablon' },
-  { p: 'sugerencias', texto: 'Sugerencias', icono: 'idea' },
   { p: 'subir', texto: 'Subir juego', icono: 'subir' },
   { p: 'emuladores', texto: 'Emuladores', icono: 'emuladores' },
   { p: 'guias', texto: 'Guías', icono: 'libro' },
@@ -47,12 +44,19 @@ export function Marco() {
   const { lista } = useCola();
   const [caido, setCaido] = useState(false);
   const activas = lista.filter((t) => t.estado === 'en_curso').length;
-  const seccion = vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' ? 'inicio' : vista.p === 'consola-editar' ? 'administrar' : vista.p;
+  const seccion =
+    vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' || vista.p === 'todo'
+      ? 'inicio'
+      : vista.p === 'consola-editar'
+        ? 'administrar'
+        : vista.p === 'novedades' || vista.p === 'sugerencias'
+          ? 'tablon'
+          : vista.p;
   const menu = MENU.filter((m) => (m.p !== 'subir' || yo.nivel !== 'lector') && (m.p !== 'administrar' || servicio.puede(yo, 'colaborador')));
 
   // Aviso de mensajes nuevos en el tablón (los propios no cuentan: al publicar se abre el tablón).
   const tablon = useQuery({ queryKey: ['tablon-ultimo'], queryFn: servicio.tablonUltimo, refetchInterval: 60_000, retry: false });
-  const sinLeer = vista.p !== 'tablon' && (tablon.data?.ultimo ?? 0) > ultimoVisto(yo.id);
+  const sinLeer = seccion !== 'tablon' && (tablon.data?.ultimo ?? 0) > ultimoVisto(yo.id);
 
   useEffect(() => escuchar('conexion-perdida', () => setCaido(true)), []);
   useTeclado({ atras });
@@ -124,12 +128,14 @@ function Pantalla({ vista }: { vista: Vista }) {
       return <Catalogo key={vista.plataforma} plataforma={vista.plataforma} />;
     case 'ficha':
       return <Ficha key={vista.rom} romId={vista.rom} />;
+    case 'todo':
+      return <VerMas key={vista.que} que={vista.que} />;
+    // Novedades y sugerencias viven ahora dentro del tablón.
     case 'novedades':
-      return <Novedades />;
-    case 'sugerencias':
-      return <Sugerencias />;
     case 'tablon':
-      return <Tablon />;
+      return <Tablon key="mensajes" />;
+    case 'sugerencias':
+      return <Tablon key="pedidos" pestana="pedidos" />;
     case 'guias':
       return <Guias key={vista.emulador ?? ''} emulador={vista.emulador} />;
     case 'subir':

@@ -24,7 +24,8 @@ export type Vista =
   | { p: 'administrar' }
   | { p: 'ajustes' }
   | { p: 'consola-editar'; slug: string }
-  | { p: 'buscar'; texto: string };
+  | { p: 'buscar'; texto: string }
+  | { p: 'todo'; que: 'pc' | 'consolas' | 'juegos' };
 
 interface Contexto {
   vista: Vista;

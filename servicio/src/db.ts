@@ -176,6 +176,20 @@ const MIGRACIONES: string[] = [
   );
   CREATE INDEX partidas_juego_rom ON partidas_juego(rom_id, id DESC);
   `,
+  // 5: emuladores que el grupo añade a mano (los que no están en el catálogo)
+  `
+  CREATE TABLE emuladores_propios (
+    id          TEXT PRIMARY KEY,
+    nombre      TEXT NOT NULL,
+    web         TEXT,
+    github      TEXT,
+    sistemas    TEXT NOT NULL,
+    argumentos  TEXT,
+    nota        TEXT,
+    creado_por  TEXT NOT NULL,
+    creado_en   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

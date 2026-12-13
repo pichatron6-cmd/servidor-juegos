@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { versionLegible } from './Emuladores.tsx';
+import { validarEmulador, versionLegible } from './Emuladores.tsx';
 
 describe('versionLegible', () => {
   it('recorta los hashes y quita «latest»', () => {
@@ -7,5 +7,20 @@ describe('versionLegible', () => {
     expect(versionLegible('latest')).toBe('');
     expect(versionLegible('v2.4.0')).toBe('v2.4.0');
     expect(versionLegible(null)).toBe('');
+  });
+});
+
+describe('validarEmulador', () => {
+  const base = { nombre: 'Mesen', web: 'https://mesen.ca', github: null, sistemas: ['windows'], argumentos: null, nota: null };
+  it('acepta un emulador completo', () => {
+    expect(validarEmulador(base)).toBeNull();
+    expect(validarEmulador({ ...base, github: 'https://github.com/SourMesen/Mesen2', argumentos: '--fullscreen {juego}' })).toBeNull();
+  });
+  it('explica qué falta', () => {
+    expect(validarEmulador({ ...base, nombre: ' ' })).toMatch(/nombre/);
+    expect(validarEmulador({ ...base, sistemas: [] })).toMatch(/sistema/);
+    expect(validarEmulador({ ...base, web: 'mesen.ca' })).toMatch(/http/);
+    expect(validarEmulador({ ...base, github: 'no vale' })).toMatch(/usuario\/repositorio/);
+    expect(validarEmulador({ ...base, argumentos: '--fullscreen' })).toMatch(/\{juego\}/);
   });
 });

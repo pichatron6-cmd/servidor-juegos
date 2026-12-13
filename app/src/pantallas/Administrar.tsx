@@ -674,6 +674,9 @@ const NOMBRE_TIPO: Record<string, string> = {
   sugerencia: 'Juegos pedidos',
   'sugerencia-estado': 'Respuestas a peticiones',
   'partida-compartida': 'Partidas compartidas',
+  'emulador-anadido': 'Emuladores añadidos',
+  'emulador-editado': 'Emuladores cambiados',
+  'emulador-quitado': 'Emuladores quitados',
 };
 
 // ---------------------------------------------------------------- Invitaciones

@@ -41,6 +41,12 @@ export function describirActividad(a: Actividad, nombres?: Map<number, string>):
       if (a.detalle?.estado === 'subida') return `${a.usuario} marcó ${pedido} como ya subido`;
       return `${a.usuario} volvió a abrir la petición de ${pedido}`;
     }
+    case 'emulador-anadido':
+      return `${a.usuario} añadió el emulador ${a.detalle?.nombre ?? '?'}`;
+    case 'emulador-editado':
+      return `${a.usuario} cambió el emulador ${a.detalle?.nombre ?? '?'}`;
+    case 'emulador-quitado':
+      return `${a.usuario} quitó el emulador ${a.detalle?.nombre ?? '?'}`;
     case 'partida-compartida':
       return `${a.usuario} compartió una partida guardada de ${juego}`;
     case 'invitacion':

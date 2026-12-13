@@ -54,7 +54,7 @@ export const quitarEmulador = (id: string) => llamar('quitar_emulador', { id });
 export const locales = () => llamar<Locales>('locales');
 export const fijarCarpetaJuegos = (ruta: string) => llamar('fijar_carpeta_juegos', { ruta });
 export const borrarJuegoLocal = (romId: number) => llamar('borrar_juego_local', { romId });
-export const jugar = (romId: number, emulador: string | null) => llamar('jugar', { romId, emulador });
+export const jugar = (romId: number, emulador: string | null, argumentos?: string | null) => llamar('jugar', { romId, emulador, argumentos: argumentos ?? null });
 
 export interface InfoArchivo {
   ruta: string;

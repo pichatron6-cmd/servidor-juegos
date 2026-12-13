@@ -14,6 +14,32 @@ export interface Emulador {
   sistemas: Sistema[];
   necesita: string | null;
   descargas?: Partial<Record<Sistema, string>>;
+  /** Solo en los emuladores añadidos por el grupo. */
+  propio?: boolean;
+  /** Cómo se le pasa el juego al programa; `{juego}` es la ruta. Por defecto, solo la ruta. */
+  argumentos?: string | null;
+  nota?: string | null;
+}
+
+/** Emuladores que el grupo ha añadido a mano. */
+export function emuladoresPropios(db: DB): Emulador[] {
+  const filas = db.prepare('SELECT * FROM emuladores_propios ORDER BY nombre COLLATE NOCASE').all() as Array<Record<string, string | null>>;
+  return filas.map((f) => ({
+    id: f.id!,
+    nombre: f.nombre!,
+    web: f.web ?? '',
+    github: f.github,
+    sistemas: JSON.parse(f.sistemas!) as Sistema[],
+    necesita: null,
+    propio: true,
+    argumentos: f.argumentos,
+    nota: f.nota,
+  }));
+}
+
+/** Todos los emuladores: los del catálogo y los propios. */
+export function todosLosEmuladores(db: DB, catalogo: Catalogo): Emulador[] {
+  return [...catalogo.emuladores, ...emuladoresPropios(db)];
 }
 
 export interface Catalogo {
@@ -120,14 +146,27 @@ export function crearComprobador(db: DB, catalogo: Catalogo, opciones: { githubT
   }
 
   async function comprobarTodos(): Promise<void> {
-    for (const e of catalogo.emuladores) await comprobarUno(e);
+    for (const e of todosLosEmuladores(db, catalogo)) await comprobarUno(e);
   }
 
   function listar() {
     const versiones = new Map(
       (db.prepare('SELECT * FROM emulador_versiones').all() as Array<Record<string, string | null>>).map((f) => [f.emulador!, f]),
     );
-    return catalogo.emuladores.map((e) => {
+    // Consolas que el grupo ha cambiado: su lista de emuladores manda sobre la del catálogo.
+    const cambiadas = new Map(
+      (db.prepare('SELECT slug, emuladores FROM consolas_info WHERE emuladores IS NOT NULL').all() as Array<{ slug: string; emuladores: string }>).map((f) => [
+        f.slug,
+        JSON.parse(f.emuladores) as string[],
+      ]),
+    );
+    const consolasDe = (id: string) => {
+      const slugs = new Set<string>();
+      for (const [slug, c] of Object.entries(catalogo.consolas)) if (!cambiadas.has(slug) && c.emulador === id) slugs.add(slug);
+      for (const [slug, lista] of cambiadas) if (lista.includes(id)) slugs.add(slug);
+      return [...slugs].sort();
+    };
+    return todosLosEmuladores(db, catalogo).map((e) => {
       const v = versiones.get(e.id);
       return {
         id: e.id,
@@ -135,9 +174,11 @@ export function crearComprobador(db: DB, catalogo: Catalogo, opciones: { githubT
         web: e.web,
         sistemas: e.sistemas,
         necesita: e.necesita,
-        consolas: Object.entries(catalogo.consolas)
-          .filter(([, c]) => c.emulador === e.id)
-          .map(([slug]) => slug),
+        consolas: consolasDe(e.id),
+        propio: !!e.propio,
+        github: e.propio && typeof e.github === 'string' ? e.github : null,
+        argumentos: e.argumentos ?? null,
+        nota: e.nota ?? null,
         version: v?.version ?? null,
         publicada_en: v?.publicada_en ?? null,
         pagina_version: v?.pagina ?? null,
@@ -156,5 +197,5 @@ export function crearComprobador(db: DB, catalogo: Catalogo, opciones: { githubT
     temporizador.unref();
   }
 
-  return { comprobarTodos, listar, programar };
+  return { comprobarTodos, comprobarUno, listar, programar };
 }

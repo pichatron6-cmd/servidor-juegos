@@ -46,6 +46,13 @@ const fetchFalso: typeof fetch = async (entrada, init) => {
         { name: 'pcsx2-v2.8.2-macos-Qt.tar.xz', browser_download_url: 'https://x/m.tar.xz', size: 30 },
       ],
     });
+  if (url === 'https://api.github.com/repos/amigo/miemu/releases/latest')
+    return Response.json({
+      tag_name: 'v1.0',
+      html_url: 'https://github.com/amigo/miemu/releases/tag/v1.0',
+      published_at: '2026-12-01T00:00:00Z',
+      assets: [{ name: 'miemu-windows-x64.zip', browser_download_url: 'https://x/miemu.zip', size: 5 }],
+    });
   if (url.startsWith('https://api.github.com/')) return new Response('limite', { status: 403 });
   throw new Error(`URL inesperada en el test: ${url}`);
 };
@@ -385,4 +392,51 @@ test('partidas de un juego: subir, compartir, bajar y borrar', async () => {
   assert.equal((await pedir('DELETE', `/partidas-juego/archivo/${sub.json.id}`, 'ana')).status, 403);
   assert.equal((await pedir('DELETE', `/partidas-juego/archivo/${sub.json.id}`, 'luis')).status, 204);
   assert.equal((await pedir('GET', '/partidas-juego/7', 'luis')).json.length, 0);
+});
+
+test('emuladores propios: añadir, usar en consolas y juegos, cambiar y quitar', async () => {
+  const { pedir } = montar();
+  const nuevo = { nombre: 'Mi Emu', web: 'https://miemu.org', github: 'https://github.com/amigo/miemu', sistemas: ['windows', 'linux'], argumentos: '--fullscreen {juego}', consolas: ['ps2'] };
+  assert.equal((await pedir('POST', '/emuladores', 'ana', nuevo)).status, 403);
+  assert.equal((await pedir('POST', '/emuladores', 'luis', nuevo)).status, 403);
+  assert.equal((await pedir('POST', '/emuladores', 'admin', { ...nuevo, nombre: 'PCSX2' })).status, 409);
+  assert.equal((await pedir('POST', '/emuladores', 'admin', { ...nuevo, argumentos: '--fullscreen' })).status, 400);
+  assert.equal((await pedir('POST', '/emuladores', 'admin', { ...nuevo, sistemas: [] })).status, 400);
+  assert.equal((await pedir('POST', '/emuladores', 'admin', { ...nuevo, github: 'no es un repo' })).status, 400);
+  const creado = await pedir('POST', '/emuladores', 'admin', nuevo);
+  assert.equal(creado.status, 201);
+  assert.equal(creado.json.id, 'mi-emu');
+  assert.equal(creado.json.propio, true);
+  assert.equal(creado.json.argumentos, '--fullscreen {juego}');
+  assert.equal(creado.json.version, 'v1.0');
+  assert.equal(creado.json.github, 'amigo/miemu');
+  assert.deepEqual(creado.json.descargas.map((d: { sistema: string }) => d.sistema), ['windows']);
+  assert.deepEqual(creado.json.consolas, ['ps2']);
+  // La consola lo tiene detrás del recomendado, y un juego lo puede usar.
+  assert.deepEqual((await pedir('GET', '/consolas', 'ana')).json.ps2.emuladores, ['pcsx2', 'mi-emu']);
+  assert.equal((await pedir('PUT', '/consolas/snes', 'admin', { emuladores: ['mi-emu'] })).status, 200);
+  assert.equal((await pedir('PUT', '/juegos/30/emulador', 'ana', { emulador: 'mi-emu' })).status, 200);
+  const lista = (await pedir('GET', '/emuladores', 'ana')).json;
+  assert.equal(lista.find((e: { id: string }) => e.id === 'pcsx2').propio, false);
+  assert.deepEqual(lista.find((e: { id: string }) => e.id === 'mi-emu').consolas, ['ps2', 'snes']);
+  // Cambiar
+  assert.equal((await pedir('PATCH', '/emuladores/pcsx2', 'admin', { nombre: 'x' })).status, 403);
+  const solo = await pedir('PATCH', '/emuladores/mi-emu', 'admin', { consolas: ['snes', 'n64'] });
+  assert.deepEqual(solo.json.consolas, ['n64', 'snes']);
+  assert.deepEqual((await pedir('GET', '/consolas', 'ana')).json.ps2.emuladores, ['pcsx2']);
+  const cambiado = await pedir('PATCH', '/emuladores/mi-emu', 'admin', { nombre: 'Mi Emu Pro', github: null, argumentos: null });
+  assert.equal(cambiado.status, 200);
+  assert.equal(cambiado.json.nombre, 'Mi Emu Pro');
+  assert.equal(cambiado.json.version, null);
+  assert.equal(cambiado.json.argumentos, null);
+  // Quitar: sale de las consolas y de los juegos
+  assert.equal((await pedir('DELETE', '/emuladores/pcsx2', 'admin')).status, 403);
+  assert.equal((await pedir('DELETE', '/emuladores/mi-emu', 'admin')).status, 200);
+  assert.equal((await pedir('DELETE', '/emuladores/mi-emu', 'admin')).status, 404);
+  const consolas = (await pedir('GET', '/consolas', 'ana')).json;
+  assert.deepEqual(consolas.ps2.emuladores, ['pcsx2']);
+  assert.deepEqual(consolas.snes.emuladores, []);
+  assert.equal((await pedir('GET', '/juegos/30', 'ana')).json.info.emulador, null);
+  const tipos = (await pedir('GET', '/actividad', 'admin')).json.entradas.map((a: { tipo: string }) => a.tipo);
+  assert.ok(['emulador-anadido', 'emulador-editado', 'emulador-quitado'].every((t) => tipos.includes(t)));
 });

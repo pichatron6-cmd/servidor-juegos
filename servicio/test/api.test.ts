@@ -88,7 +88,7 @@ test('niveles a partir de RomM', async () => {
   assert.equal((await pedir('GET', '/yo', 'nuevo')).json.nivel, 'editor');
 });
 
-test('etiquetas: iniciales, crear solo admin, marcar cualquiera, filtrar', async () => {
+test('etiquetas: iniciales, crear solo admin o colaborador, marcar cualquiera, filtrar', async () => {
   const { pedir } = montar();
   const lista = await pedir('GET', '/etiquetas', 'luis');
   assert.equal(lista.json.etiquetas.length, 8);
@@ -194,4 +194,53 @@ test('emuladores: versiones de GitHub y errores', async () => {
   const dolphin = lista.find((e: { id: string }) => e.id === 'dolphin');
   assert.equal(dolphin.error, null);
   assert.equal((await pedir('GET', '/consolas', 'luis')).json.ps2.emulador, 'pcsx2');
+});
+
+test('rol colaborador: lo pone un admin y sube los permisos del servicio', async () => {
+  const { pedir } = montar();
+  // ana es editora en RomM
+  assert.equal((await pedir('POST', '/etiquetas', 'ana', { nombre: 'Clásico' })).status, 403);
+  assert.equal((await pedir('GET', '/actividad', 'ana')).status, 403);
+  // solo un admin pone roles
+  assert.equal((await pedir('PUT', '/roles/2', 'ana', { usuario: 'ana', nivel: 'colaborador' })).status, 403);
+  assert.equal((await pedir('PUT', '/roles/2', 'admin', { usuario: 'ana', nivel: 'jefe' })).status, 400);
+  assert.equal((await pedir('PUT', '/roles/2', 'admin', { usuario: 'ana', nivel: 'colaborador' })).status, 200);
+  assert.equal((await pedir('GET', '/yo', 'ana')).json.nivel, 'colaborador');
+  assert.deepEqual((await pedir('GET', '/roles', 'admin')).json.map((r: { usuario: string }) => r.usuario), ['ana']);
+
+  // ya puede lo de colaborador...
+  assert.equal((await pedir('POST', '/etiquetas', 'ana', { nombre: 'Clásico' })).status, 201);
+  assert.equal((await pedir('PUT', '/novedades/destacado', 'ana', { rom_id: 5, texto: 'A jugar' })).status, 200);
+  const act = await pedir('GET', '/actividad?tipo=etiqueta-creada', 'ana');
+  assert.equal(act.status, 200);
+  assert.equal(act.json.entradas[0].detalle.nombre, 'Clásico');
+  assert.ok(act.json.tipos.includes('rol'));
+  // ...pero no lo de admin
+  assert.equal((await pedir('GET', '/invitaciones', 'ana')).status, 403);
+  assert.equal((await pedir('GET', '/roles', 'ana')).status, 403);
+
+  // un admin de RomM sigue siendo admin aunque tenga rol guardado
+  await pedir('PUT', '/roles/1', 'admin', { usuario: 'ader', nivel: 'colaborador' });
+  assert.equal((await pedir('GET', '/yo', 'admin')).json.nivel, 'admin');
+
+  // quitar el rol (y quitarlo a quien no lo tiene no apunta nada)
+  assert.equal((await pedir('PUT', '/roles/2', 'admin', { usuario: 'ana', nivel: null })).status, 200);
+  await pedir('PUT', '/roles/3', 'admin', { usuario: 'luis', nivel: null });
+  const cambios = (await pedir('GET', '/actividad?tipo=rol', 'admin')).json.entradas;
+  assert.ok(!cambios.some((e: { detalle: { usuario: string } }) => e.detalle.usuario === 'luis'));
+  assert.equal((await pedir('GET', '/yo', 'ana')).json.nivel, 'editor');
+});
+
+test('actividad: filtros y paginación', async () => {
+  const { pedir, db } = montar();
+  for (let i = 0; i < 7; i++) db.prepare('INSERT INTO actividad (tipo, usuario, rom_id) VALUES (?, ?, ?)').run(i % 2 ? 'subida' : 'nota', i % 3 ? 'ana' : 'luis', i);
+  const p1 = await pedir('GET', '/actividad?limite=3', 'admin');
+  assert.equal(p1.json.entradas.length, 3);
+  assert.equal(p1.json.hay_mas, true);
+  const p2 = await pedir('GET', `/actividad?limite=10&antes_de=${p1.json.entradas[2].id}`, 'admin');
+  assert.equal(p2.json.entradas.length, 4);
+  assert.equal(p2.json.hay_mas, false);
+  assert.ok((await pedir('GET', '/actividad?tipo=subida', 'admin')).json.entradas.every((e: { tipo: string }) => e.tipo === 'subida'));
+  assert.ok((await pedir('GET', '/actividad?usuario=luis', 'admin')).json.entradas.every((e: { usuario: string }) => e.usuario === 'luis'));
+  assert.equal((await pedir('GET', '/actividad?antes_de=x', 'admin')).status, 400);
 });

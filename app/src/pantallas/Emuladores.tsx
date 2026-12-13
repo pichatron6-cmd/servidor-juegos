@@ -52,7 +52,7 @@ export function Emuladores() {
           <h1>Emuladores</h1>
           <span className="tenue">Se descargan de su publicación oficial. La BIOS y el firmware los pone cada uno desde su consola.</span>
         </div>
-        {yo.nivel === 'admin' && (
+        {servicio.puede(yo, 'colaborador') && (
           <button
             className="boton"
             disabled={comprobando}

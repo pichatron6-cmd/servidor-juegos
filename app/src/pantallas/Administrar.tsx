@@ -7,13 +7,14 @@
 //   2. Se le pasa el texto con el código y sus datos.
 //   3. Instala la app, pega el código (su equipo entra en la red privada y
 //      solo ve la biblioteca) y entra con su usuario y contraseña.
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import * as romm from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
 import { estiloConsola, Fallo, Icono } from '../componentes/piezas.tsx';
 import { useApp, useConsolas, usePlataformas } from '../estado/contexto.tsx';
 import { haceCuanto } from '../util/formato.ts';
+import { describirActividad } from './Novedades.tsx';
 
 // RomM contesta en inglés: lo más habitual, en castellano.
 const TRADUCCIONES: Array<[RegExp, (m: RegExpMatchArray) => string]> = [
@@ -36,15 +37,21 @@ export function msg(e: unknown): string {
 }
 
 export function Administrar() {
+  const { yo } = useApp();
+  const admin = servicio.puede(yo, 'admin');
   return (
     <div className="col" style={{ gap: 18 }}>
       <div>
         <h1>Administrar</h1>
-        <span className="tenue">Las consolas de la biblioteca y quién puede entrar. Solo lo ven los administradores.</span>
+        <span className="tenue">
+          {admin ? 'Consolas, etiquetas, registro y quién puede entrar.' : 'Consolas, etiquetas y registro. Las cuentas y las invitaciones las lleva un administrador.'}
+        </span>
       </div>
       <Consolas />
-      <Amigos />
-      <Invitaciones />
+      {admin && <Amigos />}
+      <Etiquetas />
+      <Registro />
+      {admin && <Invitaciones />}
     </div>
   );
 }
@@ -146,13 +153,22 @@ function Consolas() {
 
 // ---------------------------------------------------------------- Amigos
 
-type Permiso = 'jugar' | 'subir' | 'admin';
+export type Permiso = 'jugar' | 'subir' | 'colaborador' | 'admin';
 
-const NOMBRE_PERMISO: Record<Permiso, string> = {
+export const NOMBRE_PERMISO: Record<Permiso, string> = {
   jugar: 'Solo jugar',
   subir: 'Puede subir juegos',
+  colaborador: 'Colaborador',
   admin: 'Administrador',
 };
+
+/** El permiso que se ve en la app a partir de RomM y del rol del servicio. */
+export function permisoDe(u: { id: number; role: string; permission_group_id: number | null }, editorId: number | null, roles: Array<{ usuario_id: number; nivel: string }>): Permiso {
+  if (u.role === 'admin') return 'admin';
+  if (roles.some((r) => r.usuario_id === u.id && r.nivel === 'colaborador')) return 'colaborador';
+  if (editorId !== null && u.permission_group_id === editorId) return 'subir';
+  return 'jugar';
+}
 
 /** Dirección del servidor en la red de casa, para dársela a quien no usa código. */
 export function direccionCasa(s: { modo: string; host: string; puerto: number; nombre_equipo?: string } | null | undefined): string {
@@ -189,6 +205,7 @@ function Amigos() {
   const lista = useQuery({ queryKey: ['usuarios'], queryFn: romm.usuarios });
   const grupos = useQuery({ queryKey: ['grupos-permisos'], queryFn: romm.gruposPermisos, staleTime: 600_000 });
   const invs = useQuery({ queryKey: ['invitaciones'], queryFn: servicio.invitaciones });
+  const roles = useQuery({ queryKey: ['roles'], queryFn: servicio.roles });
   const [usuario, setUsuario] = useState('');
   const [contrasena, setContrasena] = useState(() => contrasenaNueva());
   const [permiso, setPermiso] = useState<Permiso>('jugar');
@@ -204,10 +221,31 @@ function Amigos() {
   const nombreValido = USUARIO_VALIDO.test(usuario);
   const listo = nombreValido && contrasena.length >= 6 && (!conCodigo || !manual || clave.trim().startsWith('tskey-'));
 
-  function permisoDe(u: romm.UsuarioRomm): string {
-    if (u.role === 'admin') return NOMBRE_PERMISO.admin;
-    if (editor && u.permission_group_id === editor.id) return NOMBRE_PERMISO.subir;
-    return NOMBRE_PERMISO.jugar;
+  const permiso_ = (u: romm.UsuarioRomm) => permisoDe(u, editor?.id ?? null, roles.data ?? []);
+
+  /** Deja RomM y el servicio como pide el permiso: rol, grupo Editor y rol de colaborador. */
+  async function aplicarPermiso(u: { id: number; username: string; role: string }, p: Permiso) {
+    const rolRomm = p === 'admin' ? 'admin' : 'user';
+    if (u.role !== rolRomm) await romm.cambiarRolRomm(u.id, rolRomm);
+    if (p === 'subir' || p === 'colaborador') {
+      if (!editor) throw new Error('RomM no tiene el grupo Editor: créalo en la web de RomM para dar permiso de subir.');
+      await romm.ponerGrupo(u.id, editor.id);
+    } else if (p === 'jugar') {
+      await romm.ponerGrupo(u.id, null);
+    }
+    await servicio.ponerRol(u.id, u.username, p === 'colaborador' ? 'colaborador' : null);
+  }
+
+  async function cambiarPermiso(u: romm.UsuarioRomm, p: Permiso) {
+    if (p === 'admin' && !window.confirm(`¿Hacer administrador a ${u.username}? Podrá crear cuentas, cambiar roles e invitar.`)) return;
+    setError(null);
+    try {
+      await aplicarPermiso(u, p);
+    } catch (e) {
+      setError(msg(e));
+    }
+    qc.invalidateQueries({ queryKey: ['usuarios'] });
+    qc.invalidateQueries({ queryKey: ['roles'] });
   }
 
   async function crear() {
@@ -218,9 +256,12 @@ function Amigos() {
     let creado: romm.UsuarioRomm | null = null;
     try {
       creado = await romm.crearUsuario(nombre, contrasena, permiso === 'admin');
-      if (permiso === 'subir') {
-        if (!editor) throw new Error('La cuenta está creada, pero RomM no tiene el grupo Editor: ponle el permiso de subir desde la web de RomM.');
-        await romm.ponerGrupo(creado.id, editor.id);
+      if (permiso === 'subir' || permiso === 'colaborador') {
+        try {
+          await aplicarPermiso(creado, permiso);
+        } catch (e) {
+          throw new Error(`La cuenta está creada, pero no se le ha podido dar el permiso: ${msg(e)}`);
+        }
       }
       let codigo: string | null = null;
       if (conCodigo) {
@@ -239,6 +280,7 @@ function Amigos() {
     } finally {
       setEnCurso(false);
       if (creado) qc.invalidateQueries({ queryKey: ['usuarios'] });
+      qc.invalidateQueries({ queryKey: ['roles'] });
       qc.invalidateQueries({ queryKey: ['invitaciones'] });
     }
   }
@@ -258,6 +300,9 @@ function Amigos() {
       <h2>Amigos</h2>
       <span className="tenue pequeno">
         Crea la cuenta de un amigo y su código de invitación de una vez. Con el código, su app entra en la red privada del servidor; con el usuario y la contraseña, inicia sesión.
+      </span>
+      <span className="tenue pequeno">
+        <b>Solo jugar</b>: ver y descargar. <b>Puede subir juegos</b>: además sube y edita datos. <b>Colaborador</b>: además consolas, etiquetas, destacados y registro. <b>Administrador</b>: todo, también cuentas, roles e invitaciones.
       </span>
       <div className="fila" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
         <label className="campo" style={{ width: 200 }}>
@@ -327,16 +372,25 @@ function Amigos() {
                   <b>{u.username}</b>
                   <span className="pequeno tenue">
                     {' '}
-                    · {permisoDe(u)}
+                    {u.id === yo.id && ` · ${NOMBRE_PERMISO[permiso_(u)]} (tú)`}
                     {u.last_active ? ` · entró ${haceCuanto(u.last_active)}` : ' · aún no ha entrado'}
                     {!u.enabled && ' · desactivado'}
                   </span>
                 </span>
               </div>
               {u.id !== yo.id && (
-                <button className={`boton texto${u.enabled ? ' peligro' : ''}`} onClick={() => cambiarActivo(u)}>
-                  {u.enabled ? 'Desactivar' : 'Activar'}
-                </button>
+                <>
+                  <select className="entrada" style={{ width: 190, height: 36 }} aria-label={`Permiso de ${u.username}`} value={permiso_(u)} onChange={(e) => cambiarPermiso(u, e.target.value as Permiso)}>
+                    {(Object.keys(NOMBRE_PERMISO) as Permiso[]).map((p) => (
+                      <option key={p} value={p}>
+                        {NOMBRE_PERMISO[p]}
+                      </option>
+                    ))}
+                  </select>
+                  <button className={`boton texto${u.enabled ? ' peligro' : ''}`} onClick={() => cambiarActivo(u)}>
+                    {u.enabled ? 'Desactivar' : 'Activar'}
+                  </button>
+                </>
               )}
             </div>
           ))}
@@ -345,6 +399,184 @@ function Amigos() {
     </section>
   );
 }
+
+// ---------------------------------------------------------------- Etiquetas
+
+function Etiquetas() {
+  const qc = useQueryClient();
+  const datos = useQuery({ queryKey: ['etiquetas'], queryFn: servicio.etiquetas });
+  const [nombre, setNombre] = useState('');
+  const [categoria, setCategoria] = useState('grupo');
+  const [editando, setEditando] = useState<{ id: number; nombre: string; categoria: string; color: string } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const categorias = datos.data?.categorias ?? ['grupo'];
+
+  async function hacer(f: () => Promise<unknown>) {
+    setError(null);
+    try {
+      await f();
+      qc.invalidateQueries({ queryKey: ['etiquetas'] });
+      return true;
+    } catch (e) {
+      setError(msg(e));
+      return false;
+    }
+  }
+
+  return (
+    <section className="tarjeta col" style={{ gap: 12 }}>
+      <h2>Etiquetas</h2>
+      <span className="tenue pequeno">Las que todos pueden poner a los juegos. Al borrar una, se quita de todos los juegos que la tengan.</span>
+      {datos.error && <Fallo error={datos.error} />}
+      {categorias.map((cat) => {
+        const deCat = datos.data?.etiquetas.filter((e) => e.categoria === cat) ?? [];
+        return (
+          <div key={cat} className="col" style={{ gap: 6 }}>
+            <span className="pequeno tenue">{servicio.NOMBRES_CATEGORIA[cat] ?? cat}</span>
+            <div className="fila" style={{ flexWrap: 'wrap', gap: 8 }}>
+              {deCat.map((e) =>
+                editando?.id === e.id ? (
+                  <div key={e.id} className="fila etiqueta-edicion" style={{ gap: 6 }}>
+                    <input className="entrada" style={{ width: 170, height: 34 }} aria-label="Nombre de la etiqueta" value={editando.nombre} onChange={(ev) => setEditando({ ...editando, nombre: ev.target.value })} />
+                    <select className="entrada" style={{ width: 170, height: 34 }} aria-label="Categoría" value={editando.categoria} onChange={(ev) => setEditando({ ...editando, categoria: ev.target.value })}>
+                      {categorias.map((c) => (
+                        <option key={c} value={c}>
+                          {servicio.NOMBRES_CATEGORIA[c] ?? c}
+                        </option>
+                      ))}
+                    </select>
+                    <input type="color" aria-label="Color" value={editando.color} onChange={(ev) => setEditando({ ...editando, color: ev.target.value })} />
+                    <button
+                      className="boton primario"
+                      disabled={!editando.nombre.trim()}
+                      onClick={async () => (await hacer(() => servicio.editarEtiqueta(e.id, { nombre: editando.nombre.trim(), categoria: editando.categoria, color: editando.color }))) && setEditando(null)}
+                    >
+                      Guardar
+                    </button>
+                    <button className="boton texto" onClick={() => setEditando(null)}>
+                      Cancelar
+                    </button>
+                  </div>
+                ) : (
+                  <span key={e.id} className="chip-admin" style={e.color ? { borderColor: e.color } : undefined}>
+                    {e.color && <span className="punto-color" style={{ background: e.color }} />}
+                    {e.nombre}
+                    <span className="tenue pequeno">{e.juegos ?? 0}</span>
+                    <button className="boton texto" aria-label={`Editar ${e.nombre}`} onClick={() => setEditando({ id: e.id, nombre: e.nombre, categoria: e.categoria, color: e.color ?? '#ff8a3d' })}>
+                      Editar
+                    </button>
+                    <button
+                      className="boton texto peligro"
+                      aria-label={`Borrar ${e.nombre}`}
+                      onClick={() => {
+                        if (window.confirm(`¿Borrar la etiqueta «${e.nombre}»?${e.juegos ? ` Se quitará de ${e.juegos} juegos.` : ''}`)) hacer(() => servicio.borrarEtiqueta(e.id));
+                      }}
+                    >
+                      Borrar
+                    </button>
+                  </span>
+                ),
+              )}
+              {deCat.length === 0 && <span className="pequeno tenue">Ninguna todavía.</span>}
+            </div>
+          </div>
+        );
+      })}
+      <div className="fila" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+        <label className="campo" style={{ width: 220 }}>
+          <span>Nueva etiqueta</span>
+          <input className="entrada" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="por ejemplo, Clásico" maxLength={40} />
+        </label>
+        <label className="campo" style={{ width: 200 }}>
+          <span>Categoría</span>
+          <select className="entrada" value={categoria} onChange={(e) => setCategoria(e.target.value)}>
+            {categorias.map((c) => (
+              <option key={c} value={c}>
+                {servicio.NOMBRES_CATEGORIA[c] ?? c}
+              </option>
+            ))}
+          </select>
+        </label>
+        <button className="boton primario" disabled={!nombre.trim()} onClick={async () => (await hacer(() => servicio.crearEtiqueta(nombre.trim(), categoria))) && setNombre('')}>
+          Crear etiqueta
+        </button>
+      </div>
+      {error && <div className="error-caja">{error}</div>}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------- Registro
+
+function Registro() {
+  const [tipo, setTipo] = useState('');
+  const [usuario, setUsuario] = useState('');
+  const datos = useInfiniteQuery({
+    queryKey: ['actividad', tipo, usuario],
+    queryFn: ({ pageParam }) => servicio.actividad({ tipo: tipo || undefined, usuario: usuario || undefined, antes_de: pageParam, limite: 30 }),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (p) => (p.hay_mas ? p.entradas[p.entradas.length - 1]?.id : undefined),
+  });
+  const primera = datos.data?.pages[0];
+  const entradas = datos.data?.pages.flatMap((p) => p.entradas) ?? [];
+  const ids = [...new Set(entradas.map((e) => e.rom_id).filter((x): x is number => !!x))];
+  const juegos = useQuery({ queryKey: ['roms-ids', ids], queryFn: () => romm.roms({ ids, limite: ids.length }), enabled: ids.length > 0, staleTime: 300_000 });
+  const nombres = new Map((juegos.data?.items ?? []).map((r) => [r.id, romm.tituloRom(r)]));
+
+  return (
+    <section className="tarjeta col" style={{ gap: 12 }}>
+      <h2>Registro de actividad</h2>
+      <span className="tenue pequeno">Todo lo que se ha hecho en la biblioteca: subidas, notas, etiquetas, destacados, invitaciones y cambios de rol.</span>
+      <div className="fila" style={{ flexWrap: 'wrap' }}>
+        <select className="entrada" style={{ width: 200 }} aria-label="Filtrar por tipo" value={tipo} onChange={(e) => setTipo(e.target.value)}>
+          <option value="">Todo</option>
+          {primera?.tipos.map((t) => (
+            <option key={t} value={t}>
+              {NOMBRE_TIPO[t] ?? t}
+            </option>
+          ))}
+        </select>
+        <select className="entrada" style={{ width: 200 }} aria-label="Filtrar por persona" value={usuario} onChange={(e) => setUsuario(e.target.value)}>
+          <option value="">Todos</option>
+          {primera?.usuarios.map((u) => (
+            <option key={u} value={u}>
+              {u}
+            </option>
+          ))}
+        </select>
+      </div>
+      {datos.error && <Fallo error={datos.error} reintentar={() => datos.refetch()} />}
+      <div className="lista registro">
+        {entradas.map((a) => (
+          <div key={a.id} className="fila entre pequeno" style={{ gap: 12 }}>
+            <span>{describirActividad(a, nombres)}</span>
+            <span className="tenue" title={a.creada_en}>
+              {haceCuanto(a.creada_en)}
+            </span>
+          </div>
+        ))}
+        {datos.isSuccess && entradas.length === 0 && <span className="tenue pequeno">No hay nada con esos filtros.</span>}
+      </div>
+      {datos.hasNextPage && (
+        <button className="boton" style={{ alignSelf: 'flex-start' }} disabled={datos.isFetchingNextPage} onClick={() => datos.fetchNextPage()}>
+          {datos.isFetchingNextPage ? 'Cargando…' : 'Ver más'}
+        </button>
+      )}
+    </section>
+  );
+}
+
+const NOMBRE_TIPO: Record<string, string> = {
+  subida: 'Subidas',
+  nota: 'Notas',
+  etiquetas: 'Etiquetas en juegos',
+  destacado: 'Destacados',
+  'etiqueta-creada': 'Etiquetas creadas',
+  'etiqueta-editada': 'Etiquetas cambiadas',
+  'etiqueta-borrada': 'Etiquetas borradas',
+  invitacion: 'Invitaciones',
+  rol: 'Cambios de rol',
+};
 
 // ---------------------------------------------------------------- Invitaciones
 

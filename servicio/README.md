@@ -11,14 +11,14 @@ servicio/
 │   ├── db.ts            SQLite
 │   ├── emuladores.ts    Catálogo y versiones de GitHub
 │   ├── tailscale.ts     Claves de invitación con la API de Tailscale
-│   └── rutas/           actualizaciones, carpetas, etiquetas, invitaciones, juegos, novedades, partidas
+│   └── rutas/           actividad, actualizaciones, carpetas, etiquetas, invitaciones, juegos, novedades, partidas, roles
 ├── catalogo/emuladores.json
 └── test/               Pruebas con RomM, Tailscale y GitHub simulados
 ```
 
 ## API
 
-Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que se usa con RomM (`Bearer <token de /api/token>` o usuario y contraseña). El servicio pregunta a RomM quién es (`/api/users/me`) y guarda la respuesta 60 segundos. Niveles: **admin** (rol admin en RomM), **editor** (grupo Editor o ámbito `roms.write`) y **lector** (el resto). Los errores vuelven como `{"error": "mensaje"}`.
+Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que se usa con RomM (`Bearer <token de /api/token>` o usuario y contraseña). El servicio pregunta a RomM quién es (`/api/users/me`) y guarda la respuesta 60 segundos. Niveles: **admin** (rol admin en RomM), **colaborador** (lo pone un admin con `/extra/roles`; debe estar también en el grupo Editor de RomM), **editor** (grupo Editor o ámbito `roms.write`) y **lector** (el resto). Cada nivel puede lo de los de debajo. Los errores vuelven como `{"error": "mensaje"}`.
 
 | Método y ruta | Quién | Qué hace |
 |---|---|---|
@@ -26,10 +26,10 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `GET /extra/yo` | todos | Usuario y nivel. |
 | `GET /extra/consolas` | todos | Por consola de RomM: nombre, emulador recomendado y si necesita BIOS. |
 | `GET /extra/emuladores` | todos | Catálogo con versión más reciente, enlaces oficiales y descargas por sistema. Se comprueba en GitHub una vez al día. |
-| `POST /extra/emuladores/comprobar` | admin | Comprueba las versiones ahora. |
+| `POST /extra/emuladores/comprobar` | colaborador | Comprueba las versiones ahora. |
 | `GET /extra/etiquetas` | todos | Etiquetas del grupo con su categoría y número de juegos. |
-| `POST /extra/etiquetas` | admin | Crea una etiqueta: `{nombre, categoria?, color?}`. |
-| `PATCH /extra/etiquetas/:id`, `DELETE /extra/etiquetas/:id` | admin | Renombrar o borrar. |
+| `POST /extra/etiquetas` | colaborador | Crea una etiqueta: `{nombre, categoria?, color?}`. |
+| `PATCH /extra/etiquetas/:id`, `DELETE /extra/etiquetas/:id` | colaborador | Renombrar o borrar. |
 | `GET /extra/juegos?etiquetas=1,2&subido_por=ana` | todos | Ids de RomM que cumplen los filtros (todas las etiquetas a la vez). |
 | `GET /extra/juegos/resumen?roms=1,2,3` | todos | Etiquetas, emulador, quién lo subió y número de notas de varios juegos, para la rejilla del catálogo. |
 | `GET /extra/juegos/:romId` | todos | Ficha: info, etiquetas y notas. |
@@ -40,7 +40,10 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `PATCH/DELETE /extra/juegos/notas/:id` | autor (borrar: también admin) | Editar o borrar una nota. |
 | `DELETE /extra/juegos/:romId` | admin | Limpia los datos de un juego borrado en RomM. |
 | `GET /extra/novedades` | todos | Destacado, últimas subidas y actividad del grupo. Los "subidos recientemente" con portada salen de RomM. |
-| `PUT /extra/novedades/destacado` | admin | `{rom_id, texto?}` |
+| `PUT /extra/novedades/destacado` | colaborador | `{rom_id, texto?}` |
+| `GET /extra/actividad` | colaborador | Registro completo: `?tipo=&usuario=&antes_de=<id>&limite=50`. Devuelve `{entradas, hay_mas, tipos, usuarios}`. |
+| `GET /extra/roles` | admin | Quién tiene rol de colaborador. |
+| `PUT /extra/roles/:usuarioId` | admin | `{usuario, nivel: "colaborador" \| null}` pone o quita el rol. |
 | `GET /extra/invitaciones` | admin | Invitaciones creadas (nunca muestra las claves). |
 | `POST /extra/invitaciones` | admin | `{para, dias?: 7}` crea la clave con la API de Tailscale; o `{para, clave: "tskey-..."}` con una clave hecha a mano. Devuelve el `codigo` para el amigo. |
 | `DELETE /extra/invitaciones/:id` | admin | Revoca la clave en Tailscale. |

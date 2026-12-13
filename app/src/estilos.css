@@ -278,3 +278,7 @@ textarea.entrada { height: auto; min-height: 88px; padding: 10px 14px; resize: v
 .consolas-admin { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
 .consola-admin { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borde); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 28%, transparent), transparent 70%), var(--tarjeta); }
 .consola-admin b { font-size: 20px; }
+.chip-admin { display: inline-flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 999px; border: 1px solid var(--borde); background: var(--tarjeta); font-size: 13px; }
+.chip-admin .boton.texto { padding: 4px 8px; font-size: 12px; }
+.punto-color { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.registro { gap: 8px; max-height: 420px; overflow: auto; }

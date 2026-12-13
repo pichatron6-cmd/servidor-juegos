@@ -32,7 +32,7 @@ export function rutasNovedades(db: DB) {
     return c.json({ destacado, subidas, actividad });
   });
 
-  r.put('/destacado', requiere('admin'), async (c) => {
+  r.put('/destacado', requiere('colaborador'), async (c) => {
     const b = await cuerpo(c);
     const romId = entero(String(b.rom_id), 'rom_id');
     const t = texto(b.texto, 'texto', 500, true);

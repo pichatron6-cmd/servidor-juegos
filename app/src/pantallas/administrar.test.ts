@@ -42,3 +42,15 @@ describe('mensajes de RomM', () => {
     expect(msg(new Error('Algo raro'))).toBe('Algo raro');
   });
 });
+
+describe('permiso de cada cuenta', () => {
+  it('combina el rol de RomM, el grupo Editor y el rol de colaborador', async () => {
+    const { permisoDe } = await import('./Administrar.tsx');
+    const roles = [{ usuario_id: 3, nivel: 'colaborador' }];
+    expect(permisoDe({ id: 1, role: 'admin', permission_group_id: null }, 2, roles)).toBe('admin');
+    expect(permisoDe({ id: 3, role: 'user', permission_group_id: 2 }, 2, roles)).toBe('colaborador');
+    expect(permisoDe({ id: 4, role: 'user', permission_group_id: 2 }, 2, roles)).toBe('subir');
+    expect(permisoDe({ id: 5, role: 'user', permission_group_id: 1 }, 2, roles)).toBe('jugar');
+    expect(permisoDe({ id: 5, role: 'user', permission_group_id: 1 }, null, [])).toBe('jugar');
+  });
+});

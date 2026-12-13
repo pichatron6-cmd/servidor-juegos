@@ -2,7 +2,11 @@
 // novedades e invitaciones. Ver la tabla de la API en el README del repo.
 import { consulta, pedir } from './http.ts';
 
-export type Nivel = 'lector' | 'editor' | 'admin';
+export type Nivel = 'lector' | 'editor' | 'colaborador' | 'admin';
+
+const ORDEN_NIVEL: Record<Nivel, number> = { lector: 0, editor: 1, colaborador: 2, admin: 3 };
+/** ¿Llega este usuario al nivel pedido? Cada nivel puede lo de los de debajo. */
+export const puede = (yo: { nivel: Nivel }, nivel: Nivel) => ORDEN_NIVEL[yo.nivel] >= ORDEN_NIVEL[nivel];
 
 export interface Yo {
   id: number;
@@ -126,6 +130,28 @@ export const invitaciones = () => pedir<{ tailscale_configurado: boolean; invita
 export const crearInvitacion = (para: string, clave?: string) =>
   pedir<{ id: number; codigo: string }>('/extra/invitaciones', { metodo: 'POST', cuerpo: clave ? { para, clave } : { para, dias: 7 } });
 export const revocarInvitacion = (id: number) => pedir(`/extra/invitaciones/${id}`, { metodo: 'DELETE' });
+
+export const editarEtiqueta = (id: number, cambios: { nombre?: string; categoria?: string; color?: string | null }) =>
+  pedir<Etiqueta>(`/extra/etiquetas/${id}`, { metodo: 'PATCH', cuerpo: cambios });
+export const borrarEtiqueta = (id: number) => pedir(`/extra/etiquetas/${id}`, { metodo: 'DELETE' });
+
+export interface Rol {
+  usuario_id: number;
+  usuario: string;
+  nivel: 'colaborador';
+}
+export const roles = () => pedir<Rol[]>('/extra/roles');
+export const ponerRol = (usuarioId: number, usuario: string, nivel: 'colaborador' | null) =>
+  pedir(`/extra/roles/${usuarioId}`, { metodo: 'PUT', cuerpo: { usuario, nivel } });
+
+export interface PaginaActividad {
+  entradas: Actividad[];
+  hay_mas: boolean;
+  tipos: string[];
+  usuarios: string[];
+}
+export const actividad = (p: { tipo?: string; usuario?: string; antes_de?: number; limite?: number }) =>
+  pedir<PaginaActividad>('/extra/actividad' + consulta(p));
 
 export const NOMBRES_CATEGORIA: Record<string, string> = {
   'como-se-juega': 'Cómo se juega',

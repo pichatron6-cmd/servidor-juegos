@@ -1,5 +1,5 @@
 // Etiquetas del grupo: lista cerrada que todos comparten. Cualquiera las marca
-// en un juego; solo los admin crean, renombran o borran etiquetas.
+// en un juego; colaboradores y admin crean, renombran o borran etiquetas.
 import { Hono } from 'hono';
 import type { DB } from '../db.ts';
 import { registrarActividad } from '../db.ts';
@@ -22,7 +22,7 @@ export function rutasEtiquetas(db: DB) {
     return c.json({ categorias: CATEGORIAS, etiquetas: filas });
   });
 
-  r.post('/', requiere('admin'), async (c) => {
+  r.post('/', requiere('colaborador'), async (c) => {
     const b = await cuerpo(c);
     const nombre = texto(b.nombre, 'nombre', 40)!;
     const categoria = texto(b.categoria, 'categoria', 30, true) ?? 'grupo';
@@ -34,10 +34,11 @@ export function rutasEtiquetas(db: DB) {
     const res = db
       .prepare('INSERT INTO etiquetas (nombre, categoria, color, creada_por) VALUES (?, ?, ?, ?)')
       .run(nombre, categoria, color, c.get('usuario').nombre);
+    registrarActividad(db, 'etiqueta-creada', c.get('usuario').nombre, null, { nombre });
     return c.json({ id: Number(res.lastInsertRowid), nombre, categoria, color }, 201);
   });
 
-  r.patch('/:id', requiere('admin'), async (c) => {
+  r.patch('/:id', requiere('colaborador'), async (c) => {
     const id = entero(c.req.param('id'), 'id');
     const b = await cuerpo(c);
     const actual = db.prepare('SELECT * FROM etiquetas WHERE id = ?').get(id) as Record<string, unknown> | undefined;
@@ -51,10 +52,11 @@ export function rutasEtiquetas(db: DB) {
     } catch {
       error(409, 'Ya existe una etiqueta con ese nombre');
     }
+    registrarActividad(db, 'etiqueta-editada', c.get('usuario').nombre, null, { id, nombre });
     return c.json({ id, nombre, categoria, color });
   });
 
-  r.delete('/:id', requiere('admin'), (c) => {
+  r.delete('/:id', requiere('colaborador'), (c) => {
     const id = entero(c.req.param('id'), 'id');
     const res = db.prepare('DELETE FROM etiquetas WHERE id = ?').run(id);
     if (!res.changes) error(404, 'No existe esa etiqueta');

@@ -100,6 +100,18 @@ const MIGRACIONES: string[] = [
     PRIMARY KEY (usuario_id, emulador, version)
   );
   `,
+  // 2: rol colaborador (RomM solo distingue admin y usuario; este rol lo lleva el servicio)
+  `
+  CREATE TABLE roles (
+    usuario_id  INTEGER PRIMARY KEY,
+    usuario     TEXT NOT NULL,
+    nivel       TEXT NOT NULL CHECK (nivel IN ('colaborador')),
+    puesto_por  TEXT NOT NULL,
+    puesto_en   TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX actividad_tipo ON actividad(tipo, creada_en DESC);
+  CREATE INDEX actividad_usuario ON actividad(usuario, creada_en DESC);
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

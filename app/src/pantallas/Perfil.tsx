@@ -1,3 +1,4 @@
+import * as servicio from '../api/servicio.ts';
 import { open } from '@tauri-apps/plugin-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -7,9 +8,10 @@ import { Avatar } from '../componentes/piezas.tsx';
 import { useApp, useLocales } from '../estado/contexto.tsx';
 
 const NIVEL: Record<string, string> = {
-  admin: 'Administrador: puede añadir consolas, crear cuentas, invitar, crear etiquetas y destacar juegos.',
+  admin: 'Administrador: puede todo, también crear cuentas, cambiar roles e invitar.',
+  colaborador: 'Colaborador: puede subir juegos, añadir y editar consolas, gestionar etiquetas, destacar juegos y ver el registro.',
   editor: 'Puede subir juegos y editar sus datos.',
-  lector: 'Puede ver y descargar juegos. Para subir, pide que te pongan en el grupo Editor de RomM.',
+  lector: 'Puede ver y descargar juegos. Para subir, pide permiso a un administrador.',
 };
 
 export function Perfil() {
@@ -84,9 +86,9 @@ export function Perfil() {
         </div>
       </div>
 
-      {yo.nivel === 'admin' && (
+      {servicio.puede(yo, 'colaborador') && (
         <div className="tarjeta fila entre" style={{ flexWrap: 'wrap', gap: 12 }}>
-          <span className="tenue">Las consolas, las cuentas de los amigos y sus códigos de invitación están en Administrar.</span>
+          <span className="tenue">Las consolas, las etiquetas, el registro y (si eres admin) las cuentas de los amigos están en Administrar.</span>
           <button className="boton" onClick={() => ir({ p: 'administrar' })}>
             Ir a Administrar
           </button>

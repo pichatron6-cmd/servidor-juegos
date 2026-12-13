@@ -27,10 +27,12 @@ Quien esté en casa, en la misma red que el servidor, puede elegir "Estoy en la 
 
 ## Invitar a un amigo y añadir consolas (Ader)
 
-Todo está en la pantalla **Administrar** de la app (solo la ven los administradores):
+Todo está en la pantalla **Administrar** de la app. La ven los administradores y los colaboradores; las cuentas, los roles y las invitaciones solo los administradores:
 
 - **Consolas**: elige una de la lista y pulsa **Añadir**. RomM crea la carpeta `roms/<consola>` en el servidor y la consola sale en Inicio. Luego mete ahí los juegos o súbelos desde «Subir juego».
-- **Amigos**: escribe su usuario, deja la contraseña que se propone (o pon otra) y elige el permiso: *Solo jugar*, *Puede subir juegos* (grupo **Editor** de RomM) o *Administrador*. Al pulsar **Crear amigo** se crea su cuenta de RomM y su código de invitación, y sale un texto listo para copiar y enviarle por privado con el código, el usuario y la contraseña. Solo se enseña una vez.
+- **Amigos**: escribe su usuario, deja la contraseña que se propone (o pon otra) y elige el permiso: *Solo jugar*, *Puede subir juegos* (grupo **Editor** de RomM), *Colaborador* (grupo Editor y rol del servicio: además consolas, etiquetas, destacados y registro) o *Administrador*. El permiso se puede cambiar después en la lista. Al pulsar **Crear amigo** se crea su cuenta de RomM y su código de invitación, y sale un texto listo para copiar y enviarle por privado con el código, el usuario y la contraseña. Solo se enseña una vez.
+- **Etiquetas**: crear, renombrar, cambiar de categoría o color y borrar.
+- **Registro de actividad**: todo lo que se ha hecho, con filtros por tipo y por persona.
 - **Código para un equipo nuevo**: un código suelto para quien ya tiene cuenta y estrena PC.
 
 El código lleva una clave de Tailscale de un solo uso. Si el servidor tiene el cliente OAuth de Tailscale configurado (`TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`), la clave se crea sola; si no, crea en la consola de Tailscale una clave de un solo uso, preaprobada y con `tag:amigos`, y pégala.
@@ -51,7 +53,7 @@ Para quitarle el acceso: **Desactivar** en Administrar → Amigos, **Revocar** s
 | Emuladores | Instalar o actualizar en un clic desde GitHub, o indicar dónde está su programa si se instaló a mano. |
 | Descargas | Cola de descargas, subidas e instalaciones, y los juegos que hay en este PC. |
 | Perfil | Carpeta de juegos, cerrar sesión, desconectar el equipo. |
-| Administrar | Solo admin: añadir consolas, crear cuentas de amigos con su código de invitación, desactivarlas y revocar códigos. |
+| Administrar | Colaborador y admin: consolas, etiquetas y registro de actividad. Solo admin: cuentas, permisos y códigos de invitación. |
 
 ## Cómo está hecha
 

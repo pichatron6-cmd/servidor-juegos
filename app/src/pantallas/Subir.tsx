@@ -667,7 +667,7 @@ function PasoInformacion({ rom, slug, datos, setDatos }: { rom: Rom | null; slug
             </div>
           ))}
           {etiquetas.data?.etiquetas.length === 0 && <span className="tenue pequeno">Aún no hay etiquetas del grupo.</span>}
-          {yo.nivel === 'admin' && (
+          {servicio.puede(yo, 'colaborador') && (
             <div className="fila">
               <input className="entrada" style={{ maxWidth: 220, height: 36 }} placeholder="Nueva etiqueta" value={nueva} onChange={(e) => setNueva(e.target.value)} />
               <select className="entrada" style={{ maxWidth: 200, height: 36 }} value={catNueva} onChange={(e) => setCatNueva(e.target.value)} aria-label="Categoría">

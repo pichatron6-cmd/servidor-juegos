@@ -145,4 +145,4 @@ Por dentro es Arch Linux normal: `pacman`, el wiki de Arch y los paquetes de AUR
 - La entrada de arranque **SRPS3** y otra **SRPS3 (modo de rescate)**.
 - Este repositorio en `~/servidor-juegos` y los pasos de `arch/` ya configurados.
 
-El código copiado no trae `.git`: la copia del pendrive es fija. Para recibir los cambios de GitHub con `actualizar-servidor` (paso 11), clona el repositorio en su lugar con `git clone` y un token de solo lectura, y copia tu `config.env` a la carpeta nueva.
+`~/servidor-juegos` es un clon de git con `origin` en GitHub. Como el repositorio es privado, para recibir los cambios con `actualizar-servidor` (paso 11) o `git pull` hace falta guardar una vez un token de solo lectura: `git -C ~/servidor-juegos config credential.helper store` y, la primera vez que pida usuario y contraseña, el token como contraseña.

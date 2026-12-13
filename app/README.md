@@ -30,6 +30,7 @@ Quien esté en casa, en la misma red que el servidor, puede elegir "Estoy en la 
 Todo está en la pantalla **Administrar** de la app. La ven los administradores y los colaboradores; las cuentas, los roles y las invitaciones solo los administradores:
 
 - **Consolas**: elige una de la lista y pulsa **Añadir**. RomM crea la carpeta `roms/<consola>` en el servidor y la consola sale en Inicio. Luego mete ahí los juegos o súbelos desde «Subir juego».
+  Pulsa una consola para **editarla**: nombre, abreviatura, color, imagen, descripción, guías y emuladores (el primero es el recomendado; cada uno puede elegir otro en la página de la consola o al jugar). Si una consola no está en la lista, **Crear una consola nueva** le pone nombre y carpeta. Un admin puede **Quitar** las consolas sin juegos.
 - **Amigos**: escribe su usuario, deja la contraseña que se propone (o pon otra) y elige el permiso: *Solo jugar*, *Puede subir juegos* (grupo **Editor** de RomM), *Colaborador* (grupo Editor y rol del servicio: además consolas, etiquetas, destacados y registro) o *Administrador*. El permiso se puede cambiar después en la lista. Al pulsar **Crear amigo** se crea su cuenta de RomM y su código de invitación, y sale un texto listo para copiar y enviarle por privado con el código, el usuario y la contraseña. Solo se enseña una vez.
 - **Etiquetas**: crear, renombrar, cambiar de categoría o color y borrar.
 - **Registro de actividad**: todo lo que se ha hecho, con filtros por tipo y por persona.

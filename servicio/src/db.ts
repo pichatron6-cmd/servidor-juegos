@@ -112,6 +112,22 @@ const MIGRACIONES: string[] = [
   CREATE INDEX actividad_tipo ON actividad(tipo, creada_en DESC);
   CREATE INDEX actividad_usuario ON actividad(usuario, creada_en DESC);
   `,
+  // 3: información de cada consola editada por el grupo
+  `
+  CREATE TABLE consolas_info (
+    slug            TEXT PRIMARY KEY,
+    nombre          TEXT,
+    corto           TEXT,
+    color           TEXT,
+    descripcion     TEXT,
+    guias           TEXT,
+    emuladores      TEXT,
+    bios            INTEGER,
+    imagen          TEXT,
+    actualizada_por TEXT NOT NULL,
+    actualizada_en  TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

@@ -66,7 +66,12 @@ export interface PortadaBuscada {
   resources: Array<{ thumb: string; url: string; type: string }>;
 }
 
-export const nombrePlataforma = (p: Plataforma) => p.custom_name || p.display_name || p.name;
+// Nombres que el grupo ha puesto a sus consolas (Administrar → Editar consola).
+let nombresPropios: Record<string, string> = {};
+export function fijarNombresConsolas(n: Record<string, string>) {
+  nombresPropios = n;
+}
+export const nombrePlataforma = (p: Plataforma) => nombresPropios[p.fs_slug] || p.custom_name || p.display_name || p.name;
 export const tituloRom = (r: Rom) => r.name || r.fs_name;
 export const anio = (r: Rom) => (r.metadatum?.first_release_date ? new Date(r.metadatum.first_release_date).getUTCFullYear() : null);
 
@@ -163,3 +168,4 @@ export function cambiarRolRomm(id: number, role: 'admin' | 'user') {
   f.set('role', role);
   return pedir<UsuarioRomm>(`/api/users/${id}`, { metodo: 'PUT', cuerpo: f });
 }
+export const borrarPlataforma = (id: number) => pedir(`/api/platforms/${id}`, { metodo: 'DELETE' });

@@ -1,12 +1,14 @@
+import { openUrl } from '@tauri-apps/plugin-opener';
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import * as romm from '../api/romm.ts';
 import { nombrePlataforma, type Rom } from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
-import { CajaConsola, Cargando, Fallo, Icono, Portada, estiloConsola } from '../componentes/piezas.tsx';
+import { enTauri } from '../api/plataforma.ts';
+import { CajaConsola, Cargando, Fallo, Icono, Imagen, Portada, estiloConsola } from '../componentes/piezas.tsx';
 import { useFondo } from '../componentes/Fondo.tsx';
 import { colorDe } from '../util/formato.ts';
-import { useApp, useEmuladorDe, useEtiquetas, useLocales, usePlataformas } from '../estado/contexto.tsx';
+import { emuladorPreferido, fijarEmuladorPreferido, useApp, useConsolas, useEmuladorDe, useEmuladores, useEtiquetas, useLocales, usePlataformas } from '../estado/contexto.tsx';
 
 type Orden = 'recientes' | 'nombre' | 'tamano';
 const ORDEN: Record<Orden, { orden: 'created_at' | 'name' | 'fs_size_bytes'; dir: 'asc' | 'desc' }> = {
@@ -22,13 +24,17 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
   const etiquetas = useEtiquetas();
   const locales = useLocales();
   const p = plataformas.data?.find((x) => x.id === plataforma);
-  const emu = useEmuladorDe(p?.slug);
+  const emu = useEmuladorDe(p?.fs_slug);
+  const consolas = useConsolas();
+  const listaEmuladores = useEmuladores();
+  const info = p ? consolas.data?.[p.fs_slug] : undefined;
+  const [, refrescar] = useState(0);
   // Fondo: el juego que tiene el foco o, si no, el color de la consola.
   const [fondo, setFondo] = useState<Rom | null>(null);
   useFondo(
     fondo
       ? { imagen: fondo.path_cover_large || fondo.path_cover_small, color: colorDe(fondo.fs_name) }
-      : { color: p ? estiloConsola(p.slug, p.name).color : undefined },
+      : { imagen: info?.imagen ?? null, color: p ? estiloConsola(p.fs_slug, p.name).color : undefined },
   );
 
   const [texto, setTexto] = useState(buscarInicial ?? '');
@@ -118,7 +124,13 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
       <div className="fila entre final">
         {p ? (
           <div className="cabecera-consola">
-            <CajaConsola slug={p.slug} nombre={nombrePlataforma(p)} />
+            {info?.imagen ? (
+              <div className="imagen-consola pequena" style={{ background: estiloConsola(p.fs_slug, p.name).color }}>
+                <Imagen ruta={info.imagen} alt="" />
+              </div>
+            ) : (
+              <CajaConsola slug={p.fs_slug} nombre={nombrePlataforma(p)} />
+            )}
             <div className="col" style={{ gap: 4 }}>
               <h1>{nombrePlataforma(p)}</h1>
               <span className="tenue">
@@ -139,6 +151,11 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
               Instalar {nombreEmu}
             </button>
           )}
+          {p && servicio.puede(yo, 'colaborador') && (
+            <button className="boton" onClick={() => ir({ p: 'consola-editar', slug: p.fs_slug })}>
+              Editar consola
+            </button>
+          )}
           {p && yo.nivel !== 'lector' && (
             <button className="boton primario" onClick={() => ir({ p: 'subir', plataforma: p.id })}>
               <Icono n="subir" t={16} /> Subir juego de {nombrePlataforma(p)}
@@ -146,6 +163,45 @@ export function Catalogo({ plataforma, buscar: buscarInicial }: { plataforma?: n
           )}
         </div>
       </div>
+
+      {p && info && (info.descripcion || info.guias.length > 0 || info.emuladores.length > 1) && (
+        <div className="info-consola">
+          {info.descripcion && <p className="descripcion-consola">{info.descripcion}</p>}
+          {info.emuladores.length > 1 && (
+            <label className="fila pequeno" style={{ gap: 8 }}>
+              <span className="tenue">Jugar con</span>
+              <select
+                className="entrada"
+                style={{ width: 220, height: 34 }}
+                value={emuladorPreferido(p.fs_slug, info.emuladores) ?? ''}
+                onChange={(e) => (fijarEmuladorPreferido(p.fs_slug, e.target.value), refrescar((n) => n + 1))}
+              >
+                {info.emuladores.map((id, i) => (
+                  <option key={id} value={id}>
+                    {listaEmuladores.data?.find((x) => x.id === id)?.nombre ?? id}
+                    {i === 0 ? ' (recomendado)' : ''}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {info.guias.length > 0 && (
+            <div className="guias">
+              {info.guias.map((g, i) => (
+                <details key={i} className="guia">
+                  <summary>{g.titulo}</summary>
+                  {g.texto && <p>{g.texto}</p>}
+                  {g.enlace && (
+                    <button className="boton texto" style={{ alignSelf: 'flex-start' }} onClick={() => (enTauri ? openUrl(g.enlace!) : window.open(g.enlace!, '_blank', 'noopener'))}>
+                      Abrir enlace
+                    </button>
+                  )}
+                </details>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="filtros">
         <label className="buscador" style={{ width: 300, height: 36 }}>

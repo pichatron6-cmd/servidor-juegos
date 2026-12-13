@@ -14,11 +14,28 @@ export interface Yo {
   nivel: Nivel;
 }
 
+export interface Guia {
+  titulo: string;
+  texto: string;
+  enlace?: string | null;
+}
+
 export interface Consola {
   nombre: string;
+  /** El recomendado: el primero de `emuladores`. */
   emulador: string | null;
+  /** Emuladores con los que se puede jugar, el recomendado primero. */
+  emuladores: string[];
   bios: boolean;
+  corto: string | null;
+  color: string | null;
+  descripcion: string | null;
+  guias: Guia[];
+  imagen: string | null;
+  editada: boolean;
 }
+
+export type CambiosConsola = Partial<Pick<Consola, 'nombre' | 'corto' | 'color' | 'descripcion' | 'guias' | 'emuladores' | 'bios'>>;
 
 export interface Descarga {
   sistema: 'windows' | 'linux' | 'macos';
@@ -100,6 +117,12 @@ export interface Invitacion {
 export const salud = () => pedir<{ ok: boolean; nombre: string; version: string }>('/extra/salud', { anonimo: true });
 export const yo = () => pedir<Yo>('/extra/yo');
 export const consolas = () => pedir<Record<string, Consola>>('/extra/consolas');
+export const guardarConsola = (slug: string, cambios: { [K in keyof CambiosConsola]: CambiosConsola[K] | null }) =>
+  pedir<Consola>(`/extra/consolas/${slug}`, { metodo: 'PUT', cuerpo: cambios });
+export const restablecerConsola = (slug: string) => pedir<Consola>(`/extra/consolas/${slug}`, { metodo: 'DELETE' });
+export const subirImagenConsola = (slug: string, imagen: Blob) => pedir<Consola>(`/extra/consolas/${slug}/imagen`, { metodo: 'PUT', cuerpo: imagen, cabeceras: { 'content-type': imagen.type } });
+export const quitarImagenConsola = (slug: string) => pedir<Consola>(`/extra/consolas/${slug}/imagen`, { metodo: 'DELETE' });
+export const borrarCarpetaConsola = (slug: string) => pedir(`/extra/consolas/${slug}/carpeta`, { metodo: 'DELETE' });
 export const emuladores = () => pedir<Emulador[]>('/extra/emuladores');
 export const comprobarEmuladores = () => pedir<Emulador[]>('/extra/emuladores/comprobar', { metodo: 'POST' });
 

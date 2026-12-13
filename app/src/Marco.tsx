@@ -14,6 +14,7 @@ import { Ficha } from './pantallas/Ficha.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
 import { Novedades } from './pantallas/Novedades.tsx';
 import { Administrar } from './pantallas/Administrar.tsx';
+import { EditarConsola } from './pantallas/EditarConsola.tsx';
 import { Perfil } from './pantallas/Perfil.tsx';
 import { Subir } from './pantallas/Subir.tsx';
 
@@ -34,7 +35,7 @@ export function Marco() {
   const { lista } = useCola();
   const [caido, setCaido] = useState(false);
   const activas = lista.filter((t) => t.estado === 'en_curso').length;
-  const seccion = vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' ? 'inicio' : vista.p;
+  const seccion = vista.p === 'catalogo' || vista.p === 'ficha' || vista.p === 'buscar' ? 'inicio' : vista.p === 'consola-editar' ? 'administrar' : vista.p;
   const menu = MENU.filter((m) => (m.p !== 'subir' || yo.nivel !== 'lector') && (m.p !== 'administrar' || servicio.puede(yo, 'colaborador')));
 
   useEffect(() => escuchar('conexion-perdida', () => setCaido(true)), []);
@@ -116,5 +117,7 @@ function Pantalla({ vista }: { vista: Vista }) {
       return <Perfil />;
     case 'administrar':
       return <Administrar />;
+    case 'consola-editar':
+      return <EditarConsola key={vista.slug} slug={vista.slug} />;
   }
 }

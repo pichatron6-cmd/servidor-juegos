@@ -8,7 +8,7 @@ import { nombrePlataforma, tituloRom, type Plataforma, type Rom } from '../api/r
 import * as servicio from '../api/servicio.ts';
 import { useFondo } from '../componentes/Fondo.tsx';
 import { Cargando, Fallo, Icono, Imagen, estiloConsola } from '../componentes/piezas.tsx';
-import { useApp, useConsolas, useEmuladores, useLocales, usePlataformas } from '../estado/contexto.tsx';
+import { emuladorPreferido, useApp, useConsolas, useEmuladores, useLocales, usePlataformas } from '../estado/contexto.tsx';
 import { colorDe } from '../util/formato.ts';
 import { describirActividad } from './Novedades.tsx';
 
@@ -48,13 +48,13 @@ export function Inicio() {
     actual?.tipo === 'juego'
       ? { imagen: portadaDe(actual.rom), color: colorDe(actual.rom.fs_name) }
       : actual?.tipo === 'consola'
-        ? { color: estiloConsola(actual.p.slug, actual.p.name).color }
+        ? { imagen: consolas.data?.[actual.p.fs_slug]?.imagen ?? null, color: estiloConsola(actual.p.fs_slug, actual.p.name).color }
         : {},
   );
 
   function estadoEmulador(slug: string): { texto: string; clase: string } {
     if (slug === 'win') return { texto: 'Juego de PC: no necesita emulador', clase: 'tenue' };
-    const id = consolas.data?.[slug]?.emulador;
+    const id = emuladorPreferido(slug, consolas.data?.[slug]?.emuladores ?? []);
     if (!id) return { texto: 'Sin emulador en el catálogo', clase: 'tenue' };
     const nombre = emuladores.data?.find((e) => e.id === id)?.nombre ?? id;
     const instalado = locales.data?.emuladores.some((e) => e.id === id && e.ejecutable);
@@ -115,7 +115,8 @@ export function Inicio() {
         ))}
         {locs.length > 0 && todas.length > 0 && <span className="separador-v" aria-hidden="true" />}
         {todas.map((p, i) => {
-          const e = estiloConsola(p.slug, p.name);
+          const e = estiloConsola(p.fs_slug, p.name);
+          const img = consolas.data?.[p.fs_slug]?.imagen;
           return (
             <button
               key={`c${p.id}`}
@@ -128,6 +129,7 @@ export function Inicio() {
               onClick={() => ir({ p: 'catalogo', plataforma: p.id })}
               aria-label={`${nombrePlataforma(p)}, ${p.rom_count} juegos`}
             >
+              {img && <Imagen ruta={img} alt="" className="fondo-tarjeta" />}
               <span className="corto">{e.corto}</span>
               <span className="cuenta">{p.rom_count}</span>
             </button>
@@ -155,7 +157,7 @@ export function Inicio() {
             <>
               <h2>{nombrePlataforma(actual.p)}</h2>
               <span className="tenue">
-                {actual.p.rom_count} {actual.p.rom_count === 1 ? 'juego' : 'juegos'} · <span className={estadoEmulador(actual.p.slug).clase}>{estadoEmulador(actual.p.slug).texto}</span>
+                {actual.p.rom_count} {actual.p.rom_count === 1 ? 'juego' : 'juegos'} · <span className={estadoEmulador(actual.p.fs_slug).clase}>{estadoEmulador(actual.p.fs_slug).texto}</span>
               </span>
               <div className="fila">
                 <button className="boton primario grande" onClick={() => ir({ p: 'catalogo', plataforma: actual.p.id })}>

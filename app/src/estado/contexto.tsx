@@ -5,6 +5,7 @@ import type { Locales, Transferencia } from '../api/nucleo.ts';
 import { enTauri, type EstadoApp } from '../api/plataforma.ts';
 import * as romm from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
+import { fijarEstilosConsolas } from '../componentes/piezas.tsx';
 
 export type Vista =
   | { p: 'inicio' }
@@ -16,6 +17,7 @@ export type Vista =
   | { p: 'descargas' }
   | { p: 'perfil' }
   | { p: 'administrar' }
+  | { p: 'consola-editar'; slug: string }
   | { p: 'buscar'; texto: string };
 
 interface Contexto {
@@ -35,7 +37,7 @@ export function ProveedorApp({ yo, app, salir, children }: { yo: servicio.Yo; ap
   const ir = useCallback((v: Vista) => {
     setPila((p) => {
       // Las secciones del menú empiezan una pila nueva.
-      if (['inicio', 'novedades', 'subir', 'emuladores', 'descargas', 'perfil'].includes(v.p)) return [v];
+      if (['inicio', 'novedades', 'subir', 'emuladores', 'descargas', 'perfil', 'administrar'].includes(v.p)) return [v];
       return [...p, v];
     });
     document.querySelector('.principal')?.scrollTo(0, 0);
@@ -59,7 +61,16 @@ export function useApp() {
 export const usePlataformas = () =>
   useQuery({ queryKey: ['plataformas'], queryFn: romm.plataformas, staleTime: 60_000, select: (l) => [...l].sort((a, b) => b.rom_count - a.rom_count) });
 
-export const useConsolas = () => useQuery({ queryKey: ['consolas'], queryFn: servicio.consolas, staleTime: 10 * 60_000 });
+export const useConsolas = () =>
+  useQuery({
+    queryKey: ['consolas'],
+    queryFn: async () => {
+      const c = await servicio.consolas();
+      fijarEstilosConsolas(c);
+      return c;
+    },
+    staleTime: 10 * 60_000,
+  });
 
 export const useEmuladores = () => useQuery({ queryKey: ['emuladores'], queryFn: servicio.emuladores, staleTime: 10 * 60_000 });
 
@@ -69,13 +80,24 @@ const VACIO: Locales = { juegos: [], emuladores: [], carpeta_juegos: null };
 export const useLocales = () =>
   useQuery({ queryKey: ['locales'], queryFn: () => (enTauri ? nucleo.locales() : Promise.resolve(VACIO)), staleTime: 5_000 });
 
-/** Emulador recomendado de una consola y si está instalado en este equipo. */
+/** Emulador que cada uno prefiere para una consola, entre los que el grupo ha puesto. */
+const CLAVE_PREFERIDO = (slug: string) => `baul.emulador.${slug}`;
+export function emuladorPreferido(slug: string, opciones: string[]): string | null {
+  const guardado = localStorage.getItem(CLAVE_PREFERIDO(slug));
+  return guardado && opciones.includes(guardado) ? guardado : (opciones[0] ?? null);
+}
+export function fijarEmuladorPreferido(slug: string, id: string | null) {
+  if (id) localStorage.setItem(CLAVE_PREFERIDO(slug), id);
+  else localStorage.removeItem(CLAVE_PREFERIDO(slug));
+}
+
+/** Emulador con el que se juega a una consola (el preferido o el recomendado) y si está instalado en este equipo. */
 export function useEmuladorDe(slug: string | undefined) {
   const consolas = useConsolas();
   const emuladores = useEmuladores();
   const locales = useLocales();
   if (!slug) return null;
-  const id = consolas.data?.[slug]?.emulador ?? null;
+  const id = emuladorPreferido(slug, consolas.data?.[slug]?.emuladores ?? []);
   const info = emuladores.data?.find((e) => e.id === id) ?? null;
   const local = locales.data?.emuladores.find((e) => e.id === id) ?? null;
   return { id, info, local, bios: consolas.data?.[slug]?.bios ?? false, conocida: !!consolas.data?.[slug] };

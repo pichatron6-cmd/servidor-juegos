@@ -148,10 +148,16 @@ createServer(async (req, res) => {
     const { fs_slug } = JSON.parse((await leer(req)).toString());
     if (!plataformas.some((p) => p.fs_slug === fs_slug)) {
       const nombre = soportadas.find((p) => p.fs_slug === fs_slug)?.name ?? fs_slug;
-      plataformas.push({ id: plataformas.length + 1, slug: fs_slug, fs_slug, name: nombre, display_name: nombre });
+      plataformas.push({ id: Math.max(0, ...plataformas.map((x) => x.id)) + 1, slug: fs_slug, fs_slug, name: nombre, display_name: nombre });
     }
     const p = plataformas.find((x) => x.fs_slug === fs_slug);
     return json(res, 201, { ...p, rom_count: roms.filter((r) => r.platform_id === p.id).length });
+  }
+  let m = ruta.match(/^\/api\/platforms\/(\d+)$/);
+  if (m && req.method === 'DELETE') {
+    const i = plataformas.findIndex((x) => x.id === Number(m[1]));
+    if (i >= 0) plataformas.splice(i, 1);
+    return json(res, 200, { msg: 'ok' });
   }
   if (ruta === '/api/users' && req.method === 'GET') return json(res, 200, cuentas);
   if (ruta === '/api/users' && req.method === 'POST') {
@@ -163,7 +169,7 @@ createServer(async (req, res) => {
     cuentas.push(c);
     return json(res, 201, c);
   }
-  let m = ruta.match(/^\/api\/users\/(\d+)$/);
+  m = ruta.match(/^\/api\/users\/(\d+)$/);
   if (m && req.method === 'PUT') {
     const c = cuentas.find((x) => x.id === Number(m[1]));
     const cuerpo = (await leer(req)).toString();

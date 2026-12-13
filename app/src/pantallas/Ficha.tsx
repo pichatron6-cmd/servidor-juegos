@@ -6,7 +6,7 @@ import { enTauri } from '../api/plataforma.ts';
 import * as romm from '../api/romm.ts';
 import * as servicio from '../api/servicio.ts';
 import { Avatar, Cargando, Fallo, Icono, Imagen, Portada, Progreso } from '../componentes/piezas.tsx';
-import { useApp, useCola, useConsolas, useEmuladores, useEtiquetas, useLocales } from '../estado/contexto.tsx';
+import { emuladorPreferido, useApp, useCola, useConsolas, useEmuladores, useEtiquetas, useLocales } from '../estado/contexto.tsx';
 import { bytes, colorDe, haceCuanto } from '../util/formato.ts';
 import { useFondo } from '../componentes/Fondo.tsx';
 import { EditarDatos } from './Subir.tsx';
@@ -27,6 +27,7 @@ export function Ficha({ romId }: { romId: number }) {
   const [error, setError] = useState<string | null>(null);
   const [partidas, setPartidas] = useState<nucleo.AntesDeJugar | null>(null);
   const [nota, setNota] = useState('');
+  const [elegido, setElegido] = useState<string | null>(null);
 
   if (rom.isLoading) return <Cargando />;
   if (rom.error || !rom.data) return <Fallo error={rom.error ?? 'No existe ese juego'} reintentar={() => rom.refetch()} />;
@@ -47,7 +48,9 @@ export function Ficha({ romId }: { romId: number }) {
   }
 
   const consola = consolas.data?.[r.platform_slug];
-  const idEmu = ficha.data?.info?.emulador ?? consola?.emulador ?? null;
+  // Para este juego: el que elija aquí, el que el grupo apuntó para el juego, o el preferido de la consola.
+  const opcionesEmu = [...new Set([ficha.data?.info?.emulador, ...(consola?.emuladores ?? [])].filter((x): x is string => !!x))];
+  const idEmu = elegido ?? ficha.data?.info?.emulador ?? emuladorPreferido(r.platform_slug, consola?.emuladores ?? []);
   const emu = emuladores.data?.find((e) => e.id === idEmu) ?? null;
   const emuLocal = locales.data?.emuladores.find((e) => e.id === idEmu) ?? null;
   const local = locales.data?.juegos.find((j) => j.rom_id === romId) ?? null;
@@ -172,6 +175,16 @@ export function Ficha({ romId }: { romId: number }) {
               >
                 <Icono n="jugar" /> {esPC ? 'Abrir la carpeta del juego' : `Jugar con ${emu?.nombre ?? idEmu ?? 'el emulador'}`}
               </button>
+            )}
+            {local && !esPC && opcionesEmu.length > 1 && (
+              <select className="entrada" style={{ width: 200, height: 40 }} aria-label="Elegir emulador" value={idEmu ?? ''} onChange={(e) => setElegido(e.target.value)}>
+                {opcionesEmu.map((id) => (
+                  <option key={id} value={id}>
+                    {emuladores.data?.find((x) => x.id === id)?.nombre ?? id}
+                    {id === ficha.data?.info?.emulador ? ' (el del juego)' : id === consola?.emuladores[0] ? ' (recomendado)' : ''}
+                  </option>
+                ))}
+              </select>
             )}
             {local && !esPC && (
               <button className="boton" onClick={() => hacer(() => revealItemInDir(local.ruta))}>

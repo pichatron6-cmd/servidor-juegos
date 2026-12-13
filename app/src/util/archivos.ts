@@ -25,6 +25,9 @@ const POR_EXTENSION: Record<string, string[]> = {
   '3ds': ['3ds'],
   cci: ['3ds'],
   cia: ['3ds'],
+  nds: ['nds', 'nintendo-dsi'],
+  dsi: ['nintendo-dsi'],
+  srl: ['nds'],
   nes: ['nes'],
   sfc: ['snes'],
   smc: ['snes'],
@@ -76,5 +79,5 @@ export function deducir(nombre: string, tamano: number, disponibles?: string[], 
 
 export const EXTENSIONES_ACEPTADAS = [
   'iso', 'chd', 'cso', 'rvz', 'gcz', 'wbfs', 'pkg', 'zip', '7z', 'cue', 'bin', 'pbp', 'xiso', 'wua', 'wud', 'wux', 'rpx',
-  '3ds', 'cci', 'cia', 'nes', 'sfc', 'smc', 'z64', 'n64', 'v64', 'gba', 'm3u',
+  '3ds', 'cci', 'cia', 'nds', 'dsi', 'srl', 'nes', 'sfc', 'smc', 'z64', 'n64', 'v64', 'gba', 'm3u',
 ];

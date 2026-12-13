@@ -58,8 +58,22 @@ export function Administrar() {
 
 // ---------------------------------------------------------------- Consolas
 
+/** Nombre de carpeta a partir del nombre de la consola: "Sega Saturn" → "sega-saturn". */
+export function carpetaDe(nombre: string): string {
+  return nombre
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+}
+
 function Consolas() {
   const qc = useQueryClient();
+  const { yo, ir } = useApp();
+  const [nueva, setNueva] = useState({ nombre: '', carpeta: '', corto: '', color: '#7f8fa6' });
+  const [carpetaTocada, setCarpetaTocada] = useState(false);
   const plataformas = usePlataformas();
   const catalogo = useConsolas();
   const [verTodas, setVerTodas] = useState(false);
@@ -91,21 +105,63 @@ function Consolas() {
     }
   }
 
+  async function crearNueva() {
+    setError(null);
+    setHecho(null);
+    const slug = nueva.carpeta;
+    if (tiene.has(slug)) return setError(`Ya hay una consola con la carpeta roms/${slug}.`);
+    setEnCurso(true);
+    try {
+      await romm.anadirPlataforma(slug);
+      await servicio.guardarConsola(slug, { nombre: nueva.nombre.trim(), corto: nueva.corto.trim() || null, color: nueva.color });
+      qc.invalidateQueries({ queryKey: ['plataformas'] });
+      qc.invalidateQueries({ queryKey: ['consolas'] });
+      setNueva({ nombre: '', carpeta: '', corto: '', color: '#7f8fa6' });
+      setCarpetaTocada(false);
+      ir({ p: 'consola-editar', slug });
+    } catch (e) {
+      setError(msg(e));
+    } finally {
+      setEnCurso(false);
+    }
+  }
+
+  async function borrar(p: romm.Plataforma) {
+    if (!window.confirm(`¿Quitar ${romm.nombrePlataforma(p)} de la biblioteca? No tiene juegos; se borra también su carpeta vacía roms/${p.fs_slug}.`)) return;
+    setError(null);
+    try {
+      await romm.borrarPlataforma(p.id);
+      await servicio.borrarCarpetaConsola(p.fs_slug);
+      setHecho(`${romm.nombrePlataforma(p)} quitada.`);
+    } catch (e) {
+      setError(msg(e));
+    }
+    qc.invalidateQueries({ queryKey: ['plataformas'] });
+    qc.invalidateQueries({ queryKey: ['consolas'] });
+  }
+
   return (
     <section className="tarjeta col" style={{ gap: 12 }}>
       <h2>Consolas</h2>
-      <span className="tenue pequeno">Cada consola es una carpeta dentro de la biblioteca del servidor. Al añadir una, se crea su carpeta y aparece en Inicio.</span>
+      <span className="tenue pequeno">Cada consola es una carpeta dentro de la biblioteca del servidor. Al añadir una, se crea su carpeta y aparece en Inicio. Pulsa una para cambiar su imagen, información, guías y emuladores.</span>
       {plataformas.error && <Fallo error={plataformas.error} />}
       <div className="consolas-admin">
         {plataformas.data?.map((p) => {
           const e = estiloConsola(p.fs_slug, romm.nombrePlataforma(p));
           return (
-            <div key={p.id} className="consola-admin" style={{ ['--c' as string]: e.color }}>
-              <b>{e.corto}</b>
-              <span className="pequeno">{romm.nombrePlataforma(p)}</span>
-              <span className="pequeno tenue">
-                {p.rom_count} {p.rom_count === 1 ? 'juego' : 'juegos'} · roms/{p.fs_slug}
-              </span>
+            <div key={p.id} className="consola-admin-caja">
+              <button className="consola-admin" style={{ ['--c' as string]: e.color }} onClick={() => ir({ p: 'consola-editar', slug: p.fs_slug })} aria-label={`Editar ${romm.nombrePlataforma(p)}`}>
+                <b>{e.corto}</b>
+                <span className="pequeno">{romm.nombrePlataforma(p)}</span>
+                <span className="pequeno tenue">
+                  {p.rom_count} {p.rom_count === 1 ? 'juego' : 'juegos'} · roms/{p.fs_slug}
+                </span>
+              </button>
+              {servicio.puede(yo, 'admin') && p.rom_count === 0 && (
+                <button className="boton texto peligro quitar-consola" aria-label={`Quitar ${romm.nombrePlataforma(p)}`} onClick={() => borrar(p)}>
+                  Quitar
+                </button>
+              )}
             </div>
           );
         })}
@@ -144,6 +200,42 @@ function Consolas() {
           </button>
         )}
       </div>
+      <details className="crear-consola">
+        <summary>¿No está en la lista? Crear una consola nueva</summary>
+        <span className="tenue pequeno">Para consolas que RomM todavía no conoce. Luego podrás ponerle imagen, información, guías y emuladores.</span>
+        <div className="fila" style={{ alignItems: 'flex-end', flexWrap: 'wrap' }}>
+          <label className="campo" style={{ width: 220 }}>
+            <span>Nombre</span>
+            <input
+              className="entrada"
+              value={nueva.nombre}
+              maxLength={60}
+              placeholder="por ejemplo, Consola nueva"
+              onChange={(e) => setNueva({ ...nueva, nombre: e.target.value, carpeta: carpetaTocada ? nueva.carpeta : carpetaDe(e.target.value) })}
+            />
+          </label>
+          <label className="campo" style={{ width: 180 }}>
+            <span>Carpeta en el servidor</span>
+            <input
+              className="entrada codigo"
+              value={nueva.carpeta}
+              maxLength={40}
+              onChange={(e) => (setCarpetaTocada(true), setNueva({ ...nueva, carpeta: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, '') }))}
+            />
+          </label>
+          <label className="campo" style={{ width: 110 }}>
+            <span>Abreviatura</span>
+            <input className="entrada" value={nueva.corto} maxLength={8} onChange={(e) => setNueva({ ...nueva, corto: e.target.value })} />
+          </label>
+          <label className="campo" style={{ width: 80 }}>
+            <span>Color</span>
+            <input type="color" className="entrada" style={{ padding: 4 }} value={nueva.color} onChange={(e) => setNueva({ ...nueva, color: e.target.value })} />
+          </label>
+          <button className="boton primario" disabled={!nueva.nombre.trim() || !/^[a-z0-9][a-z0-9_-]*$/.test(nueva.carpeta) || enCurso} onClick={crearNueva}>
+            Crear y editar
+          </button>
+        </div>
+      </details>
       {soportadas.error && <Fallo error={soportadas.error} />}
       {error && <div className="error-caja">{error}</div>}
       {hecho && <div className="aviso-caja">{hecho}</div>}
@@ -576,6 +668,9 @@ const NOMBRE_TIPO: Record<string, string> = {
   'etiqueta-borrada': 'Etiquetas borradas',
   invitacion: 'Invitaciones',
   rol: 'Cambios de rol',
+  'consola-editada': 'Consolas cambiadas',
+  'consola-restablecida': 'Consolas restablecidas',
+  'consola-borrada': 'Consolas quitadas',
 };
 
 // ---------------------------------------------------------------- Invitaciones

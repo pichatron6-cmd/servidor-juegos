@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { urlImagen } from '../api/http.ts';
 import type { Rom } from '../api/romm.ts';
-import { tituloRom } from '../api/romm.ts';
+import { fijarNombresConsolas, tituloRom } from '../api/romm.ts';
 import { colorDe, inicial, porcentaje } from '../util/formato.ts';
 
 const RUTAS: Record<string, ReactNode> = {
@@ -74,10 +74,18 @@ const CONSOLAS: Record<string, [string, string]> = {
   win: ['PC', '#d4a06a'],
 };
 
+// Lo que el grupo ha cambiado (abreviatura y color) gana a lo de arriba.
+let personalizadas: Record<string, { corto: string | null; color: string | null }> = {};
+export function fijarEstilosConsolas(c: Record<string, { corto: string | null; color: string | null; nombre?: string; editada?: boolean }>) {
+  personalizadas = c;
+  fijarNombresConsolas(Object.fromEntries(Object.entries(c).filter(([, v]) => v.editada && v.nombre).map(([k, v]) => [k, v.nombre!])));
+}
+
 export function estiloConsola(slug: string, nombre?: string): { corto: string; color: string } {
   const c = CONSOLAS[slug];
-  if (c) return { corto: c[0], color: c[1] };
-  return { corto: (nombre ?? slug).slice(0, 4).toUpperCase(), color: colorDe(slug) };
+  const p = personalizadas[slug];
+  const base = c ? { corto: c[0], color: c[1] } : { corto: (nombre ?? slug).slice(0, 4).toUpperCase(), color: colorDe(slug) };
+  return { corto: p?.corto || base.corto, color: p?.color || base.color };
 }
 
 export function CajaConsola({ slug, nombre }: { slug: string; nombre?: string }) {

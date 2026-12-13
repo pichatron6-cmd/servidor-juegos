@@ -29,6 +29,7 @@ const { app, emuladores, actualizaciones } = crearApp({
   app: { dir: env.APP_DIR ?? '/datos/app', repo: env.APP_REPO || undefined },
   libreria: env.LIBRERIA_DIR ?? '/biblioteca',
   partidas: env.PARTIDAS_DIR ?? '/datos/partidas',
+  imagenes: env.IMAGENES_DIR ?? '/datos/consolas',
 });
 
 if (env.COMPROBAR_EMULADORES !== 'no') emuladores.programar(24);

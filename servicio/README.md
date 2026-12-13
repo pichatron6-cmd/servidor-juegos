@@ -11,7 +11,7 @@ servicio/
 │   ├── db.ts            SQLite
 │   ├── emuladores.ts    Catálogo y versiones de GitHub
 │   ├── tailscale.ts     Claves de invitación con la API de Tailscale
-│   └── rutas/           actividad, actualizaciones, carpetas, etiquetas, invitaciones, juegos, novedades, partidas, roles
+│   └── rutas/           actividad, actualizaciones, carpetas, consolas, etiquetas, invitaciones, juegos, novedades, partidas, roles
 ├── catalogo/emuladores.json
 └── test/               Pruebas con RomM, Tailscale y GitHub simulados
 ```
@@ -24,7 +24,11 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 |---|---|---|
 | `GET /extra/salud` | sin sesión | Comprueba que el servidor responde; devuelve el nombre de la biblioteca. |
 | `GET /extra/yo` | todos | Usuario y nivel. |
-| `GET /extra/consolas` | todos | Por consola de RomM: nombre, emulador recomendado y si necesita BIOS. |
+| `GET /extra/consolas` | todos | Cada consola (por carpeta de RomM): lo del catálogo más lo que el grupo ha cambiado: `nombre, emulador, emuladores, bios, corto, color, descripcion, guias, imagen, editada`. |
+| `PUT /extra/consolas/:slug` | colaborador | Cambia lo que venga (`nombre, corto, color, descripcion, guias: [{titulo, texto, enlace?}], emuladores: [ids], bios`); `null` vuelve a lo del catálogo. Sirve también para consolas nuevas. |
+| `DELETE /extra/consolas/:slug` | colaborador | Vuelve a lo del catálogo. |
+| `GET/PUT/DELETE /extra/consolas/:slug/imagen` | todos / colaborador | Imagen de la consola (PNG, JPEG o WebP, hasta 5 MB, el cuerpo es la imagen). |
+| `DELETE /extra/consolas/:slug/carpeta` | admin | Borra la carpeta `roms/<slug>` si está vacía (después de quitar la consola en RomM). |
 | `GET /extra/emuladores` | todos | Catálogo con versión más reciente, enlaces oficiales y descargas por sistema. Se comprueba en GitHub una vez al día. |
 | `POST /extra/emuladores/comprobar` | colaborador | Comprueba las versiones ahora. |
 | `GET /extra/etiquetas` | todos | Etiquetas del grupo con su categoría y número de juegos. |

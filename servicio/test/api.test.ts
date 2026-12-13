@@ -1,6 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { abrirDB } from '../src/db.ts';
 import { crearApp } from '../src/app.ts';
 import { cargarCatalogo } from '../src/emuladores.ts';
@@ -47,7 +50,7 @@ const fetchFalso: typeof fetch = async (entrada, init) => {
   throw new Error(`URL inesperada en el test: ${url}`);
 };
 
-function montar(tsConfigurado = true) {
+function montar(tsConfigurado = true, extra: { imagenes?: string; libreria?: string } = {}) {
   const db = abrirDB(':memory:');
   const { app, emuladores } = crearApp({
     db,
@@ -61,12 +64,16 @@ function montar(tsConfigurado = true) {
     }),
     servidor: { host: 'servidor', puerto: 80, nombre: 'Biblioteca de prueba' },
     fetcher: fetchFalso,
+    ...extra,
   });
   const pedir = async (metodo: string, ruta: string, quien?: string, cuerpo?: unknown) => {
     const headers: Record<string, string> = {};
     if (quien) headers.authorization = `Bearer t-${quien}`;
     if (cuerpo !== undefined) headers['content-type'] = 'application/json';
-    const res = await app.request(`/extra${ruta}`, { method: metodo, headers, body: cuerpo === undefined ? undefined : JSON.stringify(cuerpo) });
+    const crudo = cuerpo instanceof Uint8Array;
+    if (crudo) headers['content-type'] = 'image/png';
+    const res = await app.request(`/extra${ruta}`, { method: metodo, headers, body: cuerpo === undefined ? undefined : crudo ? cuerpo : JSON.stringify(cuerpo) });
+    if ((res.headers.get('content-type') ?? '').startsWith('image/')) return { status: res.status, json: null, bytes: new Uint8Array(await res.arrayBuffer()) };
     const txt = await res.text();
     return { status: res.status, json: txt ? JSON.parse(txt) : null };
   };
@@ -243,4 +250,63 @@ test('actividad: filtros y paginación', async () => {
   assert.ok((await pedir('GET', '/actividad?tipo=subida', 'admin')).json.entradas.every((e: { tipo: string }) => e.tipo === 'subida'));
   assert.ok((await pedir('GET', '/actividad?usuario=luis', 'admin')).json.entradas.every((e: { usuario: string }) => e.usuario === 'luis'));
   assert.equal((await pedir('GET', '/actividad?antes_de=x', 'admin')).status, 400);
+});
+
+test('consolas: catálogo, cambios del grupo, consolas nuevas, imagen y guías', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'consolas-'));
+  const lib = mkdtempSync(join(tmpdir(), 'lib-'));
+  const { pedir } = montar(true, { imagenes: join(dir, 'img'), libreria: lib });
+  const todas = (await pedir('GET', '/consolas', 'luis')).json;
+  assert.equal(todas.ps2.nombre, 'PlayStation 2');
+  assert.deepEqual(todas.ps2.emuladores, ['pcsx2']);
+  assert.equal(todas.ps2.emulador, 'pcsx2');
+  assert.equal(todas.ps2.editada, false);
+
+  // un editor no puede; un colaborador sí
+  assert.equal((await pedir('PUT', '/consolas/ps2', 'ana', { descripcion: 'x' })).status, 403);
+  await pedir('PUT', '/roles/2', 'admin', { usuario: 'ana', nivel: 'colaborador' });
+  const cambio = await pedir('PUT', '/consolas/ps2', 'ana', {
+    descripcion: 'La más vendida',
+    color: '#123456',
+    emuladores: ['retroarch', 'pcsx2'],
+    guias: [{ titulo: 'Configurar mandos', texto: 'Paso 1…', enlace: 'https://example.com/guia' }],
+  });
+  assert.equal(cambio.status, 200);
+  assert.equal(cambio.json.emulador, 'retroarch');
+  assert.equal(cambio.json.nombre, 'PlayStation 2');
+  assert.equal(cambio.json.guias[0].titulo, 'Configurar mandos');
+  assert.equal(cambio.json.editada, true);
+  assert.equal((await pedir('PUT', '/consolas/ps2', 'ana', { emuladores: ['inventado'] })).status, 400);
+  assert.equal((await pedir('PUT', '/consolas/ps2', 'ana', { color: 'rojo' })).status, 400);
+  assert.equal((await pedir('PUT', '/consolas/ps2', 'ana', { guias: [{ titulo: 'x', enlace: 'javascript:alert(1)' }] })).status, 400);
+  assert.equal((await pedir('PUT', '/consolas/Mal Nombre', 'ana', { nombre: 'x' })).status, 400);
+
+  // consola nueva que el catálogo no conoce
+  const nueva = await pedir('PUT', '/consolas/switch2', 'ana', { nombre: 'Consola nueva', corto: 'NX2', color: '#ff0000' });
+  assert.equal(nueva.json.nombre, 'Consola nueva');
+  assert.deepEqual(nueva.json.emuladores, []);
+  assert.ok((await pedir('GET', '/consolas', 'luis')).json.switch2);
+
+  // imagen
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+  const conImg = await pedir('PUT', '/consolas/ps2/imagen', 'ana', png);
+  assert.equal(conImg.status, 200);
+  assert.match(conImg.json.imagen, /^\/extra\/consolas\/ps2\/imagen\?v=/);
+  const bajada = await pedir('GET', '/consolas/ps2/imagen', 'luis');
+  assert.deepEqual(bajada.bytes, png);
+  assert.equal((await pedir('DELETE', '/consolas/ps2/imagen', 'ana')).json.imagen, null);
+  assert.equal((await pedir('GET', '/consolas/ps2/imagen', 'luis')).status, 404);
+
+  // restablecer
+  assert.deepEqual((await pedir('DELETE', '/consolas/ps2', 'ana')).json.emuladores, ['pcsx2']);
+
+  // borrar la carpeta: solo admin y solo vacía
+  mkdirSync(join(lib, 'roms', 'switch2'), { recursive: true });
+  writeFileSync(join(lib, 'roms', 'switch2', 'juego.nsp'), 'x');
+  assert.equal((await pedir('DELETE', '/consolas/switch2/carpeta', 'ana')).status, 403);
+  assert.equal((await pedir('DELETE', '/consolas/switch2/carpeta', 'admin')).status, 409);
+  rmSync(join(lib, 'roms', 'switch2', 'juego.nsp'));
+  assert.equal((await pedir('DELETE', '/consolas/switch2/carpeta', 'admin')).status, 204);
+  assert.equal(existsSync(join(lib, 'roms', 'switch2')), false);
+  assert.equal((await pedir('GET', '/consolas', 'luis')).json.switch2, undefined);
 });

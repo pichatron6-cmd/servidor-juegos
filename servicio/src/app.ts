@@ -16,6 +16,7 @@ import { rutasCarpetas } from './rutas/carpetas.ts';
 import { rutasPartidas } from './rutas/partidas.ts';
 import { rolDe, rutasRoles } from './rutas/roles.ts';
 import { rutasActividad } from './rutas/actividad.ts';
+import { rutasConsolas } from './rutas/consolas.ts';
 
 export const VERSION = '0.1.0';
 
@@ -32,6 +33,8 @@ export interface Opciones {
   libreria?: string;
   // Dónde se guardan las partidas que sube la app.
   partidas?: string;
+  // Dónde se guardan las imágenes de las consolas.
+  imagenes?: string;
   fetcher?: typeof fetch;
 }
 
@@ -56,13 +59,13 @@ export function crearApp(o: Opciones) {
 
   app.get('/yo', (c) => c.json(c.get('usuario')));
 
-  app.get('/consolas', (c) => c.json(o.catalogo.consolas));
   app.get('/emuladores', (c) => c.json(emuladores.listar()));
   app.post('/emuladores/comprobar', requiere('colaborador'), async (c) => {
     await emuladores.comprobarTodos();
     return c.json(emuladores.listar());
   });
 
+  app.route('/consolas', rutasConsolas(o.db, o.catalogo, o.imagenes ?? '/datos/consolas', o.libreria));
   app.route('/etiquetas', rutasEtiquetas(o.db));
   app.route('/juegos', rutasJuegos(o.db, () => idsEmuladores));
   app.route('/novedades', rutasNovedades(o.db));

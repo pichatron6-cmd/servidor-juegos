@@ -282,3 +282,25 @@ textarea.entrada { height: auto; min-height: 88px; padding: 10px 14px; resize: v
 .chip-admin .boton.texto { padding: 4px 8px; font-size: 12px; }
 .punto-color { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .registro { gap: 8px; max-height: 420px; overflow: auto; }
+
+/* ---- Consolas editables ---- */
+.tarjeta-grande .fondo-tarjeta { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.85; border-radius: inherit; }
+.tarjeta-grande .corto, .tarjeta-grande .cuenta { position: relative; z-index: 1; }
+.tarjeta-grande .fondo-tarjeta ~ .corto, .tarjeta-grande .fondo-tarjeta ~ .cuenta { color: #fff; text-shadow: 0 1px 8px #000c; }
+.imagen-consola { width: 240px; height: 135px; border-radius: 12px; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #0f1115aa; font-weight: 600; flex-shrink: 0; }
+.imagen-consola img { width: 100%; height: 100%; object-fit: cover; }
+.imagen-consola.pequena { width: 120px; height: 68px; }
+.info-consola { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; border-radius: 12px; background: color-mix(in srgb, var(--tarjeta) 80%, transparent); border: 1px solid var(--borde); backdrop-filter: blur(8px); }
+.descripcion-consola { margin: 0; white-space: pre-wrap; line-height: 1.5; }
+.guias { display: flex; flex-direction: column; gap: 6px; }
+.guia { border: 1px solid var(--borde); border-radius: 10px; padding: 8px 12px; }
+.guia summary { cursor: pointer; font-weight: 600; }
+.guia p { white-space: pre-wrap; line-height: 1.5; margin: 8px 0; }
+.guia-edicion { padding: 12px; border: 1px solid var(--borde); border-radius: 12px; }
+.consola-admin { position: relative; text-align: left; cursor: pointer; color: inherit; font: inherit; }
+.consola-admin:hover { border-color: var(--acento); }
+.consola-admin-caja { position: relative; display: flex; }
+.consola-admin-caja .consola-admin { flex: 1; }
+.quitar-consola { position: absolute; top: 6px; right: 6px; padding: 2px 8px; font-size: 12px; }
+.crear-consola summary { cursor: pointer; color: var(--acento); font-weight: 600; margin-bottom: 8px; }
+.crear-consola { display: flex; flex-direction: column; gap: 10px; }

@@ -17,6 +17,11 @@ const claveVisto = (usuario: number) => `baul.tablon.visto.${usuario}`;
 /** Último mensaje que esta persona ha visto en este equipo. */
 export const ultimoVisto = (usuario: number) => Number(localStorage.getItem(claveVisto(usuario)) ?? 0) || 0;
 
+/** Intro (sin Mayús) publica; Mayús + Intro deja hacer un salto de línea. */
+export function debePublicar(e: { key: string; shiftKey: boolean; nativeEvent?: { isComposing?: boolean } }): boolean {
+  return e.key === 'Enter' && !e.shiftKey && !e.nativeEvent?.isComposing;
+}
+
 /** Parte un texto en trozos de texto normal y enlaces http(s). */
 export function trozos(texto: string): Array<{ enlace: boolean; t: string }> {
   const salida: Array<{ enlace: boolean; t: string }> = [];
@@ -114,7 +119,8 @@ export function Tablon() {
             aria-label="Mensaje"
             onChange={(e) => setTexto(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+              // Intro publica; Mayús + Intro hace un salto de línea (y se respeta el IME).
+              if (debePublicar(e)) {
                 e.preventDefault();
                 publicar();
               }
@@ -122,7 +128,7 @@ export function Tablon() {
           />
         </div>
         <div className="fila entre">
-          <span className="pequeno tenue">{texto.length > MAX - 200 ? `${MAX - texto.length} caracteres libres · ` : ''}Ctrl + Intro para publicar</span>
+          <span className="pequeno tenue">{texto.length > MAX - 200 ? `${MAX - texto.length} caracteres libres · ` : ''}Intro para publicar · Mayús + Intro para saltar de línea</span>
           <button className="boton primario" disabled={!texto.trim() || enviando} onClick={publicar}>
             {enviando ? 'Publicando…' : 'Publicar'}
           </button>
@@ -177,6 +183,8 @@ function TarjetaMensaje({ m, nuevo, alCambiar }: { m: MensajeTablon; nuevo: bool
     }
   }
 
+  const guardar = () => hacer(async () => (await servicio.editarTablon(m.id, texto.trim()), setEditando(false)));
+
   return (
     <article className={`mensaje${m.fijado ? ' fijado' : ''}${nuevo ? ' nuevo' : ''}`}>
       <Avatar nombre={m.usuario} />
@@ -196,9 +204,22 @@ function TarjetaMensaje({ m, nuevo, alCambiar }: { m: MensajeTablon; nuevo: bool
         </div>
         {editando ? (
           <div className="col" style={{ gap: 6 }}>
-            <textarea className="entrada" style={{ minHeight: 60, padding: 10 }} value={texto} maxLength={MAX} aria-label="Editar mensaje" onChange={(e) => setTexto(e.target.value)} />
+            <textarea
+              className="entrada"
+              style={{ minHeight: 60, padding: 10 }}
+              value={texto}
+              maxLength={MAX}
+              aria-label="Editar mensaje"
+              onChange={(e) => setTexto(e.target.value)}
+              onKeyDown={(e) => {
+                if (debePublicar(e)) {
+                  e.preventDefault();
+                  if (texto.trim()) guardar();
+                }
+              }}
+            />
             <div className="fila">
-              <button className="boton primario" disabled={!texto.trim()} onClick={() => hacer(async () => (await servicio.editarTablon(m.id, texto.trim()), setEditando(false)))}>
+              <button className="boton primario" disabled={!texto.trim()} onClick={guardar}>
                 Guardar
               </button>
               <button className="boton texto" onClick={() => (setEditando(false), setTexto(m.texto))}>

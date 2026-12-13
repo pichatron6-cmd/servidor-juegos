@@ -46,3 +46,11 @@ it('deducir: una carpeta no tiene extensión y la consola sale de lo que hay den
   expect(d.region).not.toBeNull();
   expect(d.consolas).toEqual(['ps3']);
 });
+
+describe('Nintendo DS y DSi', () => {
+  it('reconoce los juegos de DS y DSi por la extensión', () => {
+    expect(deducir('Pokemon Platino (Europe).nds', 128 << 20).consolas).toEqual(['nds', 'nintendo-dsi']);
+    expect(deducir('Flipnote Studio.dsi', 16 << 20).consolas).toEqual(['nintendo-dsi']);
+    expect(deducir('Mario Kart DS.nds', 32 << 20, ['nds', 'snes']).consolas).toEqual(['nds']);
+  });
+});

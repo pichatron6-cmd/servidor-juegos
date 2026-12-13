@@ -21,7 +21,7 @@ cargar_config() {
   source "$RAIZ/config.env"
   : "${SERVIDOR_NOMBRE:?}" "${RED_LOCAL:?}" "${ADMIN_USUARIO:?}" "${PERSONAS:?}" "${JUEGOS_DIR:?}"
   : "${CODIGO_DIR:=/opt/servidor-juegos}" "${DATOS_DIR:=/srv/romm}"
-  : "${CONSOLAS:=psx ps2 ps3 ps4 psp ngc wii wiiu switch 3ds xbox xbox360 nes snes n64 gba win}"
+  : "${CONSOLAS:=psx ps2 ps3 ps4 psp ngc wii wiiu switch nds nintendo-dsi 3ds xbox xbox360 nes snes n64 gba win}"
   id "$ADMIN_USUARIO" >/dev/null 2>&1 || fallo "No existe el usuario $ADMIN_USUARIO (ADMIN_USUARIO en config.env)"
 }
 

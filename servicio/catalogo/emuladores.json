@@ -80,6 +80,19 @@
       "necesita": null
     },
     {
+      "id": "melonds",
+      "nombre": "melonDS",
+      "web": "https://melonds.kuribo64.net/",
+      "github": "melonDS-emu/melonDS",
+      "sistemas": ["windows", "linux", "macos"],
+      "necesita": "Para DSi: BIOS, firmware y NAND de tu DSi (la DS funciona sin ellos)",
+      "descargas": {
+        "windows": "windows.*\\.zip$",
+        "linux": "appimage.*\\.zip$",
+        "macos": "mac.*\\.zip$"
+      }
+    },
+    {
       "id": "xemu",
       "nombre": "xemu",
       "web": "https://xemu.app/",
@@ -113,6 +126,8 @@
     "ngc": { "nombre": "GameCube", "emulador": "dolphin", "bios": false },
     "wii": { "nombre": "Wii", "emulador": "dolphin", "bios": false },
     "wiiu": { "nombre": "Wii U", "emulador": "cemu", "bios": true },
+    "nds": { "nombre": "Nintendo DS", "emulador": "melonds", "bios": false },
+    "nintendo-dsi": { "nombre": "Nintendo DSi", "emulador": "melonds", "bios": true },
     "3ds": { "nombre": "Nintendo 3DS", "emulador": "azahar", "bios": false },
     "xbox": { "nombre": "Xbox", "emulador": "xemu", "bios": true },
     "xbox360": { "nombre": "Xbox 360", "emulador": "xenia", "bios": false },

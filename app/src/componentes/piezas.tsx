@@ -78,6 +78,8 @@ const CONSOLAS: Record<string, [string, string]> = {
   ngc: ['GC', '#9a7fd4'],
   wii: ['Wii', '#6aa0d4'],
   wiiu: ['Wii U', '#5ab0c4'],
+  nds: ['DS', '#b8bcc8'],
+  'nintendo-dsi': ['DSi', '#6ab4d4'],
   '3ds': ['3DS', '#d46a6a'],
   xbox: ['Xbox', '#7fae6a'],
   xbox360: ['360', '#9cc46a'],

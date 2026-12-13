@@ -89,6 +89,7 @@ app/
   | shadPS4 | `savedata/` |
   | Xenia | `content/` |
   | RetroArch | `saves/` |
+  | melonDS | No: guarda el `.sav` junto al juego. Se puede subir a mano desde la ficha (Partidas guardadas). |
   | xemu | No: guarda todo en una imagen de disco de varios GB. |
 
   Si la carpeta detectada no es la buena, en Emuladores → Partidas guardadas → «Cambiar carpeta» se elige la carpeta de datos del emulador (la que contiene, por ejemplo, `memcards`). Las partidas son de cada cuenta: nadie ve las de otro.

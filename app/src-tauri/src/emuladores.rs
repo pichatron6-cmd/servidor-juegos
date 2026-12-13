@@ -22,6 +22,7 @@ pub fn ejecutables(id: &str) -> &'static [&'static str] {
         "dolphin" => &["Dolphin.exe"],
         "cemu" => &["Cemu.exe"],
         "azahar" => &["azahar.exe", "azahar-qt.exe"],
+        "melonds" => &["melonDS.exe"],
         "xemu" => &["xemu.exe"],
         "xenia" => &["xenia_canary.exe", "xenia.exe"],
         "retroarch" => &["retroarch.exe"],
@@ -30,7 +31,7 @@ pub fn ejecutables(id: &str) -> &'static [&'static str] {
 }
 
 /// Extensiones de juego que se buscan dentro de un juego que es una carpeta.
-const EXT_JUEGO: &[&str] = &["m3u", "cue", "chd", "iso", "rvz", "gcz", "wbfs", "cso", "pbp", "xiso", "wua", "wud", "wux", "rpx", "3ds", "cci", "cia", "pkg", "bin"];
+const EXT_JUEGO: &[&str] = &["m3u", "cue", "chd", "iso", "rvz", "gcz", "wbfs", "cso", "pbp", "xiso", "wua", "wud", "wux", "rpx", "3ds", "cci", "cia", "nds", "dsi", "srl", "pkg", "bin"];
 
 /// Programa del emulador dentro de su carpeta.
 pub fn buscar_ejecutable(id: &str, carpeta: &Path) -> Option<PathBuf> {
@@ -206,6 +207,7 @@ pub fn nucleos_retroarch(consola: &str) -> &'static [&'static str] {
         "snes" | "sfam" => &["snes9x", "bsnes"],
         "n64" => &["mupen64plus_next", "parallel_n64"],
         "gba" => &["mgba", "vba_next"],
+        "nds" | "nintendo-dsi" => &["melondsds", "melonds", "desmume"],
         "gb" | "gbc" => &["gambatte", "sameboy", "mgba"],
         "genesis-slash-megadrive" | "sms" | "gamegear" => &["genesis_plus_gx", "picodrive"],
         _ => &[],

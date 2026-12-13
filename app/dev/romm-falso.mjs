@@ -75,7 +75,7 @@ const cuentas = [
   { id: 2, username: 'lector', enabled: true, role: 'user', permission_group_id: 1, last_active: null, created_at: new Date().toISOString() },
 ];
 const soportadas = [
-  ['psx', 'PlayStation'], ['ps4', 'PlayStation 4'], ['wiiu', 'Wii U'], ['3ds', 'Nintendo 3DS'], ['snes', 'Super Nintendo'],
+  ['psx', 'PlayStation'], ['ps4', 'PlayStation 4'], ['wiiu', 'Wii U'], ['3ds', 'Nintendo 3DS'], ['nds', 'Nintendo DS'], ['snes', 'Super Nintendo'],
   ['genesis', 'Sega Mega Drive'], ['dc', 'Dreamcast'], ['saturn', 'Sega Saturn'], ['nds', 'Nintendo DS'],
 ].map(([fs_slug, name]) => ({ slug: fs_slug, fs_slug, name }));
 

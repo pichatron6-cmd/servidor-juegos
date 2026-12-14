@@ -54,7 +54,7 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `PUT/DELETE /extra/sugerencias/:id/voto` | todos | Votar o quitar el voto. |
 | `GET/POST /extra/sugerencias/:id/comentarios` | todos | Comentarios de una sugerencia; crear con `{texto}`. |
 | `DELETE /extra/sugerencias/comentarios/:id` | autor o colaborador | Borra un comentario. |
-| `PATCH /extra/sugerencias/:id` | colaborador | Responde: `{estado, respuesta?, rom_id?}`; `subida` necesita el `rom_id` del juego ya en el baúl. |
+| `PATCH /extra/sugerencias/:id` | colaborador | Responde: `{estado, respuesta?, rom_id?}`; `subida` necesita el `rom_id` del juego ya en Sidape. |
 | `DELETE /extra/sugerencias/:id` | autor (mientras está abierta) o colaborador | Borra la sugerencia. |
 | `GET /extra/guias` | todos | Por emulador: si tiene guía, si la ha escrito el grupo y cuántos consejos. |
 | `GET /extra/guias/:emulador` | todos | Guía (la del grupo o la de base de `src/guiasBase.ts`) y consejos, los más útiles primero. |
@@ -93,7 +93,7 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `GET /extra/partidas/:emulador/:version` | todos | Baja el ZIP de una versión (`ultima` para la más nueva). |
 | `PUT /extra/partidas/:emulador?base=N` | todos | Sube un ZIP como versión nueva. `base` es la versión de la que partía el equipo; si ya hay otra más nueva responde 409 con `version`. Cabecera opcional `x-equipo`. |
 
-Las carpetas se reciben en `.estanteria-subidas/` dentro de la biblioteca (`LIBRERIA_DIR`, montada en `/biblioteca`), en el mismo disco que `roms/`, así que al terminar solo se mueven, sin copiar.
+Las carpetas se reciben en `.sidape-subidas/` dentro de la biblioteca (`LIBRERIA_DIR`, montada en `/biblioteca`), en el mismo disco que `roms/`, así que al terminar solo se mueven, sin copiar.
 
 ### Formato del código de invitación
 

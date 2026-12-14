@@ -12,7 +12,7 @@ La barra de arriba es la misma en todas las pantallas. A la izquierda están tu 
 
 1. **En este PC:** los juegos que ya tienes descargados, lo último primero.
 2. **Consolas:** una tarjeta por consola con su número de juegos y si su emulador está instalado. Al pulsarla se abre el catálogo de esa consola.
-3. **Juegos del servidor:** lo último que se ha subido al baúl (se puede ocultar en Ajustes).
+3. **Juegos del servidor:** lo último que se ha subido a Sidape (se puede ocultar en Ajustes).
 
 Cada bloque enseña como mucho 10 cosas en una fila. Si hay más, «Ver todos ›» abre la pantalla **Ver todos**, con pestañas para *En este PC*, *Consolas* (todas, en rejilla) y *Todos los juegos* (con el buscador, los filtros y el orden del catálogo). Debajo hay una línea con las últimas novedades que lleva al Tablón. El buscador de arriba a la derecha busca en todas las consolas.
 
@@ -46,8 +46,8 @@ Novedades, Tablón y Sugerencias son ahora una sola pantalla, **Tablón**, en do
 
 - **Izquierda**, con dos pestañas:
   - **Mensajes:** escribir al grupo (quedar para jugar, avisos, preguntas). Intro publica y Mayús + Intro hace un salto de línea. Cada uno edita o borra lo suyo, y colaboradores y administradores fijan arriba lo importante.
-  - **Pedidos de juegos:** lo que antes era Sugerencias. Se pide un juego, se vota y se comenta, con pestañas para pedidas, aceptadas, ya en el baúl y rechazadas.
-- **Derecha, «Últimas 10 novedades»:** el destacado de la semana y las 10 últimas cosas que han pasado en el baúl (subidas, notas, etiquetas, pedidos…). Las que son de un juego llevan a su ficha al pulsarlas.
+  - **Pedidos de juegos:** lo que antes era Sugerencias. Se pide un juego, se vota y se comenta, con pestañas para pedidas, aceptadas, ya en Sidape y rechazadas.
+- **Derecha, «Últimas 10 novedades»:** el destacado de la semana y las 10 últimas cosas que han pasado en Sidape (subidas, notas, etiquetas, pedidos…). Las que son de un juego llevan a su ficha al pulsarlas.
 
 El punto verde del icono del Tablón avisa de mensajes nuevos.
 

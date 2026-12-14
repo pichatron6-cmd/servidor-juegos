@@ -422,3 +422,12 @@ html[data-tarjetas='grandes'] .tarjeta-consola-inicio { width: 185px; }
   .tablon { grid-template-columns: minmax(0, 1fr); }
   .novedades-tablon { position: static; }
 }
+
+/* ---- Emuladores con sus guías: lista a la izquierda, el elegido a la derecha ---- */
+.emuladores { display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 24px; align-items: start; }
+.emuladores > aside { position: sticky; top: 0; }
+.emuladores .opcion-guia { align-items: center; }
+.estado-emulador { flex-shrink: 0; font-weight: 600; }
+.estado-emulador.acento { color: var(--acento-claro); }
+.ficha-emulador h2 { margin: 0; }
+@media (max-width: 900px) { .emuladores { grid-template-columns: 1fr; } .emuladores > aside { position: static; } }

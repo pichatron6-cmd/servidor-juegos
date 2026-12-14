@@ -523,7 +523,7 @@ function PasoIdentificar({ rom, datos, setDatos }: { rom: Rom | null; datos: Dat
     <div className="col" style={{ gap: 12 }}>
       <span className="tenue">
         {r.error && sinProveedores(r.error)
-          ? `«${romm.tituloRom(rom)}» ya está en el baúl.`
+          ? `«${romm.tituloRom(rom)}» ya está en Sidape.`
           : rom.igdb_id || rom.ss_id
             ? `El servidor ya lo ha reconocido como «${romm.tituloRom(rom)}». Si no es ese, elige el correcto:`
             : `Hemos buscado «${buscado}» en IGDB y ScreenScraper. Elige el juego correcto:`}

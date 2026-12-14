@@ -3,6 +3,7 @@ mod ajustes;
 mod conexion;
 mod emuladores;
 mod estado;
+mod migracion;
 mod partidas;
 mod sesion;
 mod transferencias;
@@ -72,16 +73,21 @@ async fn info_archivo(ruta: String) -> Result<InfoArchivo, String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // Antes de nada (y de crear la ventana): lo que dejó El Baúl pasa a Sidape.
+    let migracion = migracion::migrar();
     tauri::Builder::default()
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
-        .setup(|app| {
+        .setup(move |app| {
             let config = app.path().app_config_dir()?;
             let datos = app.path().app_local_data_dir()?;
             std::fs::create_dir_all(&config)?;
             std::fs::create_dir_all(&datos)?;
+            if !migracion.movidas.is_empty() || !migracion.errores.is_empty() {
+                let _ = std::fs::write(datos.join("migracion-sidape.txt"), format!("{migracion:#?}\n"));
+            }
             let estado = Estado::nuevo(config, datos.clone());
             // Si no hay carpeta de juegos, se propone una en Documentos.
             if estado.ajustes().carpeta_juegos.is_none() {
@@ -90,7 +96,7 @@ pub fn run() {
                     .document_dir()
                     .or_else(|_| app.path().home_dir())
                     .unwrap_or_else(|_| datos.clone());
-                let _ = estado.con_ajustes(|a| a.carpeta_juegos = Some(base.join("El Baúl")));
+                let _ = estado.con_ajustes(|a| a.carpeta_juegos = Some(base.join(migracion::NOMBRE)));
             }
             app.manage(estado);
             Ok(())

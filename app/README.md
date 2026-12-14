@@ -1,4 +1,4 @@
-# El Baúl: app de escritorio
+# Sidape: app de escritorio
 
 Vuelve al [README principal](../README.md) para ver cómo encaja con el servidor.
 
@@ -12,8 +12,8 @@ Los instaladores salen de GitHub Actions (ver "Compilar los instaladores"). Cada
 
 | Sistema | Archivo | Aviso al instalar |
 |---|---|---|
-| Windows 10/11 | `El Baúl_x.y.z_x64-setup.exe` (o el `.msi`) | La app no está firmada: Windows enseña "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**. Si Microsoft Defender la borra (detección «Bearfoos…!ml», un falso positivo por no estar firmada), recupérala en Seguridad de Windows → Historial de protección → **Permitir en el dispositivo**. |
-| macOS con chip Apple (M1 o posterior) | `..._aarch64.dmg` | No está firmada por Apple. Arrastra la app a Aplicaciones y, la primera vez, **clic derecho → Abrir → Abrir**. Si dice que "está dañada", en Terminal: `xattr -dr com.apple.quarantine "/Applications/El Baúl.app"`. |
+| Windows 10/11 | `Sidape_x.y.z_x64-setup.exe` (o el `.msi`) | La app no está firmada: Windows enseña "Windows protegió su PC". Pulsa **Más información → Ejecutar de todas formas**. Si Microsoft Defender la borra (detección «Bearfoos…!ml», un falso positivo por no estar firmada), recupérala en Seguridad de Windows → Historial de protección → **Permitir en el dispositivo**. |
+| macOS con chip Apple (M1 o posterior) | `..._aarch64.dmg` | No está firmada por Apple. Arrastra la app a Aplicaciones y, la primera vez, **clic derecho → Abrir → Abrir**. Si dice que "está dañada", en Terminal: `xattr -dr com.apple.quarantine "/Applications/Sidape.app"`. |
 | macOS con Intel | `..._x64.dmg` | Igual que el anterior. |
 | Linux | `.AppImage` (cualquier distro) o `.deb` (Debian, Ubuntu, Mint) | AppImage: dale permiso de ejecución (`chmod +x`) y ábrelo. |
 
@@ -40,18 +40,18 @@ El código lleva una clave de Tailscale de un solo uso. Si el servidor tiene el 
 
 El amigo instala la app, elige «Tengo un código de invitación», pega el código (su equipo entra en la red privada y solo ve la biblioteca) y entra con su usuario y contraseña.
 
-Para quitarle el acceso: **Desactivar** en Administrar → Amigos, **Revocar** su código (si aún no lo usó) o borrar su dispositivo `baul-<nombre>` en la consola de Tailscale.
+Para quitarle el acceso: **Desactivar** en Administrar → Amigos, **Revocar** su código (si aún no lo usó) o borrar su dispositivo `sidape-<nombre>` (los equipos que entraron antes del cambio de nombre siguen como `baul-<nombre>`) en la consola de Tailscale.
 
 ## Qué hace cada pantalla
 
-Con capturas de cada pantalla en [Cómo se ve El Baúl](../docs/app-diseno.md).
+Con capturas de cada pantalla en [Cómo se ve Sidape](../docs/app-diseno.md).
 
 | Pantalla | Qué se puede hacer |
 |---|---|
 | Inicio | Tres bloques: En este PC, Consolas (número de juegos y si su emulador está instalado) y Juegos del servidor. Cada uno enseña 10 y «Ver todos» abre la lista completa con pestañas. Buscar en todas. |
 | Catálogo de una consola | Portadas, búsqueda, filtros por etiquetas del grupo, por quién lo subió y por "descargados en este PC", orden. Botón para subir un juego de esa consola. |
 | Ficha | Descargar (con pausa y reanudación), Jugar, ver en la carpeta, borrar del PC, etiquetas del grupo, notas, emulador recomendado, BIOS, ajustes que funcionan, partidas guardadas (subir un archivo, compartirlo con el grupo, bajarlo). Editores: Editar datos y Ajustar portada (encajar o rellenar, tamaño y posición; lo ve todo el grupo). Admin: Destacar. |
-| Guías | Una guía por emulador (BIOS, ajustes, controles, partidas) que empieza con la de El Baúl y cualquiera puede mejorar, con vista previa. Consejos cortos por tema con votos de «me sirvió». Desde Emuladores, botón «Guía». |
+| Guías | Una guía por emulador (BIOS, ajustes, controles, partidas) que empieza con la de Sidape y cualquiera puede mejorar, con vista previa. Consejos cortos por tema con votos de «me sirvió». Desde Emuladores, botón «Guía». |
 | Tablón | Junta mensajes, pedidos de juegos y novedades. Izquierda: pestañas Mensajes (para todo el grupo, con enlaces; cada uno edita o borra lo suyo, colaboradores y admin fijan y borran lo que sea) y Pedidos de juegos (pedir, votar y comentar; pestañas Pedidas, Aceptadas, Ya en el baúl y Rechazadas; colaboradores y admin aceptan, rechazan o marcan como subido). Derecha: destacado de la semana y las 10 últimas novedades, que llevan a cada juego. Un punto en el menú avisa de mensajes nuevos. |
 | Subir juego | Asistente en 4 pasos: Archivos (se sube en segundo plano por trozos de 10 MB y se reanuda si se corta, incluso tras cerrar la app), Identificar (IGDB y ScreenScraper a través de RomM), Imágenes (portada de las fuentes o la tuya) e Información (título, descripción, etiquetas, emulador, ajustes y nota). |
 | Emuladores | Instalar o actualizar en un clic desde GitHub, o indicar dónde está su programa si se instaló a mano. |
@@ -71,7 +71,7 @@ app/
 └── dev/romm-falso.mjs  RomM de mentira para probar la interfaz en el navegador
 ```
 
-- **Conector**: la app arranca `biblioteca-conector` a su lado. Con la clave de la invitación entra en la tailnet como `baul-<nombre>` (identidad guardada en la carpeta de datos de la app) y abre un puerto local (`127.0.0.1`, puerto libre) que reenvía todo a `http://servidor:80` por Tailscale. Solo atiende peticiones con la clave aleatoria que le da la app en cada arranque. Si se cierra la app, se cierra él.
+- **Conector**: la app arranca `sidape-conector` a su lado. Con la clave de la invitación entra en la tailnet como `sidape-<nombre>` (identidad guardada en la carpeta de datos de la app) y abre un puerto local (`127.0.0.1`, puerto libre) que reenvía todo a `http://servidor:80` por Tailscale. Solo atiende peticiones con la clave aleatoria que le da la app en cada arranque. Si se cierra la app, se cierra él.
 - **Sesión**: la app pregunta a RomM los permisos de la cuenta (`/api/users/me`) y pide un token OAuth2 con ellos (`/api/token`). El token de refresco se guarda en el llavero del sistema (Administrador de credenciales en Windows, Llavero en macOS, Secret Service en Linux; si no hay, en un archivo de la carpeta de configuración). El token de acceso se renueva solo.
 - **Descargas**: `GET /api/roms/{id}/content/{archivo}` de RomM. Se escribe en un `.parcial` y se sigue con `Range` si se corta. Los juegos de varios archivos llegan como ZIP y se descomprimen.
 - **Subidas**: la subida por trozos de RomM 5.5 (`/api/roms/upload/start`, un `PUT` por trozo y `/complete`). Los trozos enviados se apuntan en disco. Al terminar, la app pide un escaneo (solo funciona para admin) y espera a que el juego aparezca: para el resto, RomM vigila la carpeta (`ENABLE_RESCAN_ON_FILESYSTEM_CHANGE`, ya puesto en `stack/docker-compose.yml`). Después aplica lo elegido en el asistente y llama a `POST /extra/juegos/{id}/subido` para que salga en las novedades del Tablón.
@@ -143,11 +143,11 @@ Cómo llega una versión nueva a los amigos:
 
 Puesta en marcha (una vez):
 
-1. En tu PC, dentro de `app/`: `npx tauri signer generate -w ~/.tauri/el-baul.key`. Pide una contraseña. **Guarda el archivo y la contraseña**: si se pierden, las apps ya instaladas no aceptarán actualizaciones y habrá que reinstalarlas a mano.
+1. En tu PC, dentro de `app/`: `npx tauri signer generate -w ~/.tauri/sidape.key`. Pide una contraseña. **Guarda el archivo y la contraseña**: si se pierden, las apps ya instaladas no aceptarán actualizaciones y habrá que reinstalarlas a mano. Si ya la tienes de antes del cambio de nombre (`~/.tauri/el-baul.key`), sigue valiendo: **no generes otra**.
 2. En GitHub, **Settings → Secrets and variables → Actions**:
-   - Secreto `TAURI_SIGNING_PRIVATE_KEY`: el contenido de `~/.tauri/el-baul.key`.
+   - Secreto `TAURI_SIGNING_PRIVATE_KEY`: el contenido de `~/.tauri/sidape.key`.
    - Secreto `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: la contraseña.
-   - Variable `CLAVE_ACTUALIZACION_PUBLICA`: el contenido de `~/.tauri/el-baul.key.pub`.
+   - Variable `CLAVE_ACTUALIZACION_PUBLICA`: el contenido de `~/.tauri/sidape.key.pub`.
 3. En el servidor, en `stack/.env`: `APP_REPO=pichatron6-cmd/servidor-juegos` y un `GITHUB_TOKEN` *fine-grained* con permiso de lectura de **Contents** en ese repositorio. Luego `docker compose up -d`.
 4. Publica una versión (`git tag app-v0.2.0 && git push origin app-v0.2.0`, y publica el borrador). La versión sale de la etiqueta.
 

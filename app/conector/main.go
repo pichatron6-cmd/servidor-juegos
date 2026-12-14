@@ -1,4 +1,4 @@
-// Conector de El Baúl: lleva las peticiones de la app al servidor de la
+// Conector de Sidape: lleva las peticiones de la app al servidor de la
 // biblioteca por la red privada de Tailscale, sin que el amigo tenga que
 // instalar Tailscale.
 //
@@ -10,8 +10,8 @@
 //
 // Modos:
 //
-//	biblioteca-conector --estado DIR --servidor servidor:80 [--clave-ts tskey-auth-...] [--nombre biblio-luis]
-//	biblioteca-conector --directo http://192.168.1.10     (sin Tailscale: red de casa o pruebas)
+//	sidape-conector --estado DIR --servidor servidor:80 [--clave-ts tskey-auth-...] [--nombre sidape-luis]
+//	sidape-conector --directo http://192.168.1.10     (sin Tailscale: red de casa o pruebas)
 //
 // La clave local va en la variable de entorno BIBLIO_CLAVE_LOCAL. Por la salida
 // estándar escribe una línea JSON por evento: {"evento":"listo","puerto":1234},
@@ -144,7 +144,7 @@ func main() {
 	estado := flag.String("estado", "", "carpeta donde Tailscale guarda la identidad de este equipo")
 	servidor := flag.String("servidor", "", "servidor y puerto dentro de Tailscale, p. ej. servidor:80")
 	claveTS := flag.String("clave-ts", "", "clave de Tailscale de la invitación (solo la primera vez)")
-	nombre := flag.String("nombre", "baul", "nombre de este equipo en Tailscale")
+	nombre := flag.String("nombre", "sidape", "nombre de este equipo en Tailscale")
 	directo := flag.String("directo", "", "URL del servidor sin Tailscale (red de casa o pruebas)")
 	flag.Parse()
 	log.SetOutput(os.Stderr)

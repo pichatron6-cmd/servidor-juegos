@@ -1,6 +1,6 @@
 # Copias comprobadas, contenedores al día y Syncthing (paso 16)
 
-`sudo ./instalar.sh 16`. Cada parte se puede apagar en `arch/config.env` (ver "Ajustes"). Si el paso 10 está instalado, los avisos llegan al móvil; si no, quedan en el registro (`journalctl -t servidor-juegos`).
+`sudo ./instalar.sh 16`. Cada parte se puede apagar en `arch/config.env` (ver "Ajustes"). Si el paso 10 está instalado, los avisos llegan al móvil; si no, quedan en el registro (`journalctl -t sidape`).
 
 ## Comprobar cada mes que las copias se pueden restaurar
 
@@ -31,14 +31,14 @@ Antes de recrear nada guarda un volcado de la base de datos en `/srv/romm/romm-a
 
 Syncthing sincroniza carpetas entre el servidor y los PCs de cada uno, cifrado y sin abrir puertos (fuera de casa usa los repetidores públicos de Syncthing).
 
-1. Abre `http://servidor:8384`, usuario `admin` (o el de `ADMIN_USUARIO`), con la contraseña que enseñó el paso (guardada en `/etc/servidor-juegos/syncthing.pass`).
+1. Abre `http://servidor:8384`, usuario `admin` (o el de `ADMIN_USUARIO`), con la contraseña que enseñó el paso (guardada en `/etc/sidape/syncthing.pass`).
 2. En el PC de la persona, instala [Syncthing](https://syncthing.net/downloads/) (en Windows, SyncTrayzor o la versión oficial) y añade el servidor como dispositivo con su ID (Acciones → Mostrar ID).
 3. En el servidor, **Añadir carpeta**: ruta `/srv/juegos/partidas/<persona>`, compartida solo con los dispositivos de esa persona.
 4. En el PC, acepta la carpeta y elige dónde guardarla: por ejemplo, la carpeta de partidas del emulador.
 
 Las partidas siguen siendo del grupo `jugadores`, así que también se ven por Samba (`\\servidor\partidas`) y entran en las fotos instantáneas y la copia diaria.
 
-**Para que no haya conflictos con la app La Estantería**, que también sincroniza partidas (en `partidas/app`):
+**Para que no haya conflictos con la app Sidape**, que también sincroniza partidas (en `partidas/app`):
 
 - No compartas nunca `/srv/juegos/partidas/app` por Syncthing.
 - Para cada emulador, usa una de las dos cosas: o la sincronización de la app o Syncthing en su carpeta de partidas, pero no las dos a la vez.

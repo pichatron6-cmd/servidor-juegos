@@ -1,4 +1,4 @@
-# Cómo se ve El Baúl
+# Cómo se ve Sidape
 
 Capturas de la app de escritorio (diciembre de 2026, versión de `main` 61e607b), hechas en Windows a 1600×1000 con una cuenta de administrador. Las de Inicio, Novedades y Sugerencias son de antes del rediseño de Inicio, Tablón y portadas: el texto ya describe cómo queda ahora y esas capturas se rehacen con la próxima versión instalada. Lo que hace cada pantalla está explicado en el [README de la app](../app/README.md#qué-hace-cada-pantalla).
 

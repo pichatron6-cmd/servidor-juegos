@@ -88,7 +88,7 @@ export const useLocales = () =>
   useQuery({ queryKey: ['locales'], queryFn: () => (enTauri ? nucleo.locales() : Promise.resolve(VACIO)), staleTime: 5_000 });
 
 /** Emulador que cada uno prefiere para una consola, entre los que el grupo ha puesto. */
-const CLAVE_PREFERIDO = (slug: string) => `baul.emulador.${slug}`;
+const CLAVE_PREFERIDO = (slug: string) => `sidape.emulador.${slug}`;
 export function emuladorPreferido(slug: string, opciones: string[]): string | null {
   const guardado = localStorage.getItem(CLAVE_PREFERIDO(slug));
   return guardado && opciones.includes(guardado) ? guardado : (opciones[0] ?? null);

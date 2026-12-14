@@ -28,7 +28,7 @@ export function Inicio() {
   const novedades = useQuery({ queryKey: ['novedades'], queryFn: servicio.novedades, staleTime: 30_000 });
   const [texto, setTexto] = useState('');
   const [fondo, setFondo] = useState<Fondo>(null);
-  const { nuevoEnElBaul } = useAjustes();
+  const { nuevoEnSidape } = useAjustes();
 
   const todas = plataformas.data ?? [];
   const conJuegos = todas.filter((p) => p.rom_count > 0);
@@ -133,7 +133,7 @@ export function Inicio() {
         </Bloque>
       )}
 
-      {nuevoEnElBaul && (
+      {nuevoEnSidape && (
         <Bloque titulo="Juegos del servidor" cuenta={recientes.data ? `${recientes.data.total} juegos · lo último primero` : undefined} verTodos={() => ir({ p: 'todo', que: 'juegos' })}>
           {recientes.isLoading && <Cargando />}
           {recientes.data && recientes.data.items.length === 0 && <span className="tenue pequeno">Todavía no hay juegos en la biblioteca. Sube el primero desde «Subir juego».</span>}

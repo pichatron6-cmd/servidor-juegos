@@ -1,4 +1,4 @@
-// Sugerencias: pedir juegos para el baúl, votar y comentar los que piden los
+// Sugerencias: pedir juegos para Sidape, votar y comentar los que piden los
 // demás. Colaboradores y admin los aceptan, los rechazan o los marcan como
 // subidos enlazando el juego.
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -14,7 +14,7 @@ import { confirmar } from '../util/confirmar.ts';
 const PESTANAS: Array<[EstadoSugerencia, string]> = [
   ['abierta', 'Pedidas'],
   ['aceptada', 'Aceptadas'],
-  ['subida', 'Ya en el baúl'],
+  ['subida', 'Ya en Sidape'],
   ['rechazada', 'Rechazadas'],
 ];
 
@@ -43,7 +43,7 @@ export function Sugerencias({ incrustado = false }: { incrustado?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  // Consolas que se pueden elegir: las del baúl y las que tienen emulador preparado.
+  // Consolas que se pueden elegir: las de Sidape y las que tienen emulador preparado.
   const opcionesConsola = useMemo(() => {
     const m = new Map<string, string>();
     for (const p of plataformas.data ?? []) m.set(p.fs_slug, romm.nombrePlataforma(p));
@@ -82,11 +82,11 @@ export function Sugerencias({ incrustado = false }: { incrustado?: boolean }) {
   return (
     <div className="col" style={{ gap: 18, maxWidth: incrustado ? undefined : 980 }}>
       {incrustado ? (
-        <span className="tenue">Pide los juegos que quieras en el baúl y vota los que piden los demás. Los más votados salen primero.</span>
+        <span className="tenue">Pide los juegos que quieras en Sidape y vota los que piden los demás. Los más votados salen primero.</span>
       ) : (
         <div>
           <h1>Sugerencias</h1>
-          <span className="tenue">Pide los juegos que quieras en el baúl y vota los que piden los demás. Los más votados salen primero.</span>
+          <span className="tenue">Pide los juegos que quieras en Sidape y vota los que piden los demás. Los más votados salen primero.</span>
         </div>
       )}
 
@@ -272,7 +272,7 @@ function Respuesta({ s, estado, cancelar, enviar }: { s: Sugerencia; estado: 'ac
       <b>{titulo}</b>
       {estado === 'subida' && (
         <>
-          <input className="entrada" value={busqueda} onChange={(e) => (setBusqueda(e.target.value), setElegido(null))} placeholder="Busca el juego en el baúl" aria-label="Buscar el juego subido" />
+          <input className="entrada" value={busqueda} onChange={(e) => (setBusqueda(e.target.value), setElegido(null))} placeholder="Busca el juego en Sidape" aria-label="Buscar el juego subido" />
           <div className="col" style={{ gap: 4 }}>
             {juegos.data?.items.map((r) => (
               <label key={r.id} className="fila pequeno" style={{ gap: 8 }}>

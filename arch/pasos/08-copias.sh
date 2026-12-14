@@ -14,7 +14,7 @@ systemctl enable --now "$UNIDAD"
 paso "Fotos instantáneas diarias (btrbk)"
 instalar btrbk
 cat > /etc/btrbk/btrbk.conf <<CONF
-# Generado por servidor-juegos/arch/pasos/08-copias.sh
+# Generado por sidape/arch/pasos/08-copias.sh
 timestamp_format        long
 snapshot_preserve_min   2d
 snapshot_preserve       14d
@@ -41,13 +41,13 @@ systemctl enable --now btrbk.timer
 systemctl restart btrbk.timer
 
 paso "Copia diaria con restic"
-install -m 700 -d /etc/servidor-juegos
-cat > /usr/local/bin/copia-servidor-juegos <<SCRIPT
+install -m 700 -d /etc/sidape
+cat > /usr/local/bin/copia-sidape <<SCRIPT
 #!/usr/bin/env bash
 # Copia de lo que no se puede volver a descargar: partidas, BIOS y bases de datos.
 set -euo pipefail
 umask 077   # el volcado de la base lleva los hashes de las contraseñas
-source /etc/servidor-juegos/restic.env
+source /etc/sidape/restic.env
 cd "${CODIGO_DIR}/stack"
 # Volcado de la base de datos de RomM
 docker compose exec -T romm-db sh -c 'mariadb-dump -u root -p"\$MARIADB_ROOT_PASSWORD" --single-transaction romm' > "${DATOS_DIR}/romm.sql"
@@ -62,9 +62,9 @@ if [[ -n "\${RESTIC_REPO_FUERA:-}" ]]; then
   restic -r "\$RESTIC_REPO_FUERA" forget --prune --keep-daily 7 --keep-weekly 8 --keep-monthly 12
 fi
 SCRIPT
-chmod 750 /usr/local/bin/copia-servidor-juegos
+chmod 750 /usr/local/bin/copia-sidape
 
-cat > /etc/systemd/system/copia-servidor-juegos.service <<'UNIT'
+cat > /etc/systemd/system/copia-sidape.service <<'UNIT'
 [Unit]
 Description=Copia de partidas, BIOS y datos de la biblioteca
 After=docker.service network-online.target
@@ -75,9 +75,9 @@ Type=oneshot
 # systemd no define $HOME y restic lo necesita para su caché
 CacheDirectory=restic
 Environment=RESTIC_CACHE_DIR=/var/cache/restic
-ExecStart=/usr/local/bin/copia-servidor-juegos
+ExecStart=/usr/local/bin/copia-sidape
 UNIT
-cat > /etc/systemd/system/copia-servidor-juegos.timer <<'UNIT'
+cat > /etc/systemd/system/copia-sidape.timer <<'UNIT'
 [Unit]
 Description=Copia diaria de la biblioteca
 
@@ -92,36 +92,36 @@ UNIT
 systemctl daemon-reload
 
 if [[ -n "${RESTIC_REPO:-}" ]]; then
-  if [[ ! -f /etc/servidor-juegos/restic.env ]]; then
-    openssl rand -base64 32 > /etc/servidor-juegos/restic.pass
-    chmod 600 /etc/servidor-juegos/restic.pass
-    cat > /etc/servidor-juegos/restic.env <<CONF
+  if [[ ! -f /etc/sidape/restic.env ]]; then
+    openssl rand -base64 32 > /etc/sidape/restic.pass
+    chmod 600 /etc/sidape/restic.pass
+    cat > /etc/sidape/restic.env <<CONF
 export RESTIC_REPOSITORY='${RESTIC_REPO}'
-export RESTIC_PASSWORD_FILE=/etc/servidor-juegos/restic.pass
+export RESTIC_PASSWORD_FILE=/etc/sidape/restic.pass
 # Para Backblaze B2 añade también:
 # export B2_ACCOUNT_ID=...
 # export B2_ACCOUNT_KEY=...
 CONF
-    chmod 600 /etc/servidor-juegos/restic.env
+    chmod 600 /etc/sidape/restic.env
   fi
   # shellcheck source=/dev/null
-  source /etc/servidor-juegos/restic.env
+  source /etc/sidape/restic.env
   restic cat config >/dev/null 2>&1 || restic init
   # Copia fuera de casa: mismo contenido, en otro sitio (por ejemplo Backblaze B2)
-  sed -i '/^export RESTIC_REPO_FUERA=/d' /etc/servidor-juegos/restic.env
+  sed -i '/^export RESTIC_REPO_FUERA=/d' /etc/sidape/restic.env
   if [[ -n "${RESTIC_REPO_FUERA:-}" ]]; then
-    echo "export RESTIC_REPO_FUERA='${RESTIC_REPO_FUERA}'" >> /etc/servidor-juegos/restic.env
+    echo "export RESTIC_REPO_FUERA='${RESTIC_REPO_FUERA}'" >> /etc/sidape/restic.env
     # shellcheck source=/dev/null
-    source /etc/servidor-juegos/restic.env
+    source /etc/sidape/restic.env
     if ! restic -r "$RESTIC_REPO_FUERA" cat config >/dev/null 2>&1; then
       paso "Creando el repositorio de fuera de casa ($RESTIC_REPO_FUERA)"
       restic -r "$RESTIC_REPO_FUERA" init --from-repo "$RESTIC_REPOSITORY" \
         --from-password-file "$RESTIC_PASSWORD_FILE" --copy-chunker-params ||
-        amarillo "No se pudo crear. Si es B2, revisa B2_ACCOUNT_ID y B2_ACCOUNT_KEY en /etc/servidor-juegos/restic.env y repite el paso 8."
+        amarillo "No se pudo crear. Si es B2, revisa B2_ACCOUNT_ID y B2_ACCOUNT_KEY en /etc/sidape/restic.env y repite el paso 8."
     fi
   fi
-  systemctl enable --now copia-servidor-juegos.timer
-  rojo "GUARDA la contraseña de las copias fuera del servidor: /etc/servidor-juegos/restic.pass"
+  systemctl enable --now copia-sidape.timer
+  rojo "GUARDA la contraseña de las copias fuera del servidor: /etc/sidape/restic.pass"
   rojo "Sin ella las copias no se pueden recuperar."
 else
   amarillo "RESTIC_REPO está vacío: el temporizador de copias queda instalado pero apagado."

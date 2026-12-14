@@ -899,7 +899,7 @@ mod pruebas {
 
     #[test]
     fn zip_no_escapa_de_su_carpeta() {
-        let dir = std::env::temp_dir().join(format!("baul-zip-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("sidape-zip-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let ruta_zip = dir.join("j.zip");
         {

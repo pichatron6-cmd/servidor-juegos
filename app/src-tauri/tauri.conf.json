@@ -1,9 +1,9 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "El Baúl",
-  "mainBinaryName": "el-baul",
+  "productName": "Sidape",
+  "mainBinaryName": "sidape",
   "version": "0.1.0",
-  "identifier": "app.laestanteria.biblioteca",
+  "identifier": "app.sidape",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",
@@ -13,7 +13,7 @@
   "app": {
     "windows": [
       {
-        "title": "El Baúl",
+        "title": "Sidape",
         "width": 1280,
         "height": 820,
         "minWidth": 960,
@@ -29,9 +29,9 @@
     "active": true,
     "targets": "all",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "externalBin": ["binaries/biblioteca-conector"],
+    "externalBin": ["binaries/sidape-conector"],
     "category": "Game",
-    "shortDescription": "La biblioteca de juegos del grupo",
+    "shortDescription": "Sidape: la biblioteca de juegos del grupo",
     "copyright": "Uso privado del grupo",
     "windows": {
       "nsis": { "languages": ["Spanish"], "installMode": "currentUser" },

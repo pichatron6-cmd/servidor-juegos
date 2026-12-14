@@ -9,7 +9,7 @@ export interface Entrada {
   texto: string;
 }
 
-const CLAVE = 'baul.registro';
+const CLAVE = 'sidape.registro';
 export const MAXIMO = 400;
 let entradas: Entrada[] = cargar();
 const oyentes = new Set<() => void>();

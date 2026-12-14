@@ -243,6 +243,11 @@ const MIGRACIONES: string[] = [
     actualizado_en  TEXT NOT NULL DEFAULT (datetime('now'))
   );
   `,
+  // La app pasó de llamarse El Baúl a Sidape: las guías y consejos escritos por el grupo también
+  `
+  UPDATE emulador_guias SET texto = replace(texto, 'El Baúl', 'Sidape') WHERE texto LIKE '%El Baúl%';
+  UPDATE emulador_consejos SET texto = replace(texto, 'El Baúl', 'Sidape') WHERE texto LIKE '%El Baúl%';
+  `,
 ];
 
 // Etiquetas iniciales, las del diseño de la app.

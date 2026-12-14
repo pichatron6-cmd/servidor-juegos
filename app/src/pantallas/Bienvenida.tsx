@@ -12,7 +12,7 @@ export function Bienvenida({ paso: inicial, app, alTerminar }: { paso: 'servidor
     <div className="bienvenida">
       <div className="caja">
         <div className="col" style={{ gap: 4 }}>
-          <span className="tenue pequeno">El Baúl</span>
+          <span className="tenue pequeno">Sidape</span>
           <h1>{paso === 'servidor' ? 'Bienvenido' : paso === 'sesion' ? 'Entra con tu cuenta' : 'Dónde guardar los juegos'}</h1>
         </div>
         {paso === 'servidor' && (

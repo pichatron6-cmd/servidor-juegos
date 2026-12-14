@@ -28,10 +28,10 @@ describe('administrar', () => {
     const { direccionCasa } = await import('./Administrar.tsx');
     expect(direccionCasa({ modo: 'directo', host: '192.168.1.10', puerto: 80 })).toBe('http://192.168.1.10');
     expect(direccionCasa({ modo: 'directo', host: 'http://servidor/', puerto: 0 })).toBe('http://servidor');
-    expect(direccionCasa({ modo: 'directo', host: 'srps3', puerto: 8080 })).toBe('http://srps3:8080');
+    expect(direccionCasa({ modo: 'directo', host: 'sidape', puerto: 8080 })).toBe('http://sidape:8080');
     expect(direccionCasa({ modo: 'tailscale', host: '100.64.0.1', puerto: 80 })).toBe('http://servidor');
-    const t = textoParaAmigo({ usuario: 'lucia', contrasena: 'abcdef', codigo: null, biblioteca: 'B', direccion: 'http://srps3' });
-    expect(t).toContain('http://srps3');
+    const t = textoParaAmigo({ usuario: 'lucia', contrasena: 'abcdef', codigo: null, biblioteca: 'B', direccion: 'http://sidape' });
+    expect(t).toContain('http://sidape');
   });
 });
 

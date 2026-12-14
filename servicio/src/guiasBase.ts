@@ -2,7 +2,7 @@
 // en cuanto alguien del grupo edita la guía de un emulador, se enseña la suya.
 // Formato sencillo: "## Título", listas con "- ", **negrita** y [texto](https://…).
 
-const COMUN_BAUL = `## Con El Baúl
+const COMUN_SIDAPE = `## Con Sidape
 - Instálalo desde **Emuladores**. Si no se instala solo, bájalo de su web y pulsa «Elegir su programa».
 - Descarga el juego en su ficha y pulsa **Jugar**: la app abre el emulador con el juego.`;
 
@@ -13,14 +13,14 @@ export const GUIAS_BASE: Record<string, string> = {
 - Necesita la **BIOS de tu PS1** (por ejemplo \`scph5501.bin\` o \`scph1001.bin\`). Ponla en la carpeta \`bios\` de DuckStation o indícala en **Ajustes → BIOS**.
 - Los juegos en \`.cue\`/\`.bin\` o \`.chd\` funcionan; si un juego tiene varios discos, usa un \`.m3u\`.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Ajustes → Gráficos**: sube la resolución interna (x3 o x4) y activa el *PGXP* para quitar el temblor de los polígonos.
 - **Ajustes → Controles**: elige tu mando en el puerto 1 y pulsa «Asignación automática».
 
 ## Partidas
-- Las tarjetas de memoria (\`memcards\`) se sincronizan solas con El Baúl al cerrar el emulador.`,
+- Las tarjetas de memoria (\`memcards\`) se sincronizan solas con Sidape al cerrar el emulador.`,
 
   pcsx2: `Emulador de PlayStation 2.
 
@@ -28,7 +28,7 @@ ${COMUN_BAUL}
 - Necesita la **BIOS de tu PS2**. El asistente del primer arranque te pide la carpeta donde está.
 - Los juegos en \`.iso\` o \`.chd\` funcionan directamente.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Ajustes → Gráficos**: renderizador *Vulkan* o *Direct3D 12*, y resolución interna x2 o x3 si tu tarjeta gráfica aguanta.
@@ -44,7 +44,7 @@ ${COMUN_BAUL}
 - Instala el **firmware oficial de PS3** (\`PS3UPDAT.PUP\`, se descarga de la web de Sony) con **Archivo → Instalar firmware**.
 - Los juegos en carpeta (con \`PS3_GAME\`) se añaden con **Archivo → Añadir juegos**; los \`.pkg\` con **Archivo → Instalar paquetes**.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - Mira la [lista de compatibilidad](https://rpcs3.net/compatibility) antes de jugar: muchos juegos tienen ajustes propios.
@@ -59,14 +59,14 @@ ${COMUN_BAUL}
 - Solo sirve con **juegos descifrados de tu propia PS4**.
 - Consulta su [lista de compatibilidad](https://github.com/shadps4-emu/shadps4-game-compatibility/issues) antes de descargar un juego grande.
 
-${COMUN_BAUL}`,
+${COMUN_SIDAPE}`,
 
   ppsspp: `Emulador de PSP. Funciona en casi cualquier PC y no necesita BIOS.
 
 ## Antes de empezar
 - Los juegos en \`.iso\` o \`.cso\` funcionan directamente.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Ajustes → Gráficos**: resolución x2 o x3 y filtrado de texturas para que se vea más nítido.
@@ -81,7 +81,7 @@ ${COMUN_BAUL}
 - No necesita BIOS. Los juegos en \`.iso\`, \`.rvz\`, \`.gcz\` o \`.wbfs\` funcionan.
 - Dolphin no publica una descarga directa que la app pueda instalar: bájalo de su web y pulsa «Elegir su programa».
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Gráficos → General**: backend *Vulkan* o *Direct3D 12*. En **Mejoras**, resolución interna x2 o x3.
@@ -97,7 +97,7 @@ ${COMUN_BAUL}
 - Necesita las **claves de tu Wii U** (\`keys.txt\`) para los juegos cifrados.
 - Los juegos en \`.wua\` son los más cómodos; también abre \`.wud\`/\`.wux\` y carpetas con \`.rpx\`.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Opciones → Ajustes generales → Gráficos**: API *Vulkan*.
@@ -111,7 +111,7 @@ ${COMUN_BAUL}
 ## Antes de empezar
 - No necesita BIOS para la mayoría de juegos. Funciona con \`.3ds\`, \`.cci\` y \`.cia\` descifrados.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Emulación → Configurar → Gráficos**: sube la resolución interna (x2 o x3).
@@ -127,7 +127,7 @@ ${COMUN_BAUL}
 - Los juegos de **DS** funcionan sin BIOS: melonDS trae una libre.
 - Para juegos de **DSi** (o si un juego de DS falla) pon la BIOS y el firmware de tu consola en **Config → Emu settings → DS-mode / DSi-mode**.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Config → Input and hotkeys**: asigna el mando. La pantalla táctil se usa con el ratón.
@@ -143,7 +143,7 @@ ${COMUN_BAUL}
 - Necesita la **BIOS** y el **MCPX** de tu Xbox y una **imagen de disco duro**. Se indican en **Máquina → Ajustes → Sistema**.
 - Los juegos tienen que estar en formato \`.xiso\`.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Partidas
 - Las partidas van dentro de la imagen de disco duro (varios GB), así que no se sincronizan solas.`,
@@ -154,19 +154,19 @@ ${COMUN_BAUL}
 - No necesita BIOS. Funciona con \`.iso\`, \`.xex\` y juegos en formato *GOD*.
 - Consulta su [lista de compatibilidad](https://github.com/xenia-canary/game-compatibility/issues) antes de descargar un juego.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Partidas
 - Se sincroniza \`content/\` al cerrar el emulador.`,
 
-  retroarch: `Un programa que reúne muchos emuladores («núcleos»). En El Baúl se usa para NES, Super Nintendo, Nintendo 64, Game Boy Advance y otras.
+  retroarch: `Un programa que reúne muchos emuladores («núcleos»). En Sidape se usa para NES, Super Nintendo, Nintendo 64, Game Boy Advance y otras.
 
 ## Antes de empezar
 - RetroArch se instala desde su web y luego se pulsa «Elegir su programa».
 - Instala los núcleos desde **Menú principal → Actualizador en línea → Actualizador de núcleos**. Al pulsar Jugar, la app elige uno que tengas (Mesen o FCEUmm para NES, Snes9x para SNES, Mupen64Plus-Next para N64, mGBA para GBA).
 - Algunos núcleos necesitan la BIOS de la consola en la carpeta \`system\`.
 
-${COMUN_BAUL}
+${COMUN_SIDAPE}
 
 ## Ajustes recomendados
 - **Ajustes → Entrada → Controles del puerto 1** para el mando.

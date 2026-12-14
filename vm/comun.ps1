@@ -1,7 +1,13 @@
 ﻿# Valores y funciones que comparten los scripts de la VM.
-$NombreVM = 'servidor-juegos'
-$Carpeta  = 'D:\VMs\servidor-juegos'
-$ClaveSSH = "$env:USERPROFILE\.ssh\servidor-juegos-vm"
+$NombreVM = 'sidape'
+$Carpeta  = 'D:\VMs\sidape'
+$ClaveSSH = "$env:USERPROFILE\.ssh\sidape-vm"
+# Antes del cambio de nombre a Sidape todo se llamaba servidor-juegos: si ya existe, se sigue usando.
+if (-not (Test-Path $Carpeta) -and (Test-Path 'D:\VMs\servidor-juegos')) { $Carpeta = 'D:\VMs\servidor-juegos' }
+if (-not (Test-Path $ClaveSSH) -and (Test-Path "$env:USERPROFILE\.ssh\servidor-juegos-vm")) { $ClaveSSH = "$env:USERPROFILE\.ssh\servidor-juegos-vm" }
+try {
+    if (-not (Get-VM -Name $NombreVM -ErrorAction SilentlyContinue) -and (Get-VM -Name 'servidor-juegos' -ErrorAction SilentlyContinue)) { $NombreVM = 'servidor-juegos' }
+} catch {}
 $OpcSSH   = @('-i', $ClaveSSH, '-o', 'StrictHostKeyChecking=no', '-o', 'UserKnownHostsFile=NUL',
               '-o', 'LogLevel=ERROR', '-o', 'ConnectTimeout=5')
 

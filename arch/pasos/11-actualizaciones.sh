@@ -15,26 +15,26 @@ instalar pacman-contrib curl git flatpak
 command -v plasmashell >/dev/null && instalar kdialog libnotify
 
 paso "Configuración"
-install -m 755 -d /etc/servidor-juegos /var/lib/servidor-juegos
-cat > /etc/servidor-juegos/actualizaciones.env <<CONF
-# Generado por servidor-juegos/arch/pasos/11-actualizaciones.sh
+install -m 755 -d /etc/sidape /var/lib/sidape
+cat > /etc/sidape/actualizaciones.env <<CONF
+# Generado por sidape/arch/pasos/11-actualizaciones.sh
 ADMIN_USUARIO='${ADMIN_USUARIO}'
 CODIGO_DIR='${CODIGO_DIR}'
 # Copia del repositorio desde la que se ejecuta instalar.sh
 REPO_LOCAL='${REPO}'
 CONF
-chmod 644 /etc/servidor-juegos/actualizaciones.env
+chmod 644 /etc/sidape/actualizaciones.env
 
 paso "Buscador (actualizaciones)"
 cat > /usr/local/bin/actualizaciones <<'SCRIPT'
 #!/usr/bin/env bash
-# Busca actualizaciones y deja el informe en /var/lib/servidor-juegos/actualizaciones.txt
+# Busca actualizaciones y deja el informe en /var/lib/sidape/actualizaciones.txt
 #   sudo actualizaciones          busca y enseña el informe
 #   actualizaciones --ver         enseña el último informe sin buscar
 set -uo pipefail
-source /etc/servidor-juegos/actualizaciones.env
-INFORME=/var/lib/servidor-juegos/actualizaciones.txt
-RESUMEN=/var/lib/servidor-juegos/actualizaciones.resumen
+source /etc/sidape/actualizaciones.env
+INFORME=/var/lib/sidape/actualizaciones.txt
+RESUMEN=/var/lib/sidape/actualizaciones.resumen
 
 if [[ "${1:-}" == "--ver" ]]; then
   cat "$INFORME" 2>/dev/null || echo "Aún no hay informe: ejecuta sudo actualizaciones"
@@ -130,9 +130,9 @@ if command -v docker >/dev/null && [[ -f "$CODIGO_DIR/stack/docker-compose.yml" 
   fi
 fi
 
-# --- Repositorio servidor-juegos ---
+# --- Repositorio sidape ---
 if [[ -d "$REPO_LOCAL/.git" ]]; then
-  seccion "Repositorio servidor-juegos"
+  seccion "Repositorio sidape"
   dueno=$(stat -c %U "$REPO_LOCAL")
   if sudo -u "$dueno" timeout 30 git -C "$REPO_LOCAL" fetch -q 2>/dev/null; then
     detras=$(sudo -u "$dueno" git -C "$REPO_LOCAL" rev-list --count 'HEAD..@{u}' 2>/dev/null || echo 0)
@@ -163,9 +163,9 @@ chmod 644 "$RESUMEN"
 # (una vez por cada lista de noticias distinta)
 if (( noticias )) && command -v aviso-servidor >/dev/null; then
   firma=$(grep '^! ' "$INFORME" | sha1sum | cut -c1-12)
-  if [[ "$(cat /var/lib/servidor-juegos/noticias-avisadas 2>/dev/null)" != "$firma" ]]; then
+  if [[ "$(cat /var/lib/sidape/noticias-avisadas 2>/dev/null)" != "$firma" ]]; then
     aviso-servidor "Noticias de Arch antes de actualizar" "$(grep -A1 '^! ' "$INFORME" | head -10)" 3
-    echo "$firma" > /var/lib/servidor-juegos/noticias-avisadas
+    echo "$firma" > /var/lib/sidape/noticias-avisadas
   fi
 fi
 [[ -t 1 ]] && cat "$INFORME"
@@ -179,15 +179,15 @@ cat > /usr/local/bin/actualizar-servidor <<'SCRIPT'
 # Actualiza en orden: sistema, AUR, Flatpak, código del repositorio y contenedores.
 # Pregunta antes de cada parte. Uso: sudo actualizar-servidor
 set -uo pipefail
-source /etc/servidor-juegos/actualizaciones.env
+source /etc/sidape/actualizaciones.env
 [[ $EUID -eq 0 ]] || exec sudo "$0" "$@"
 negrita() { printf '\n\033[1m==> %s\033[0m\n' "$*"; }
 si() { local r; read -r -p "$1 [S/n] " r; [[ ! "$r" =~ ^[nN]$ ]]; }
 
 actualizaciones >/dev/null
-if grep -q '^! ' /var/lib/servidor-juegos/actualizaciones.txt; then
+if grep -q '^! ' /var/lib/sidape/actualizaciones.txt; then
   negrita "Noticias de Arch que pueden pedir pasos a mano"
-  grep -A1 '^! ' /var/lib/servidor-juegos/actualizaciones.txt
+  grep -A1 '^! ' /var/lib/sidape/actualizaciones.txt
   si "¿Las has leído y sigues?" || exit 0
 fi
 
@@ -220,7 +220,7 @@ fi
 
 actualizaciones >/dev/null
 negrita "Hecho"
-grep -A3 '^== Resumen' /var/lib/servidor-juegos/actualizaciones.txt | tail -n +2
+grep -A3 '^== Resumen' /var/lib/sidape/actualizaciones.txt | tail -n +2
 if [[ -f /run/reboot-required ]] || ! uname -r | xargs -I{} test -d /usr/lib/modules/{}; then
   echo "Se ha actualizado el núcleo: reinicia cuando puedas (sudo reboot)."
 fi
@@ -260,8 +260,8 @@ if command -v plasmashell >/dev/null; then
   cat > /usr/local/bin/ventana-actualizaciones <<'SCRIPT'
 #!/usr/bin/env bash
 # Ventana "Actualizaciones": enseña el último informe y deja actualizar o buscar otra vez.
-RESUMEN=/var/lib/servidor-juegos/actualizaciones.resumen
-[[ -f /var/lib/servidor-juegos/actualizaciones.txt ]] || echo "Aún no se ha buscado. Pulsa Buscar otra vez." > "${XDG_RUNTIME_DIR:-/tmp}/actualizaciones.txt"
+RESUMEN=/var/lib/sidape/actualizaciones.resumen
+[[ -f /var/lib/sidape/actualizaciones.txt ]] || echo "Aún no se ha buscado. Pulsa Buscar otra vez." > "${XDG_RUNTIME_DIR:-/tmp}/actualizaciones.txt"
 total=0; [[ -f $RESUMEN ]] && total=$(grep -oP '^total=\K\d+' "$RESUMEN")
 noticias=0; [[ -f $RESUMEN ]] && noticias=$(grep -oP '^noticias=\K\d+' "$RESUMEN")
 mensaje="Todo al día."
@@ -270,7 +270,7 @@ puede_sudo=no; id -nG | grep -qwE 'wheel|sudo' && puede_sudo=si
 terminal() { konsole --hold -e bash -c "$1" 2>/dev/null || xterm -hold -e bash -c "$1"; }
 
 kdialog --title "Actualizaciones" --icon system-software-update \
-  --textbox "$( [[ -f /var/lib/servidor-juegos/actualizaciones.txt ]] && echo /var/lib/servidor-juegos/actualizaciones.txt || echo "${XDG_RUNTIME_DIR:-/tmp}/actualizaciones.txt")" 860 640
+  --textbox "$( [[ -f /var/lib/sidape/actualizaciones.txt ]] && echo /var/lib/sidape/actualizaciones.txt || echo "${XDG_RUNTIME_DIR:-/tmp}/actualizaciones.txt")" 860 640
 [[ $puede_sudo == si ]] || exit 0
 if (( total > 0 )); then
   kdialog --title "Actualizaciones" --icon system-software-update \
@@ -292,13 +292,13 @@ SCRIPT
   cat > /usr/local/bin/avisar-actualizaciones <<'SCRIPT'
 #!/usr/bin/env bash
 # Aviso en la bandeja de Plasma cuando el informe cambia y hay algo pendiente.
-RESUMEN=/var/lib/servidor-juegos/actualizaciones.resumen
+RESUMEN=/var/lib/sidape/actualizaciones.resumen
 VISTO="${XDG_STATE_HOME:-$HOME/.local/state}/actualizaciones-visto"
 [[ -f $RESUMEN ]] || exit 0
 total=0; noticias=0
 source "$RESUMEN"
 (( total > 0 || noticias > 0 )) || exit 0
-firma="$total-$noticias-$(sha1sum /var/lib/servidor-juegos/actualizaciones.txt | cut -c1-12)"
+firma="$total-$noticias-$(sha1sum /var/lib/sidape/actualizaciones.txt | cut -c1-12)"
 [[ "$(cat "$VISTO" 2>/dev/null)" == "$firma" ]] && exit 0
 mkdir -p "$(dirname "$VISTO")"; echo "$firma" > "$VISTO"
 texto="$total pendientes."; (( total == 0 )) && texto=""

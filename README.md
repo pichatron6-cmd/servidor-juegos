@@ -1,6 +1,6 @@
-# Servidor de juegos y El Baúl
+# Sidape
 
-Una biblioteca de juegos para un grupo de amigos: un servidor en casa con Arch Linux y [RomM](https://github.com/rommapp/romm), y **El Baúl**, la app de escritorio (Windows, macOS y Linux) con la que cada amigo ve el catálogo, descarga, sube y juega. Los amigos llegan al servidor por Tailscale, que va integrado en la app: no tienen que instalar nada más.
+Una biblioteca de juegos para un grupo de amigos: un servidor en casa con Arch Linux y [RomM](https://github.com/rommapp/romm), y la app de escritorio de **Sidape** (Windows, macOS y Linux) con la que cada amigo ve el catálogo, descarga, sube y juega. Los amigos llegan al servidor por Tailscale, que va integrado en la app: no tienen que instalar nada más.
 
 La biblioteca es para copias de juegos que cada persona posee legalmente. El servidor no guarda emuladores, BIOS ni firmware de terceros: el catálogo solo apunta a las publicaciones oficiales.
 
@@ -11,10 +11,25 @@ La biblioteca es para copias de juegos que cada persona posee legalmente. El ser
 | [`arch/`](arch/) | Scripts que dejan listo un Arch recién instalado: paquetes, discos en RAID1, usuarios, Samba, Docker, Tailscale, copias, vigilancia con avisos al móvil y (opcional) escritorio estilo Mac. | [arch/README.md](arch/README.md) |
 | [`stack/`](stack/) | `docker-compose.yml` con RomM, su base de datos, el servicio propio y Caddy como puerta única. Lo arranca el paso 7. | [stack/README.md](stack/README.md) |
 | [`servicio/`](servicio/) | Servicio propio (Node + Hono + SQLite) que complementa a RomM: invitaciones, etiquetas, notas, novedades y catálogo de emuladores. | [servicio/README.md](servicio/README.md) |
-| [`app/`](app/) | **El Baúl** (Tauri 2 + React, con un conector Go `tsnet` para Tailscale). | [app/README.md](app/README.md) |
-| [`iso/`](iso/) | **SRPS3**: la ISO para instalarlo todo desde un pendrive, con su instalador y la guía para crear el pendrive desde Windows y Linux. | [iso/README.md](iso/README.md) |
+| [`app/`](app/) | **Sidape** (Tauri 2 + React, con un conector Go `tsnet` para Tailscale). | [app/README.md](app/README.md) |
+| [`iso/`](iso/) | **Sidape**: la ISO para instalarlo todo desde un pendrive, con su instalador y la guía para crear el pendrive desde Windows y Linux. | [iso/README.md](iso/README.md) |
 | [`vm/`](vm/) | Máquina virtual de Hyper-V para probar los scripts y pruebas de punta a punta, desde Windows. | [vm/README.md](vm/README.md) |
-| [`.github/workflows/`](.github/workflows/) | `app.yml` compila los instaladores de la app; `servidor.yml` prueba el servicio y revisa los scripts; `iso.yml` construye la ISO de SRPS3. | [Compilar los instaladores](app/README.md#compilar-los-instaladores) |
+| [`.github/workflows/`](.github/workflows/) | `app.yml` compila los instaladores de la app; `servidor.yml` prueba el servicio y revisa los scripts; `iso.yml` construye la ISO de Sidape. | [Compilar los instaladores](app/README.md#compilar-los-instaladores) |
+
+## Cambio de nombre a Sidape
+
+Antes el proyecto se llamaba «servidor-juegos», la app «El Baúl» y el sistema del pendrive «SRPS3». Lo ya instalado pasa a Sidape sin perder nada:
+
+- **Apps de los amigos**: al actualizarse a la primera versión de Sidape, mueve sola sus datos (sesión, ajustes, emuladores con sus partidas, identidad de Tailscale) a las carpetas nuevas y la carpeta de juegos `Documentos\El Baúl` a `Documentos\Sidape` (si se eligió otra a mano, no se toca). En Windows quita después la app vieja, sin borrar datos. Si algo no se pudo mover, queda donde estaba y la app lo sigue usando; lo que hizo se apunta en `migracion-sidape.txt`, en la carpeta de datos de la app.
+- **Servidor**: una vez, después de bajar los cambios:
+
+  ```bash
+  cd ~/servidor-juegos && git pull
+  sudo arch/migrar-a-sidape.sh
+  ```
+
+  Mueve `/opt/servidor-juegos`, `/etc/servidor-juegos` y `/var/lib/servidor-juegos` a `/opt/sidape`, `/etc/sidape` y `/var/lib/sidape`, cambia la copia diaria a `copia-sidape`, el repositorio a `~/sidape` y la marca SRPS3 a Sidape, y vuelve a arrancar RomM (un par de minutos sin servicio). No cambia el nombre del equipo, ni Tailscale, ni los discos, ni la base de datos de RomM, así que las apps siguen conectando igual.
+- **Nombre en la app**: lo que sale como nombre de la biblioteca es `BIBLIOTECA_NOMBRE` en `/opt/sidape/stack/.env`; si allí pone «El Baúl», cámbialo y haz `docker compose up -d` en esa carpeta.
 
 ## Cómo encajan las piezas
 
@@ -30,7 +45,7 @@ La app usa `http` y el puerto 80: el tráfico ya va cifrado dentro de Tailscale 
 
 ### Montar el servidor (Ader)
 
-**Lo más fácil: el pendrive de SRPS3.** Graba la ISO de SRPS3 en un pendrive, arranca el PC con él y sigue los menús. Instala todo y, al primer inicio, ejecuta los pasos de `arch/` con lo que hayas contestado. Ver [iso/README.md](iso/README.md).
+**Lo más fácil: el pendrive de Sidape.** Graba la ISO de Sidape en un pendrive, arranca el PC con él y sigue los menús. Instala todo y, al primer inicio, ejecuta los pasos de `arch/` con lo que hayas contestado. Ver [iso/README.md](iso/README.md).
 
 **A mano, sobre un Arch ya instalado:**
 
@@ -40,8 +55,8 @@ La app usa `http` y el puerto 80: el tráfico ya va cifrado dentro de Tailscale 
 
    ```bash
    sudo pacman -S --needed git
-   git clone https://github.com/pichatron6-cmd/servidor-juegos ~/servidor-juegos   # repo privado: pide usuario y token
-   cd ~/servidor-juegos/arch
+   git clone https://github.com/pichatron6-cmd/servidor-juegos ~/sidape   # repo privado: pide usuario y token
+   cd ~/sidape/arch
    cp config.env.ejemplo config.env && nano config.env   # personas, discos, red...
    sudo ./instalar.sh
    ```

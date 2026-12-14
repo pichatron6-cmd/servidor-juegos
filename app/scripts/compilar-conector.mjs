@@ -1,5 +1,5 @@
 // Compila el conector (Go) y lo deja donde Tauri lo busca:
-// src-tauri/binaries/biblioteca-conector-<triple>[.exe]
+// src-tauri/binaries/sidape-conector-<triple>[.exe]
 // Uso: node scripts/compilar-conector.mjs [triple de Rust]   (por defecto, el de este equipo)
 import { execFileSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
@@ -18,7 +18,7 @@ const triple =
 const GOOS = triple.includes('windows') ? 'windows' : triple.includes('apple') ? 'darwin' : 'linux';
 const GOARCH = triple.startsWith('aarch64') ? 'arm64' : 'amd64';
 const ext = GOOS === 'windows' ? '.exe' : '';
-const salida = join(raiz, 'src-tauri', 'binaries', `biblioteca-conector-${triple}${ext}`);
+const salida = join(raiz, 'src-tauri', 'binaries', `sidape-conector-${triple}${ext}`);
 mkdirSync(dirname(salida), { recursive: true });
 
 console.log(`Compilando el conector para ${GOOS}/${GOARCH} → ${salida}`);

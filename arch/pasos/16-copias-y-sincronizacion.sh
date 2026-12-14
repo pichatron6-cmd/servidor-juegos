@@ -15,7 +15,7 @@ cargar_config
 cat > /usr/local/bin/aviso-o-registro <<'SCRIPT'
 #!/usr/bin/env bash
 if command -v aviso-servidor >/dev/null; then exec aviso-servidor "$@"; fi
-logger -t servidor-juegos "$1 - ${2:-}"
+logger -t sidape "$1 - ${2:-}"
 SCRIPT
 chmod 755 /usr/local/bin/aviso-o-registro
 
@@ -27,8 +27,8 @@ if [[ "${COMPROBAR_COPIAS:-si}" == "si" ]]; then
 # datos, restaura la base de datos de RomM y la del servicio en una carpeta
 # temporal, mira que no estén vacías y que la copia tenga partidas. Uso: sudo probar-copia
 set -uo pipefail
-[[ -f /etc/servidor-juegos/restic.env ]] || { echo "No hay copias configuradas (RESTIC_REPO en el paso 8)."; exit 0; }
-source /etc/servidor-juegos/restic.env
+[[ -f /etc/sidape/restic.env ]] || { echo "No hay copias configuradas (RESTIC_REPO en el paso 8)."; exit 0; }
+source /etc/sidape/restic.env
 fallos=()
 dir=\$(mktemp -d /var/tmp/prueba-copia.XXXXXX)
 trap 'rm -rf "\$dir"' EXIT
@@ -186,7 +186,7 @@ if [[ "${SYNCTHING:-si}" == "si" ]]; then
   CONF_ST="$CASA/.local/state/syncthing"
   # Escribe con permisos de grupo, para que las partidas sigan siendo de "jugadores"
   mkdir -p /etc/systemd/system/syncthing@.service.d
-  cat > /etc/systemd/system/syncthing@.service.d/servidor-juegos.conf <<'UNIT'
+  cat > /etc/systemd/system/syncthing@.service.d/sidape.conf <<'UNIT'
 [Service]
 UMask=0002
 # Interfaz web accesible desde casa y Tailscale (con contraseña)
@@ -195,9 +195,9 @@ UNIT
   if [[ ! -f "$CONF_ST/config.xml" && ! -f "$CASA/.config/syncthing/config.xml" ]]; then
     clave=$(openssl rand -base64 18)
     sudo -u "$ADMIN_USUARIO" syncthing generate --home="$CONF_ST" --gui-user="$ADMIN_USUARIO" --gui-password="$clave" >/dev/null
-    install -d -m 755 /etc/servidor-juegos
-    echo "$clave" > /etc/servidor-juegos/syncthing.pass; chmod 600 /etc/servidor-juegos/syncthing.pass
-    rojo "Contraseña de Syncthing para $ADMIN_USUARIO: $clave (guardada en /etc/servidor-juegos/syncthing.pass)"
+    install -d -m 755 /etc/sidape
+    echo "$clave" > /etc/sidape/syncthing.pass; chmod 600 /etc/sidape/syncthing.pass
+    rojo "Contraseña de Syncthing para $ADMIN_USUARIO: $clave (guardada en /etc/sidape/syncthing.pass)"
   fi
   systemctl daemon-reload
   systemctl enable --now "syncthing@$ADMIN_USUARIO.service"
@@ -207,7 +207,7 @@ UNIT
     ufw allow from "$RED_LOCAL" to any port 21027 proto udp comment 'Syncthing descubrimiento casa' >/dev/null
   fi
   echo "Syncthing: http://$SERVIDOR_NOMBRE:8384 (usuario $ADMIN_USUARIO). Comparte desde ahí las carpetas de $JUEGOS_DIR/partidas/<persona>."
-  amarillo "No compartas $JUEGOS_DIR/partidas/app: es de la app El Baúl."
+  amarillo "No compartas $JUEGOS_DIR/partidas/app: es de la app Sidape."
 else
   systemctl disable --now "syncthing@$ADMIN_USUARIO.service" 2>/dev/null || true
 fi

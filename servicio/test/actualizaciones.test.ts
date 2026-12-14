@@ -33,13 +33,13 @@ const fetchFalso: typeof fetch = async (entrada, init) => {
       published_at: '2026-12-12T00:00:00Z',
       assets: [
         { id: 1, name: 'actualizacion-linux-x86_64-appimage.json', url: 'https://api.github.com/assets/1' },
-        { id: 2, name: 'el-baul-linux-x86_64-appimage.AppImage', url: 'https://api.github.com/assets/2' },
-        { id: 3, name: 'El Baúl_0.2.0_x64-setup.exe', url: 'https://api.github.com/assets/3' },
+        { id: 2, name: 'sidape-linux-x86_64-appimage.AppImage', url: 'https://api.github.com/assets/2' },
+        { id: 3, name: 'Sidape_0.2.0_x64-setup.exe', url: 'https://api.github.com/assets/3' },
       ],
     });
   if (url === 'https://api.github.com/assets/1') {
     assert.equal(h.get('accept'), 'application/octet-stream');
-    return Response.json({ plataforma: 'linux-x86_64-appimage', archivo: 'el-baul-linux-x86_64-appimage.AppImage', firma: 'FIRMA' });
+    return Response.json({ plataforma: 'linux-x86_64-appimage', archivo: 'sidape-linux-x86_64-appimage.AppImage', firma: 'FIRMA' });
   }
   if (url === 'https://api.github.com/assets/2') return new Response('binario-appimage');
   throw new Error(`URL inesperada: ${url}`);
@@ -75,20 +75,20 @@ test('actualizaciones: se bajan de GitHub y se sirven con el formato de Tauri', 
   const c = await (await pedir('POST', '/app/comprobar', 'admin')).json();
   assert.equal(c.version, '0.2.0');
   assert.deepEqual(c.plataformas, ['linux-x86_64-appimage']);
-  assert.equal(readFileSync(join(dir, '0.2.0', 'el-baul-linux-x86_64-appimage.AppImage'), 'utf8'), 'binario-appimage');
+  assert.equal(readFileSync(join(dir, '0.2.0', 'sidape-linux-x86_64-appimage.AppImage'), 'utf8'), 'binario-appimage');
 
   const r = await pedir('GET', '/app/actualizacion/linux-x86_64-appimage/0.1.0?base=http://127.0.0.1:5555', 'luis');
   assert.equal(r.status, 200);
   const j = await r.json();
   assert.equal(j.version, '0.2.0');
   assert.equal(j.signature, 'FIRMA');
-  assert.equal(j.url, 'http://127.0.0.1:5555/extra/app/archivos/0.2.0/el-baul-linux-x86_64-appimage.AppImage');
+  assert.equal(j.url, 'http://127.0.0.1:5555/extra/app/archivos/0.2.0/sidape-linux-x86_64-appimage.AppImage');
   // Ya al día, otra plataforma o base rara.
   assert.equal((await pedir('GET', '/app/actualizacion/linux-x86_64-appimage/0.2.0?base=http://127.0.0.1:5555', 'luis')).status, 204);
   assert.equal((await pedir('GET', '/app/actualizacion/windows-x86_64-nsis/0.1.0?base=http://127.0.0.1:5555', 'luis')).status, 204);
   assert.equal((await pedir('GET', '/app/actualizacion/linux-x86_64-appimage/0.1.0?base=http://malo.com', 'luis')).status, 400);
 
-  const b = await pedir('GET', '/app/archivos/0.2.0/el-baul-linux-x86_64-appimage.AppImage', 'luis');
+  const b = await pedir('GET', '/app/archivos/0.2.0/sidape-linux-x86_64-appimage.AppImage', 'luis');
   assert.equal(await b.text(), 'binario-appimage');
   assert.equal((await pedir('GET', '/app/archivos/0.2.0/..%2Fultima.json', 'luis')).status, 404);
 

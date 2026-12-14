@@ -1,0 +1,11 @@
+# Mantiene el nombre Sidape en /usr/lib/os-release tras actualizar "filesystem"
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+
+[Action]
+Description = Poniendo el nombre Sidape...
+When = PostTransaction
+Exec = /usr/local/bin/sidape-marca

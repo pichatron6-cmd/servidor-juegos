@@ -282,9 +282,9 @@ export function contrasenaNueva(azar: (n: number) => number = (n) => crypto.getR
 
 export function textoParaAmigo(d: { usuario: string; contrasena: string; codigo: string | null; biblioteca: string; direccion?: string }): string {
   const pasos = [
-    `Te he dado acceso a ${d.biblioteca} en El Baúl.`,
+    `Te he dado acceso a ${d.biblioteca} en Sidape.`,
     '',
-    '1. Instala la app El Baúl (te paso el instalador).',
+    '1. Instala la app Sidape (te paso el instalador).',
   ];
   if (d.codigo) pasos.push('2. Ábrela, elige «Tengo un código de invitación» y pega este código:', '', d.codigo, '');
   else pasos.push(`2. Ábrela, elige «Estoy en la red de casa» y escribe la dirección ${d.direccion ?? 'del servidor'}.`);

@@ -73,7 +73,7 @@ export function crearApp(o: Opciones) {
 
   app.route('/consolas', rutasConsolas(o.db, o.catalogo, o.imagenes ?? '/datos/consolas', o.libreria));
   app.route('/etiquetas', rutasEtiquetas(o.db));
-  app.route('/juegos', rutasJuegos(o.db, idsEmuladores));
+  app.route('/juegos', rutasJuegos(o.db, idsEmuladores, { url: o.rommUrl, fetcher: o.fetcher ?? fetch }, o.partidas ?? '/datos/partidas'));
   app.route('/novedades', rutasNovedades(o.db));
   app.route('/invitaciones', rutasInvitaciones(o.db, o.tailscale, o.servidor));
   app.route('/app', actualizaciones.rutas());

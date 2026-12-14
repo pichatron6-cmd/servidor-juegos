@@ -2,12 +2,19 @@
 // recomendado con sus ajustes, quién lo subió y las notas compartidas.
 // El juego se identifica por su id en RomM (rom_id).
 import { Hono } from 'hono';
+import { rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import type { DB } from '../db.ts';
 import { enTransaccion, registrarActividad } from '../db.ts';
 import { requiere, type Variables } from '../auth.ts';
 import { cuerpo, entero, error, listaEnteros, marcadores, texto } from '../util.ts';
 
-export function rutasJuegos(db: DB, emuladoresValidos: () => Set<string>) {
+export function rutasJuegos(
+  db: DB,
+  emuladoresValidos: () => Set<string>,
+  romm: { url: string; fetcher: typeof fetch },
+  dirPartidas: string,
+) {
   const r = new Hono<{ Variables: Variables }>();
 
   // Filtros del catálogo: ids de RomM que tienen TODAS las etiquetas pedidas
@@ -199,13 +206,38 @@ export function rutasJuegos(db: DB, emuladoresValidos: () => Set<string>) {
     return c.json(db.prepare('SELECT id, autor, texto, creada_en, editada_en FROM notas WHERE id = ?').get(id), 201);
   });
 
-  // Cuando un admin borra un juego de RomM, la app limpia aquí sus datos.
-  r.delete('/:romId', requiere('admin'), (c) => {
+  // Borrar un juego por completo: en RomM (archivo, ficha, portada y capturas)
+  // y aquí (etiquetas, emulador, notas, ajuste de portada, destacados,
+  // actividad y partidas subidas para ese juego). Puede quien lo subió o un admin.
+  // A RomM se le pide con la misma sesión de quien borra.
+  r.delete('/:romId', async (c) => {
     const romId = entero(c.req.param('romId'), 'romId');
+    const yo = c.get('usuario');
+    const info = db.prepare('SELECT subido_por FROM juego_info WHERE rom_id = ?').get(romId) as { subido_por: string | null } | undefined;
+    if (yo.nivel !== 'admin' && (!info?.subido_por || info.subido_por !== yo.nombre))
+      error(403, 'Solo quien subió el juego o un admin puede borrarlo');
+
+    const res = await romm.fetcher(`${romm.url}/api/roms/delete`, {
+      method: 'POST',
+      headers: { authorization: c.req.header('authorization')!, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ roms: [romId], delete_from_fs: [romId] }),
+    }).catch(() => null);
+    if (!res) error(502, 'No se pudo hablar con RomM para borrar el juego');
+    if (res.status === 401 || res.status === 403) error(403, 'RomM no te deja borrar juegos (hace falta estar en el grupo Editor)');
+    if (!res.ok) error(502, `RomM respondió ${res.status} al borrar el juego`);
+    const resultado = (await res.json().catch(() => ({}))) as { failed_ids?: number[]; errors?: string[] };
+    // Si RomM ya no lo tenía, seguimos y limpiamos lo nuestro.
+    const fallo = (resultado.errors ?? []).find((e) => !/not found/i.test(e));
+    if (resultado.failed_ids?.includes(romId) && fallo) error(502, `RomM no pudo borrar el juego: ${fallo}`);
+
+    const partidas = (db.prepare('SELECT id FROM partidas_juego WHERE rom_id = ?').all(romId) as Array<{ id: number }>).map((f) => f.id);
     enTransaccion(db, () => {
-      for (const t of ['juego_etiquetas', 'juego_info', 'juego_portada', 'notas', 'destacados', 'actividad'])
+      for (const t of ['juego_etiquetas', 'juego_info', 'juego_portada', 'notas', 'destacados', 'actividad', 'partidas_juego'])
         db.prepare(`DELETE FROM ${t} WHERE rom_id = ?`).run(romId);
+      // Las sugerencias que se marcaron como subidas con este juego vuelven a "aceptada".
+      db.prepare("UPDATE sugerencias SET estado = 'aceptada', rom_id = NULL, actualizada_en = datetime('now') WHERE rom_id = ?").run(romId);
     });
+    for (const id of partidas) await rm(join(dirPartidas, 'juegos', `${id}.bin`), { force: true });
     return c.body(null, 204);
   });
 

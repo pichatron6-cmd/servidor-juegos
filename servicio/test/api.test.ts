@@ -18,6 +18,7 @@ const USUARIOS: Record<string, unknown> = {
 };
 
 const llamadas: string[] = [];
+const borradosRomm: Array<{ roms: number[]; delete_from_fs: number[] }> = [];
 const fetchFalso: typeof fetch = async (entrada, init) => {
   const url = String(entrada);
   llamadas.push(`${init?.method ?? 'GET'} ${url}`);
@@ -25,6 +26,14 @@ const fetchFalso: typeof fetch = async (entrada, init) => {
   if (url === 'http://romm.test/api/users/me') {
     const u = USUARIOS[h.get('authorization') ?? ''];
     return u ? Response.json(u) : new Response('no', { status: 401 });
+  }
+  if (url === 'http://romm.test/api/roms/delete' && init?.method === 'POST') {
+    const u = USUARIOS[h.get('authorization') ?? ''] as { role: string; oauth_scopes: string[] } | undefined;
+    if (!u || (u.role !== 'admin' && !u.oauth_scopes.includes('roms.write'))) return new Response('no', { status: 403 });
+    const b = JSON.parse(String(init.body)) as { roms: number[]; delete_from_fs: number[] };
+    borradosRomm.push(b);
+    const faltan = b.roms.filter((id) => id >= 900);
+    return Response.json({ successful_items: b.roms.length - faltan.length, failed_ids: faltan, errors: faltan.map((id) => (id === 999 ? `Failed to delete ROM ${id}: disco lleno` : `ROM with ID ${id} not found`)) });
   }
   if (url === 'https://api.tailscale.com/api/v2/oauth/token') return Response.json({ access_token: 'tok', expires_in: 3600 });
   if (url === 'https://api.tailscale.com/api/v2/tailnet/-/keys' && init?.method === 'POST') {
@@ -535,4 +544,49 @@ test('guías de emuladores: base, editar, consejos, votos y permisos', async () 
   assert.equal((await pedir('PUT', '/guias/mi-emu', 'luis', { texto: 'Se configura así' })).status, 200);
   await pedir('DELETE', '/emuladores/mi-emu', 'admin');
   assert.equal((await pedir('GET', '/guias/mi-emu', 'luis')).status, 404);
+});
+
+test('borrar un juego por completo: en RomM y todo lo nuestro', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'borrar-'));
+  try {
+    const { pedir, db } = montar(true, { partidas: dir });
+    await pedir('POST', '/juegos/40/subido', 'ana', { nombre: 'Okami', consola: 'ps2' });
+    await pedir('PUT', '/juegos/40/etiquetas', 'luis', { etiquetas: [1] });
+    await pedir('PUT', '/juegos/40/emulador', 'ana', { emulador: 'pcsx2' });
+    await pedir('PUT', '/juegos/40/portada', 'ana', { modo: 'rellenar' });
+    await pedir('POST', '/juegos/40/notas', 'luis', { texto: 'Genial' });
+    await pedir('PUT', '/novedades/destacado', 'admin', { rom_id: 40 });
+    const sub = await pedir('POST', '/partidas-juego/40?nombre=memcard.ps2', 'luis', new Uint8Array([1, 2, 3]));
+    assert.equal(sub.status, 201);
+    assert.ok(existsSync(join(dir, 'juegos', `${sub.json.id}.bin`)));
+    const sug = await pedir('POST', '/sugerencias', 'luis', { titulo: 'Okami' });
+    await pedir('PATCH', `/sugerencias/${sug.json.id}`, 'admin', { estado: 'subida', rom_id: 40 });
+
+    // Ni otro editor ni un lector pueden; quien lo subió sí.
+    assert.equal((await pedir('DELETE', '/juegos/40', 'nuevo')).status, 403);
+    assert.equal((await pedir('DELETE', '/juegos/40', 'luis')).status, 403);
+    borradosRomm.length = 0;
+    assert.equal((await pedir('DELETE', '/juegos/40', 'ana')).status, 204);
+    assert.deepEqual(borradosRomm, [{ roms: [40], delete_from_fs: [40] }]);
+
+    for (const t of ['juego_etiquetas', 'juego_info', 'juego_portada', 'notas', 'destacados', 'actividad', 'partidas_juego'])
+      assert.equal((db.prepare(`SELECT COUNT(*) AS n FROM ${t} WHERE rom_id = 40`).get() as { n: number }).n, 0, t);
+    assert.ok(!existsSync(join(dir, 'juegos', `${sub.json.id}.bin`)));
+    const s2 = db.prepare('SELECT estado, rom_id FROM sugerencias WHERE id = ?').get(sug.json.id) as { estado: string; rom_id: number | null };
+    assert.deepEqual({ ...s2 }, { estado: 'aceptada', rom_id: null });
+    assert.equal((await pedir('GET', '/novedades', 'luis')).json.destacado, null);
+
+    // Un juego que nadie registró como subido: solo el admin. Si RomM ya no lo tiene, se limpia igual.
+    await pedir('PUT', '/juegos/901/etiquetas', 'luis', { etiquetas: [2] });
+    assert.equal((await pedir('DELETE', '/juegos/901', 'ana')).status, 403);
+    assert.equal((await pedir('DELETE', '/juegos/901', 'admin')).status, 204);
+    assert.deepEqual((await pedir('GET', '/juegos/901', 'luis')).json.etiquetas, []);
+
+    // Si RomM falla de verdad, no se borra nada nuestro.
+    await pedir('PUT', '/juegos/999/etiquetas', 'luis', { etiquetas: [2] });
+    assert.equal((await pedir('DELETE', '/juegos/999', 'admin')).status, 502);
+    assert.equal((await pedir('GET', '/juegos/999', 'luis')).json.etiquetas.length, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

@@ -1,8 +1,8 @@
 # Cómo se ve El Baúl
 
-Capturas de la app de escritorio (diciembre de 2026, versión de `main` 61e607b), hechas en Windows a 1600×1000 con una cuenta de administrador. Las de Inicio, Novedades y Sugerencias son de antes del rediseño de Inicio, Tablón y portadas: el texto ya describe cómo queda ahora y esas capturas se rehacen con la próxima versión instalada. Lo que hace cada pantalla está explicado en el [README de la app](../app/README.md#qué-hace-cada-pantalla).
+Capturas de la app de escritorio (diciembre de 2026, versión de `main` 61e607b), hechas en Windows a 1600×1000 con una cuenta de administrador. Las de Inicio, Novedades, Sugerencias, Emuladores y Guías son de antes del rediseño (Inicio, Tablón, portadas y Emuladores con sus guías): el texto ya describe cómo queda ahora y esas capturas se rehacen con la próxima versión instalada. Lo que hace cada pantalla está explicado en el [README de la app](../app/README.md#qué-hace-cada-pantalla).
 
-La barra de arriba es la misma en todas las pantallas. A la izquierda están tu nombre y tu permiso, y en el centro los iconos de cada sección: Inicio, Tablón, Subir, Emuladores, Guías, Descargas, Perfil, Administrar y Ajustes. A la derecha, el punto verde indica que hay conexión con el servidor, y al lado está el reloj. Con un mando o con el teclado se navega igual que en una consola.
+La barra de arriba es la misma en todas las pantallas. A la izquierda están tu nombre y tu permiso, y en el centro los iconos de cada sección: Inicio, Tablón, Subir, Emuladores, Descargas, Perfil, Administrar y Ajustes. A la derecha, el punto verde indica que hay conexión con el servidor, y al lado está el reloj. Con un mando o con el teclado se navega igual que en una consola.
 
 ## Inicio
 
@@ -63,17 +63,21 @@ Capturas de antes del cambio, cuando eran pantallas separadas:
 
 Asistente de 4 pasos: Archivos (arrastra el juego), Identificar, Imágenes e Información. La subida sigue en segundo plano y se reanuda si se corta.
 
-## Emuladores
+## Emuladores (con sus guías)
 
-![Emuladores](capturas/app/08-emuladores.png)
+Emuladores y Guías son ahora una sola sección, **Emuladores**:
 
-Lista de emuladores con buscador. Cada uno se puede instalar o actualizar con un clic. Si ya lo tienes instalado, «Elegir su programa» enlaza el tuyo sin moverlo (en la captura, RPCS3). También tienen el botón «Guía».
+- **Izquierda:** la lista de emuladores con buscador y su estado (Instalado, Sin instalar, Versión nueva, Falta su programa).
+- **Derecha, el emulador elegido:** Instalar o Actualizar con un clic, «Elegir su programa» para enlazar uno que ya tienes sin moverlo, Web oficial y lo que necesita (BIOS o firmware).
+- **Debajo, dos pestañas:** **Guía** (BIOS, ajustes, controles y partidas; cualquiera del grupo la mejora, con vista previa) y **Consejos del grupo** (consejos cortos por tema con votos de «me sirvió»).
 
-## Guías de emuladores
+Colaboradores y administradores tienen además «Añadir emulador» y «Buscar versiones nuevas».
 
-![Guías de emuladores](capturas/app/09-guias-emuladores.png)
+Capturas de antes del cambio, cuando eran dos pantallas:
 
-A la izquierda, la lista de guías; a la derecha, la elegida (aquí DuckStation). Explican la BIOS, los ajustes, los controles y las partidas, y cualquiera del grupo puede mejorarlas.
+![Emuladores (antes)](capturas/app/08-emuladores.png)
+
+![Guías de emuladores (antes)](capturas/app/09-guias-emuladores.png)
 
 ## Descargas
 

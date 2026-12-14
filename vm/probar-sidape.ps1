@@ -37,7 +37,7 @@ foreach ($resto in "$Carpeta\discos", "$Carpeta\$NombreVM") {
 if (-not $Iso) {
     Write-Paso "Bajando la ISO de Sidape (pruebas) de GitHub"
     Remove-Item "$Carpeta\sidape-*.iso*" -ErrorAction SilentlyContinue
-    & gh release download sidape-pruebas --repo pichatron6-cmd/servidor-juegos --pattern 'sidape-*' --dir $Carpeta
+    & gh release download sidape-pruebas --repo pichatron6-cmd/sidape --pattern 'sidape-*' --dir $Carpeta
     if ($LASTEXITCODE -ne 0) { throw "No se pudo bajar la ISO. ¿gh auth login? O pasa -Iso <ruta>" }
     $Iso = (Get-ChildItem "$Carpeta\sidape-*.iso" | Select-Object -First 1).FullName
     $esperado = ((Get-Content "$Iso.sha256" -Raw) -split '\s+')[0]
@@ -158,7 +158,7 @@ Comprobar 'linux-lts en marcha'                 'uname -r | grep -q lts'
 Comprobar 'btrfs con subvolumen @'              'findmnt -no FSTYPE,OPTIONS / | grep -q "btrfs.*subvol=/@"'
 Comprobar 'Red (NetworkManager)'                'systemctl is-active -q NetworkManager && curl -fsS --max-time 10 -o /dev/null https://archlinux.org'
 Comprobar 'Repositorio y config.env'            'test -x ~/sidape/arch/instalar.sh && test -x ~/sidape/arch/pasos/02-discos.sh && test -f ~/sidape/arch/config.env'
-Comprobar 'Repositorio git con origin en GitHub' 'git -C ~/sidape remote get-url origin | grep -q github.com/pichatron6-cmd/servidor-juegos'
+Comprobar 'Repositorio git con origin en GitHub' 'git -C ~/sidape remote get-url origin | grep -q github.com/pichatron6-cmd/sidape'
 Comprobar 'config.env con las respuestas'       'grep -q "^SERVIDOR_NOMBRE=sidape-prueba" ~/sidape/arch/config.env && grep -q "^ADMIN_USUARIO=admin" ~/sidape/arch/config.env && grep -q "^DISCOS_JUEGOS=./dev/" ~/sidape/arch/config.env'
 Comprobar 'sidape-terminar instalado'            'command -v sidape-terminar'
 Comprobar 'Gancho de pacman de la marca'        'test -f /etc/pacman.d/hooks/sidape-marca.hook'

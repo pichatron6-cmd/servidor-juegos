@@ -151,6 +151,20 @@ fi
 [[ $marca == si ]] && /usr/local/bin/sidape-marca
 command -v udevadm >/dev/null && udevadm control --reload 2>/dev/null || true
 
+# El repositorio de GitHub también se llama sidape (la dirección vieja redirige)
+if [[ -d "$REPO_VIEJO/.git" ]]; then
+  dueno=$(stat -c %U "$REPO_VIEJO")
+  origen=$(sudo -u "$dueno" git -C "$REPO_VIEJO" remote get-url origin 2>/dev/null || true)
+  if [[ "$origen" == *"$PROTEGER"* ]]; then
+    sudo -u "$dueno" git -C "$REPO_VIEJO" remote set-url origin "${origen//$PROTEGER/pichatron6-cmd/sidape}"
+    echo "  origin -> ${origen//$PROTEGER/pichatron6-cmd/sidape}"
+  fi
+fi
+if [[ -f "$CODIGO_NUEVO/stack/.env" ]] && grep -q "^APP_REPO=$PROTEGER\$" "$CODIGO_NUEVO/stack/.env"; then
+  sed -i "s#^APP_REPO=$PROTEGER\$#APP_REPO=pichatron6-cmd/sidape#" "$CODIGO_NUEVO/stack/.env"
+  echo "  APP_REPO -> pichatron6-cmd/sidape"
+fi
+
 # El repositorio, lo último: este script se está ejecutando desde él
 if [[ "$REPO_VIEJO" != "$REPO_NUEVO" ]]; then
   mv "$REPO_VIEJO" "$REPO_NUEVO"

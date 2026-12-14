@@ -62,7 +62,7 @@ mkdir -p "$PERFIL/airootfs/opt/sidape"
 git config --global --add safe.directory '*' 2>/dev/null || true
 DESTINO=$PERFIL/airootfs/opt/sidape/sidape
 git clone -q --depth 1 "file://$REPO" "$DESTINO"
-git -C "$DESTINO" remote set-url origin https://github.com/pichatron6-cmd/servidor-juegos.git
+git -C "$DESTINO" remote set-url origin https://github.com/pichatron6-cmd/sidape.git
 git -C "$REPO" rev-parse --short HEAD > "$PERFIL/airootfs/opt/sidape/version-git"
 # mkarchiso copia airootfs sin conservar permisos: los ejecutables de git se
 # declaran uno a uno en file_permissions (si no, instalar.sh y los pasos quedan sin +x)

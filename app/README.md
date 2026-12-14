@@ -147,7 +147,7 @@ Puesta en marcha (una vez):
    - Secreto `TAURI_SIGNING_PRIVATE_KEY`: el contenido de `~/.tauri/sidape.key`.
    - Secreto `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: la contraseña.
    - Variable `CLAVE_ACTUALIZACION_PUBLICA`: el contenido de `~/.tauri/sidape.key.pub`.
-3. En el servidor, en `stack/.env`: `APP_REPO=pichatron6-cmd/servidor-juegos` y un `GITHUB_TOKEN` *fine-grained* con permiso de lectura de **Contents** en ese repositorio. Luego `docker compose up -d`.
+3. En el servidor, en `stack/.env`: `APP_REPO=pichatron6-cmd/sidape` y un `GITHUB_TOKEN` *fine-grained* con permiso de lectura de **Contents** en ese repositorio. Luego `docker compose up -d`.
 4. Publica una versión (`git tag app-v0.2.0 && git push origin app-v0.2.0`, y publica el borrador). La versión sale de la etiqueta.
 
 Solo se actualizan solas las apps instaladas desde una versión compilada con la clave: los instaladores de antes hay que cambiarlos a mano una vez.

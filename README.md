@@ -55,7 +55,7 @@ La app usa `http` y el puerto 80: el tráfico ya va cifrado dentro de Tailscale 
 
    ```bash
    sudo pacman -S --needed git
-   git clone https://github.com/pichatron6-cmd/servidor-juegos ~/sidape   # repo privado: pide usuario y token
+   git clone https://github.com/pichatron6-cmd/sidape ~/sidape   # repo privado: pide usuario y token
    cd ~/sidape/arch
    cp config.env.ejemplo config.env && nano config.env   # personas, discos, red...
    sudo ./instalar.sh

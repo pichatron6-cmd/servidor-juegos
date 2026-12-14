@@ -4,7 +4,7 @@ Scripts que dejan listo un Arch Linux recién instalado con `archinstall` como s
 
 ## Antes de empezar
 
-> Con el pendrive de SRPS3 ([iso/README.md](../iso/README.md)) no hace falta nada de esto: el instalador deja Arch y `config.env` listos, y `srps3-terminar` ejecuta estos pasos.
+> Con el pendrive de Sidape ([iso/README.md](../iso/README.md)) no hace falta nada de esto: el instalador deja Arch y `config.env` listos, y `sidape-terminar` ejecuta estos pasos.
 
 - Arch instalado con `archinstall` en el SSD del sistema: KDE Plasma, `linux-lts`, un usuario administrador con sudo (por ejemplo `admin`) y, si quieres snapshots, **Snapper**. No toques los discos de juegos en `archinstall`.
 - Discos para los juegos: con dos o más, RAID1; con uno, sin RAID; sin ninguno (`DISCOS_JUEGOS` vacío), en el disco del sistema. **El paso 2 los borra.**
@@ -14,8 +14,8 @@ Scripts que dejan listo un Arch Linux recién instalado con `archinstall` como s
 
 ```bash
 sudo pacman -S --needed git
-git clone https://github.com/pichatron6-cmd/servidor-juegos ~/servidor-juegos   # repo privado: pide usuario y token
-cd ~/servidor-juegos/arch
+git clone https://github.com/pichatron6-cmd/servidor-juegos ~/sidape   # repo privado: pide usuario y token
+cd ~/sidape/arch
 cp config.env.ejemplo config.env
 nano config.env                                      # personas, discos, red...
 ls -l /dev/disk/by-id/ | grep -v part                # para rellenar DISCOS_JUEGOS
@@ -41,17 +41,19 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | 04-samba | Comparte `biblioteca`, `bios` (solo lectura), `partidas` y `personal`; contraseñas de red; cortafuegos (solo casa y Tailscale). |
 | 05-docker | Docker con registros limitados. Docker (y Samba, en el paso 4) no arrancan si el pool de juegos no está montado, para no escribir en el SSD del sistema. |
 | 06-tailscale | Conecta el servidor a Tailscale con la etiqueta `tag:servidor`. Antes pega `tailscale-acl.hujson` en la consola de Tailscale. Si la etiqueta falla, explica por qué y conecta sin ella. |
-| 07-servidor-app | Copia el código a `/opt/servidor-juegos`, genera `stack/.env` con claves nuevas y arranca RomM, el servicio y Caddy. |
+| 07-servidor-app | Copia el código a `/opt/sidape`, genera `stack/.env` con claves nuevas y arranca RomM, el servicio y Caddy. |
 | 08-copias | Scrub mensual, fotos instantáneas diarias con btrbk (14 días) y copia diaria con restic de partidas, BIOS y bases de datos (si `RESTIC_REPO` está relleno). |
 | 09-escritorio-mac | Opcional (`ESCRITORIO_MAC=si`). Escritorio de Plasma con aspecto de Mac moderno y widgets del estado del equipo. Ver [Escritorio estilo Mac](#escritorio-estilo-mac). |
 | 10-vigilancia | `estado-servidor`, revisión diaria (RAID, errores de disco, espacio, contenedores) y avisos al móvil con ntfy si algo va mal, si falla la copia o el scrub, o si SMART ve un disco con problemas. Limpieza semanal de la caché de pacman. Ver [Vigilancia y avisos](#vigilancia-y-avisos). |
 | 11-actualizaciones | Busca cada 6 horas actualizaciones del sistema y librerías (pacman), AUR, Flatpak, contenedores, versión nueva de RomM, cambios del repositorio y noticias de Arch. Ventana **Actualizaciones** en el menú y el dock, aviso en la bandeja y `sudo actualizar-servidor` para actualizarlo todo. Ver [Actualizaciones](#actualizaciones). |
 
+**¿Servidor instalado antes del cambio de nombre a Sidape?** Ejecuta una vez `sudo arch/migrar-a-sidape.sh` después de `git pull`: ver [Cambio de nombre a Sidape](../README.md#cambio-de-nombre-a-sidape).
+
 ## Después de instalar
 
 1. Abre `http://servidor` (o la IP del servidor) y crea la cuenta de administrador de RomM. RomM está en el puerto 80 detrás de Caddy (no en el 8080 de su instalación normal). **Hazlo en cuanto termine el paso 7**: mientras RomM no tiene administrador, cualquiera que llegue a la web (red de casa o Tailscale) puede crear cuentas sin iniciar sesión.
 2. Crea una cuenta de RomM por persona. En RomM 5.5 las cuentas son "user" y los permisos van por grupos: mete en el grupo **Editor** a quien vaya a subir juegos. El servicio propio lee esos permisos de RomM, no tiene cuentas propias.
-3. Añade las claves de metadatos en `/opt/servidor-juegos/stack/.env` (IGDB, ScreenScraper, SteamGridDB, RetroAchievements) y reinicia: `cd /opt/servidor-juegos/stack && docker compose up -d`.
+3. Añade las claves de metadatos en `/opt/sidape/stack/.env` (IGDB, ScreenScraper, SteamGridDB, RetroAchievements) y reinicia: `cd /opt/sidape/stack && docker compose up -d`.
 4. Copia los juegos a `/srv/juegos/biblioteca/roms/<consola>/` (por Samba o en el propio servidor) y pulsa Escanear en RomM.
 5. Para crear invitaciones desde la app sin entrar a la consola de Tailscale, crea un cliente OAuth en https://login.tailscale.com/admin/settings/oauth con el ámbito **Auth Keys (write)** y la etiqueta `tag:amigos`, y pon su id y secreto en `TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`. Sin él, las invitaciones se crean pegando una clave hecha a mano en la consola (de un solo uso, preaprobada, con `tag:amigos`).
 
@@ -68,10 +70,10 @@ El paso 10 deja el servidor vigilándose solo:
 Para recibir los avisos en el móvil:
 
 1. Instala la app **ntfy** (Android o iOS, gratuita).
-2. Suscríbete a un tema con un nombre largo y difícil de adivinar, por ejemplo `servidor-juegos-7f3k9q2x`: quien sepa el nombre puede leer los avisos.
+2. Suscríbete a un tema con un nombre largo y difícil de adivinar, por ejemplo `sidape-7f3k9q2x`: quien sepa el nombre puede leer los avisos.
 3. Ponlo en `AVISOS_NTFY_TEMA` en `config.env` y ejecuta `sudo ./instalar.sh 10`. Llega un aviso de prueba.
 
-Sin tema, los avisos se quedan en el registro: `journalctl -t servidor-juegos`.
+Sin tema, los avisos se quedan en el registro: `journalctl -t sidape`.
 
 ## Recuperar algo de una copia
 
@@ -79,7 +81,7 @@ Las copias de restic (paso 8) guardan partidas, BIOS, las bases de datos de RomM
 
 ```bash
 sudo -i
-source /etc/servidor-juegos/restic.env
+source /etc/sidape/restic.env
 restic snapshots                                         # copias disponibles
 restic restore latest --target /tmp/recuperado --include /srv/juegos/partidas/ana
 ```
@@ -88,7 +90,7 @@ Lo recuperado queda en `/tmp/recuperado` con su ruta completa; cópialo a su sit
 
 ## Actualizaciones
 
-El paso 11 busca actualizaciones cada 6 horas, con prioridad baja y unos segundos de red, y deja el informe en `/var/lib/servidor-juegos/actualizaciones.txt`:
+El paso 11 busca actualizaciones cada 6 horas, con prioridad baja y unos segundos de red, y deja el informe en `/var/lib/sidape/actualizaciones.txt`:
 
 | Qué mira | Cómo |
 |---|---|
@@ -157,9 +159,9 @@ Con [Backblaze B2](https://www.backblaze.com/cloud-storage) (unos céntimos al m
 
 1. Crea un bucket privado y una clave de aplicación con acceso solo a ese bucket.
 2. Pon `RESTIC_REPO_FUERA=b2:<bucket>:servidor` en `config.env` y ejecuta `sudo ./instalar.sh 8`.
-3. Quita el `#` de `B2_ACCOUNT_ID` y `B2_ACCOUNT_KEY` en `/etc/servidor-juegos/restic.env`, rellénalos y vuelve a ejecutar `sudo ./instalar.sh 8`.
+3. Quita el `#` de `B2_ACCOUNT_ID` y `B2_ACCOUNT_KEY` en `/etc/sidape/restic.env`, rellénalos y vuelve a ejecutar `sudo ./instalar.sh 8`.
 
-Usa la misma contraseña que la copia de casa (`/etc/servidor-juegos/restic.pass`): **guárdala fuera del servidor**. Sin ella no se puede recuperar ninguna de las dos. Para recuperar desde la de fuera: `restic -r "$RESTIC_REPO_FUERA" snapshots` después de `source /etc/servidor-juegos/restic.env`.
+Usa la misma contraseña que la copia de casa (`/etc/sidape/restic.pass`): **guárdala fuera del servidor**. Sin ella no se puede recuperar ninguna de las dos. Para recuperar desde la de fuera: `restic -r "$RESTIC_REPO_FUERA" snapshots` después de `source /etc/sidape/restic.env`.
 
 ## Seguridad (paso 13)
 

@@ -9,8 +9,10 @@ use serde::{Deserialize, Serialize};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, State};
 
-// Nombre interno de antes del cambio a El Baúl: así nadie tiene que volver a iniciar sesión.
-const SERVICIO_LLAVERO: &str = "la-estanteria";
+const SERVICIO_LLAVERO: &str = "sidape";
+// Nombre de antes (La Estantería / El Baúl): se lee una vez y se pasa al nuevo,
+// así nadie tiene que volver a iniciar sesión.
+const SERVICIO_LLAVERO_ANTIGUO: &str = "la-estanteria";
 const CUENTA_LLAVERO: &str = "sesion-romm";
 
 #[derive(Default)]
@@ -60,6 +62,15 @@ fn leer_llavero(estado: &Estado) -> Option<Guardada> {
     if let Some(j) = entrada().and_then(|e| e.get_password().ok()) {
         return serde_json::from_str(&j).ok();
     }
+    if let Some(antigua) = keyring::Entry::new(SERVICIO_LLAVERO_ANTIGUO, CUENTA_LLAVERO).ok() {
+        if let Some(g) = antigua.get_password().ok().and_then(|j| serde_json::from_str::<Guardada>(&j).ok()) {
+            guardar_llavero(estado, &g);
+            if entrada().and_then(|e| e.get_password().ok()).is_some() {
+                let _ = antigua.delete_credential();
+            }
+            return Some(g);
+        }
+    }
     std::fs::read(estado.dir_config.join("sesion.json"))
         .ok()
         .and_then(|b| serde_json::from_slice(&b).ok())
@@ -67,6 +78,9 @@ fn leer_llavero(estado: &Estado) -> Option<Guardada> {
 
 pub async fn borrar(estado: &Estado) {
     if let Some(e) = entrada() {
+        let _ = e.delete_credential();
+    }
+    if let Ok(e) = keyring::Entry::new(SERVICIO_LLAVERO_ANTIGUO, CUENTA_LLAVERO) {
         let _ = e.delete_credential();
     }
     let _ = std::fs::remove_file(estado.dir_config.join("sesion.json"));

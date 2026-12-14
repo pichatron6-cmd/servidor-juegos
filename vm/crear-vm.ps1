@@ -33,7 +33,7 @@ public static class IsoEscritor {
 '@
 }
 if (-not (Test-Path "$ClaveSSH.pub")) {
-    ssh-keygen -t ed25519 -N '""' -C vm-servidor-juegos -f $ClaveSSH | Out-Null
+    ssh-keygen -t ed25519 -N '""' -C vm-sidape -f $ClaveSSH | Out-Null
 }
 $cidata = "$Carpeta\cidata"
 New-Item -ItemType Directory -Force $cidata | Out-Null

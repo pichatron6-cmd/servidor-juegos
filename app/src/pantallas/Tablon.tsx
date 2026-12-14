@@ -15,7 +15,7 @@ import { UltimasNovedades } from './Novedades.tsx';
 import { Sugerencias } from './Sugerencias.tsx';
 
 const MAX = 2000;
-const claveVisto = (usuario: number) => `baul.tablon.visto.${usuario}`;
+const claveVisto = (usuario: number) => `sidape.tablon.visto.${usuario}`;
 
 /** Último mensaje que esta persona ha visto en este equipo. */
 export const ultimoVisto = (usuario: number) => Number(localStorage.getItem(claveVisto(usuario)) ?? 0) || 0;
@@ -79,7 +79,7 @@ export function Tablon({ pestana: inicial = 'mensajes' }: { pestana?: PestanaTab
     <>
       <div className="col" style={{ gap: 4 }}>
         <h1>Tablón</h1>
-        <span className="tenue">Mensajes del grupo, pedidos de juegos y lo último que ha pasado en el baúl.</span>
+        <span className="tenue">Mensajes del grupo, pedidos de juegos y lo último que ha pasado en Sidape.</span>
       </div>
       <div className="tablon">
         <div className="col tablon-principal" style={{ gap: 14 }}>

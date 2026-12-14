@@ -18,7 +18,7 @@ REPOSO=${DISCOS_REPOSO_MIN:-30}
 paso "zram: intercambio comprimido en memoria"
 instalar zram-generator
 cat > /etc/systemd/zram-generator.conf <<'CONF'
-# Generado por servidor-juegos/arch/pasos/12-energia.sh
+# Generado por sidape/arch/pasos/12-energia.sh
 [zram0]
 zram-size = min(ram / 2, 8192)
 compression-algorithm = zstd
@@ -48,7 +48,7 @@ powerprofilesctl get 2>/dev/null || true
 
 paso "Ahorro en SATA, PCI y audio sin uso"
 cat > /etc/udev/rules.d/60-ahorro.rules <<'REGLAS'
-# Generado por servidor-juegos/arch/pasos/12-energia.sh
+# Generado por sidape/arch/pasos/12-energia.sh
 # SATA: enlace en bajo consumo cuando no hay actividad (sin perder rendimiento)
 ACTION=="add", SUBSYSTEM=="scsi_host", KERNEL=="host*", ATTR{link_power_management_policy}=="*", ATTR{link_power_management_policy}="med_power_with_dipm"
 REGLAS
@@ -71,7 +71,7 @@ if [[ "$REPOSO" =~ ^[0-9]+$ ]] && (( REPOSO > 0 )); then
   # hdparm -S: hasta 20 min en pasos de 5 s (valor = min*12); más allá, en medias horas (241 = 30 min)
   if (( REPOSO <= 20 )); then s=$((REPOSO * 12)); else s=$((240 + (REPOSO + 29) / 30)); (( s > 251 )) && s=251; fi
   cat > /etc/udev/rules.d/61-discos-reposo.rules <<REGLAS
-# Generado por servidor-juegos/arch/pasos/12-energia.sh: discos mecánicos en reposo tras ${REPOSO} min sin uso
+# Generado por sidape/arch/pasos/12-energia.sh: discos mecánicos en reposo tras ${REPOSO} min sin uso
 ACTION=="add|change", KERNEL=="sd[a-z]", ATTR{queue/rotational}=="1", RUN+="/usr/bin/hdparm -B 127 -S ${s} /dev/%k"
 REGLAS
   udevadm control --reload
@@ -127,7 +127,7 @@ ocupado() {
     [[ "\$(loginctl show-session "\$s" -p IdleHint --value)" == no ]] && { echo "alguien usando el escritorio"; return 0; }
   done
   # Copia o actualización en marcha
-  systemctl is-active -q copia-servidor-juegos.service btrbk.service 2>/dev/null && { echo "copia en marcha"; return 0; }
+  systemctl is-active -q copia-sidape.service btrbk.service 2>/dev/null && { echo "copia en marcha"; return 0; }
   pgrep -x pacman >/dev/null && { echo "pacman en marcha"; return 0; }
   # Tráfico de red: más de 200 KB/s durante un minuto (descargas o subidas de la app)
   local a b
@@ -138,16 +138,16 @@ ocupado() {
   return 1
 }
 if motivo=\$(ocupado); then
-  logger -t servidor-juegos "Apagado programado aplazado: \$motivo"
+  logger -t sidape "Apagado programado aplazado: \$motivo"
   exit 0
 fi
 ENCENDIDO='${ENCENDIDO_HORA:-}'
 if [[ -n "\$ENCENDIDO" ]]; then
   cuando=\$(date -d "tomorrow \$ENCENDIDO" +%s)
   (( cuando - \$(date +%s) > 86400 )) && cuando=\$(date -d "today \$ENCENDIDO" +%s)
-  rtcwake -m no -t "\$cuando" && logger -t servidor-juegos "Encendido programado: \$(date -d @"\$cuando")"
+  rtcwake -m no -t "\$cuando" && logger -t sidape "Encendido programado: \$(date -d @"\$cuando")"
 fi
-logger -t servidor-juegos "Apagado programado"
+logger -t sidape "Apagado programado"
 systemctl poweroff
 SCRIPT
   chmod 755 /usr/local/bin/apagado-servidor
@@ -207,7 +207,7 @@ CONF
   password = $clave
   upsmon primary
 CONF
-  aviso='/usr/bin/logger -t servidor-juegos'
+  aviso='/usr/bin/logger -t sidape'
   command -v aviso-servidor >/dev/null && aviso='/usr/local/bin/aviso-servidor SAI'
   cat > /etc/nut/upsmon.conf <<CONF
 MONITOR sai@localhost 1 upsmon $clave primary

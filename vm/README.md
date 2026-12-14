@@ -5,11 +5,11 @@ Todo lo de esta carpeta se ejecuta desde **Windows con Hyper-V** y sirve para pr
 | Archivo | Qué es |
 |---|---|
 | `crear-vm.ps1` | Crea la VM, la arranca con el ISO de Arch e instala el sistema. |
-| `comun.ps1` | Variables y funciones comunes (nombre de la VM, carpeta `D:\VMs\servidor-juegos`...). |
+| `comun.ps1` | Variables y funciones comunes (nombre de la VM, carpeta `D:\VMs\sidape`...). |
 | `instalar-arch.sh` | Instala Arch en el disco de sistema de la VM (lo lanza `crear-vm.ps1` dentro del ISO en vivo). |
 | `cidata/` | Datos de cloud-init para entrar por SSH al ISO en vivo. |
 | `config.env.vm` | `config.env` para la VM (se copia a `arch/config.env` dentro de ella). |
-| `probar-srps3.ps1` | Prueba la ISO de SRPS3 en otra VM (`srps3-prueba`): la arranca, instala sin preguntas y comprueba el sistema instalado. Ver [iso/README.md](../iso/README.md#probarlo-en-una-máquina-virtual). |
+| `probar-sidape.ps1` | Prueba la ISO de Sidape en otra VM (`sidape-prueba`): la arranca, instala sin preguntas y comprueba el sistema instalado. Ver [iso/README.md](../iso/README.md#probarlo-en-una-máquina-virtual). |
 | `pruebas/` | Pruebas de punta a punta del servidor instalado y de la app. |
 
 ## Crear la VM
@@ -18,11 +18,11 @@ Todo lo de esta carpeta se ejecuta desde **Windows con Hyper-V** y sirve para pr
 
 ```powershell
 # Necesita Hyper-V y el usuario en "Administradores de Hyper-V".
-# Deja el ISO de Arch en D:\VMs\servidor-juegos\iso\archlinux-x86_64.iso
+# Deja el ISO de Arch en D:\VMs\sidape\iso\archlinux-x86_64.iso
 powershell -ExecutionPolicy Bypass -File vm\crear-vm.ps1
 ```
 
-Al terminar, la VM tiene Arch limpio, el usuario `admin` (contraseña en `D:\VMs\servidor-juegos\credenciales.txt`), la clave SSH `~/.ssh/servidor-juegos-vm` y un punto de control `arch-limpio` para volver a empezar. Dentro de la VM se usa `vm/config.env.vm` como `arch/config.env`, después de poner las rutas `by-id` de los discos de 30 GB en `DISCOS_JUEGOS`. El paso 6 (Tailscale) mete la VM en la tailnet como `servidor-vm` (el nombre de `SERVIDOR_NOMBRE` en `vm/config.env.vm`, así que no choca con el servidor real); bórrala en Machines de la consola de Tailscale cuando acabes. Si se copian los `.sh` desde Windows, hay que pasarlos a finales de línea LF.
+Al terminar, la VM tiene Arch limpio, el usuario `admin` (contraseña en `D:\VMs\sidape\credenciales.txt`), la clave SSH `~/.ssh/sidape-vm` y un punto de control `arch-limpio` para volver a empezar. Dentro de la VM se usa `vm/config.env.vm` como `arch/config.env`, después de poner las rutas `by-id` de los discos de 30 GB en `DISCOS_JUEGOS`. El paso 6 (Tailscale) mete la VM en la tailnet como `servidor-vm` (el nombre de `SERVIDOR_NOMBRE` en `vm/config.env.vm`, así que no choca con el servidor real); bórrala en Machines de la consola de Tailscale cuando acabes. Si se copian los `.sh` desde Windows, hay que pasarlos a finales de línea LF.
 
 ## Pruebas de punta a punta
 
@@ -33,7 +33,7 @@ powershell -ExecutionPolicy Bypass -File vm\pruebas\en-vm.ps1 juego-prueba.sh   
 powershell -ExecutionPolicy Bypass -File vm\pruebas\en-vm.ps1 cuentas-romm.py    # crea admin y ana; lector, editor y admin
 powershell -ExecutionPolicy Bypass -File vm\pruebas\en-vm.ps1 subida.py          # subida por trozos como la app
 powershell -ExecutionPolicy Bypass -File vm\pruebas\en-vm.ps1 invitacion.py tskey-auth-...   # código BIBLIO1 (tag:amigos)
-powershell -ExecutionPolicy Bypass -File vm\pruebas\app-amigo.ps1 -Conector <biblioteca-conector.exe> -Codigo BIBLIO1...  # o -Directo http://<IP de la VM>
+powershell -ExecutionPolicy Bypass -File vm\pruebas\app-amigo.ps1 -Conector <sidape-conector.exe> -Codigo BIBLIO1...  # o -Directo http://<IP de la VM>
 powershell -ExecutionPolicy Bypass -File vm\pruebas\captura.ps1 -Salida C:\ruta\pantalla.png   # pantalla de la VM
 ```
 

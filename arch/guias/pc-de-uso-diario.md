@@ -9,7 +9,7 @@ El servidor tiene KDE Plasma, así que también puede ser el PC de casa para nav
 | Instalar con un clic | **Discover** (la tienda de Plasma) con **Flathub**. Las aplicaciones Flatpak se actualizan solas una vez al día, con prioridad baja. Discover no toca los paquetes del sistema: esos se actualizan con la ventana Actualizaciones (paso 11) o con `sudo pacman -Syu`. |
 | Uso diario | Firefox, LibreOffice (en español), VLC y Discord. |
 | Juegos de PC | Steam (paso 1), **Lutris** (juegos de GOG, Epic, Battle.net y más), **Heroic** (Epic, GOG y Amazon) y **GameMode**, que sube el rendimiento solo mientras un juego está abierto. |
-| Emuladores | RetroArch, PCSX2, PPSSPP, Dolphin, RPCS3, Cemu, Azahar y xemu desde Flathub. Se pueden quitar con `PC_EMULADORES=no`. Son independientes de los que instala la app La Estantería en otros PCs. |
+| Emuladores | RetroArch, PCSX2, PPSSPP, Dolphin, RPCS3, Cemu, Azahar y xemu desde Flathub. Se pueden quitar con `PC_EMULADORES=no`. Son independientes de los que instala la app Sidape en otros PCs. |
 | Modo consola | **Modo consola** en el menú de Juegos: Steam Big Picture a pantalla completa, para jugar con mando desde el sofá. Con `PC_MODO_CONSOLA_AL_ENTRAR=si` se abre solo al entrar. |
 | Mandos | Los de PlayStation 4/5, Xbox y Switch funcionan por cable sin instalar nada (el núcleo trae sus controladores y el paso 1 da los permisos). Por Bluetooth: se emparejan desde la bandeja de Plasma. |
 | Bluetooth | Encendido al arrancar. |

@@ -88,7 +88,7 @@ export function PantallaAjustes() {
         <h2>Opciones</h2>
         <Interruptor texto="Fondo con la imagen del juego" ayuda="Detrás de los menús, la portada o la imagen de lo que tienes elegido." valor={a.fondoDinamico} cambiar={(v) => poner({ fondoDinamico: v })} />
         <Interruptor texto="Animaciones" ayuda="Apágalas si el equipo va justo o te marean." valor={a.animaciones} cambiar={(v) => poner({ animaciones: v })} />
-        <Interruptor texto="Fila «Juegos del servidor» en Inicio" valor={a.nuevoEnElBaul} cambiar={(v) => poner({ nuevoEnElBaul: v })} />
+        <Interruptor texto="Fila «Juegos del servidor» en Inicio" valor={a.nuevoEnSidape} cambiar={(v) => poner({ nuevoEnSidape: v })} />
         <Interruptor texto="Reloj de 24 horas" ayuda={`Ahora: ${formatoHora(new Date(), a.reloj24, a.segundos)}`} valor={a.reloj24} cambiar={(v) => poner({ reloj24: v })} />
         <Interruptor texto="Segundos en el reloj" valor={a.segundos} cambiar={(v) => poner({ segundos: v })} />
         <label className="ajuste">
@@ -124,7 +124,7 @@ function Registro() {
     const blob = new Blob([registroComoTexto()], { type: 'text/plain' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `el-baul-registro-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `sidape-registro-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }

@@ -19,20 +19,20 @@ if ! id -nG "$ADMIN_USUARIO" | grep -qw wheel; then
   amarillo "$ADMIN_USUARIO no está en el grupo wheel: SSH no se limita a ese grupo para no dejarte fuera."
 fi
 if [[ "${SSH_SOLO_CLAVE:-si}" == "si" ]] && [[ -s "$CLAVES" ]]; then
-  cat > /etc/ssh/sshd_config.d/10-servidor-juegos.conf <<CONF
-# Generado por servidor-juegos/arch/pasos/13-seguridad.sh
+  cat > /etc/ssh/sshd_config.d/10-sidape.conf <<CONF
+# Generado por sidape/arch/pasos/13-seguridad.sh
 PasswordAuthentication no
 KbdInteractiveAuthentication no
 PermitRootLogin no
 MaxAuthTries 3
 ${SOLO_WHEEL}
 CONF
-  sshd -t || { rm -f /etc/ssh/sshd_config.d/10-servidor-juegos.conf; fallo "La configuración de SSH no es válida; no se ha cambiado nada."; }
+  sshd -t || { rm -f /etc/ssh/sshd_config.d/10-sidape.conf; fallo "La configuración de SSH no es válida; no se ha cambiado nada."; }
   systemctl reload sshd
   verde "SSH: solo con clave y solo para cuentas con sudo (grupo wheel)."
   amarillo "No cierres esta sesión hasta comprobar en otra ventana que entras: ssh $ADMIN_USUARIO@$SERVIDOR_NOMBRE"
 else
-  rm -f /etc/ssh/sshd_config.d/10-servidor-juegos.conf
+  rm -f /etc/ssh/sshd_config.d/10-sidape.conf
   systemctl reload sshd 2>/dev/null || true
   amarillo "SSH sigue admitiendo contraseña: $ADMIN_USUARIO no tiene clave en $CLAVES (o SSH_SOLO_CLAVE=no)."
   cat <<TEXTO
@@ -46,7 +46,7 @@ fi
 
 paso "Ajustes de seguridad del núcleo"
 cat > /etc/sysctl.d/90-seguridad.conf <<'CONF'
-# Generado por servidor-juegos/arch/pasos/13-seguridad.sh
+# Generado por sidape/arch/pasos/13-seguridad.sh
 # Ocultar direcciones del núcleo y el registro del sistema a usuarios normales
 kernel.kptr_restrict = 2
 kernel.dmesg_restrict = 1

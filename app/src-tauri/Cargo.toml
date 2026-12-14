@@ -1,18 +1,19 @@
 [package]
-name = "el-baul"
+name = "sidape"
 version = "0.1.0"
-description = "App de escritorio de la biblioteca de juegos del grupo"
+description = "Sidape: app de escritorio de la biblioteca de juegos del grupo"
 edition = "2021"
 publish = false
 
 [lib]
-name = "el_baul_lib"
+name = "sidape_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
+dirs = "7"
 tauri = { version = "2", features = [] }
 tauri-plugin-shell = "2"
 tauri-plugin-dialog = "2"

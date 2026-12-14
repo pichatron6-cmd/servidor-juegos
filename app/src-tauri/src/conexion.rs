@@ -82,9 +82,9 @@ pub fn nombre_equipo(para: &str) -> String {
         .collect();
     let base = base.trim_matches('-').to_string();
     if base.is_empty() {
-        "baul".into()
+        "sidape".into()
     } else {
-        format!("baul-{}", &base[..base.len().min(40)])
+        format!("sidape-{}", &base[..base.len().min(40)])
     }
 }
 
@@ -111,7 +111,7 @@ async fn arrancar_conector(app: &AppHandle, args: Vec<String>) -> Result<Conexio
         .collect();
     let (mut rx, hijo) = app
         .shell()
-        .sidecar("biblioteca-conector")
+        .sidecar("sidape-conector")
         .txt()?
         .args(args)
         .env("BIBLIO_CLAVE_LOCAL", &clave)
@@ -321,12 +321,12 @@ mod pruebas {
 
     #[test]
     fn decodifica_la_invitacion_del_servicio() {
-        let c = codigo(r#"{"v":1,"k":"tskey-auth-abc","h":"servidor","p":80,"n":"El Baúl","para":"Luis"}"#);
+        let c = codigo(r#"{"v":1,"k":"tskey-auth-abc","h":"servidor","p":80,"n":"Sidape","para":"Luis"}"#);
         let inv = decodificar_invitacion(&format!("  {c}\n")).unwrap();
         assert_eq!(inv.k, "tskey-auth-abc");
         assert_eq!(inv.h, "servidor");
         assert_eq!(inv.p, 80);
-        assert_eq!(inv.n, "El Baúl");
+        assert_eq!(inv.n, "Sidape");
     }
 
     #[test]
@@ -339,7 +339,7 @@ mod pruebas {
 
     #[test]
     fn nombre_de_equipo() {
-        assert_eq!(nombre_equipo("Lucía Pérez"), "baul-lucia-perez");
-        assert_eq!(nombre_equipo(""), "baul");
+        assert_eq!(nombre_equipo("Lucía Pérez"), "sidape-lucia-perez");
+        assert_eq!(nombre_equipo(""), "sidape");
     }
 }

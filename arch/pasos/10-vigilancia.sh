@@ -4,7 +4,7 @@
 #  - revisión diaria (RAID, errores de disco, espacio, contenedores) que avisa si algo va mal
 #  - avisos si falla la copia diaria o el scrub, y si SMART ve un disco con problemas
 # Los avisos llegan por ntfy (app gratuita para Android e iOS) si AVISOS_NTFY_TEMA
-# está relleno en config.env; si no, solo quedan en el registro (journalctl -t servidor-juegos).
+# está relleno en config.env; si no, solo quedan en el registro (journalctl -t sidape).
 source "$(dirname "$0")/../lib.sh"
 requiere_root
 cargar_config
@@ -12,16 +12,16 @@ cargar_config
 instalar jq curl smartmontools pacman-contrib
 
 paso "Configuración de avisos"
-install -m 700 -d /etc/servidor-juegos
-cat > /etc/servidor-juegos/avisos.env <<CONF
-# Generado por servidor-juegos/arch/pasos/10-vigilancia.sh desde config.env
+install -m 700 -d /etc/sidape
+cat > /etc/sidape/avisos.env <<CONF
+# Generado por sidape/arch/pasos/10-vigilancia.sh desde config.env
 AVISOS_NTFY_SERVIDOR='${AVISOS_NTFY_SERVIDOR:-https://ntfy.sh}'
 AVISOS_NTFY_TEMA='${AVISOS_NTFY_TEMA:-}'
 SERVIDOR_NOMBRE='${SERVIDOR_NOMBRE}'
 JUEGOS_DIR='${JUEGOS_DIR}'
 CODIGO_DIR='${CODIGO_DIR}'
 CONF
-chmod 600 /etc/servidor-juegos/avisos.env
+chmod 600 /etc/sidape/avisos.env
 
 paso "Programa de avisos (aviso-servidor)"
 cat > /usr/local/bin/aviso-servidor <<'SCRIPT'
@@ -29,16 +29,16 @@ cat > /usr/local/bin/aviso-servidor <<'SCRIPT'
 # Envía un aviso: aviso-servidor "título" "mensaje" [prioridad 1-5]
 # Siempre queda en el registro; si hay tema de ntfy, llega también al móvil.
 set -uo pipefail
-source /etc/servidor-juegos/avisos.env
+source /etc/sidape/avisos.env
 titulo="$SERVIDOR_NOMBRE: $1"
 mensaje="${2:-}"
 prioridad="${3:-4}"
-logger -t servidor-juegos -p user.warning "$titulo - $mensaje"
+logger -t sidape -p user.warning "$titulo - $mensaje"
 [[ -n "$AVISOS_NTFY_TEMA" ]] || exit 0
 jq -n --arg t "$AVISOS_NTFY_TEMA" --arg ti "$titulo" --arg m "$mensaje" --argjson p "$prioridad" \
   '{topic: $t, title: $ti, message: $m, priority: $p, tags: ["warning"]}' |
   curl -fsS --max-time 20 --retry 6 --retry-delay 10 --retry-all-errors -o /dev/null -d @- "$AVISOS_NTFY_SERVIDOR" ||
-  logger -t servidor-juegos -p user.err "No se pudo enviar el aviso a $AVISOS_NTFY_SERVIDOR"
+  logger -t sidape -p user.err "No se pudo enviar el aviso a $AVISOS_NTFY_SERVIDOR"
 SCRIPT
 chmod 755 /usr/local/bin/aviso-servidor
 
@@ -46,7 +46,7 @@ chmod 755 /usr/local/bin/aviso-servidor
 # Manda solo el registro de la ejecución que ha fallado, no el de ejecuciones anteriores.
 cat > /usr/local/bin/aviso-fallo <<'SCRIPT'
 #!/usr/bin/env bash
-# aviso-fallo NOMBRE: NOMBRE es la unidad sin instancia (btrfs-scrub, copia-servidor-juegos)
+# aviso-fallo NOMBRE: NOMBRE es la unidad sin instancia (btrfs-scrub, copia-sidape)
 patron="$1"
 unidad=$(systemctl list-units --failed --all --plain --no-legend "$patron*" | awk 'NR==1{print $1}')
 id=""
@@ -70,11 +70,11 @@ ExecStart=/usr/local/bin/aviso-fallo %i
 UNIT
 
 paso "Avisos si fallan la copia diaria o el scrub"
-for unidad in copia-servidor-juegos.service btrfs-scrub@.service; do
+for unidad in copia-sidape.service btrfs-scrub@.service; do
   mkdir -p "/etc/systemd/system/$unidad.d"
   cat > "/etc/systemd/system/$unidad.d/aviso.conf" <<'UNIT'
 [Unit]
-# %p: nombre sin la instancia (btrfs-scrub, copia-servidor-juegos)
+# %p: nombre sin la instancia (btrfs-scrub, copia-sidape)
 OnFailure=aviso-fallo@%p.service
 UNIT
 done
@@ -88,7 +88,7 @@ SCRIPT
 chmod 755 /usr/local/bin/aviso-smartd
 [[ -f /etc/smartd.conf && ! -f /etc/smartd.conf.original ]] && cp /etc/smartd.conf /etc/smartd.conf.original
 cat > /etc/smartd.conf <<'CONF'
-# Generado por servidor-juegos/arch/pasos/10-vigilancia.sh
+# Generado por sidape/arch/pasos/10-vigilancia.sh
 # Todos los discos: salud, atributos y registro de errores; prueba corta cada
 # domingo a las 3 y larga el día 1 de cada mes a las 4. Sin despertar discos dormidos.
 DEVICESCAN -a -o on -S on -n standby,q -s (S/../../7/03|L/../01/./04) -W 4,45,55 -m <nomailer> -M exec /usr/local/bin/aviso-smartd
@@ -102,7 +102,7 @@ cat > /usr/local/bin/estado-servidor <<'SCRIPT'
 # Resumen del servidor de juegos. Con --revisar no imprime nada: avisa si algo va mal
 # y termina con error (lo usa la revisión diaria).
 set -uo pipefail
-source /etc/servidor-juegos/avisos.env
+source /etc/sidape/avisos.env
 revisar=no; [[ "${1:-}" == "--revisar" ]] && revisar=si
 problemas=()
 titulo() { [[ $revisar == si ]] || printf '\n\033[1m== %s\033[0m\n' "$*"; }
@@ -145,8 +145,8 @@ if command -v docker >/dev/null && [[ -d "$CODIGO_DIR/stack" ]]; then
 fi
 
 titulo "Copias y mantenimiento"
-systemctl list-timers --no-pager 'copia-servidor-juegos.timer' 'btrbk.timer' 'btrfs-scrub@*.timer' 2>/dev/null | mostrar
-for u in copia-servidor-juegos.service btrbk.service; do
+systemctl list-timers --no-pager 'copia-sidape.timer' 'btrbk.timer' 'btrfs-scrub@*.timer' 2>/dev/null | mostrar
+for u in copia-sidape.service btrbk.service; do
   systemctl is-failed -q "$u" && problemas+=("La última ejecución de $u falló (journalctl -u $u)")
 done
 
@@ -201,7 +201,7 @@ if [[ -n "${AVISOS_NTFY_TEMA:-}" ]]; then
   aviso-servidor "Avisos activados" "Si ves esto en el móvil, los avisos del servidor funcionan." 3
   verde "Enviado un aviso de prueba al tema $AVISOS_NTFY_TEMA."
 else
-  amarillo "AVISOS_NTFY_TEMA está vacío: los avisos solo quedan en el registro (journalctl -t servidor-juegos)."
+  amarillo "AVISOS_NTFY_TEMA está vacío: los avisos solo quedan en el registro (journalctl -t sidape)."
   amarillo "Para recibirlos en el móvil, rellénalo en config.env y vuelve a ejecutar este paso."
 fi
 estado-servidor || true

@@ -83,7 +83,7 @@ export function TextoGuia({ emulador, nombre, guia }: { emulador: string; nombre
           {guia.del_grupo
             ? `Mejorada por última vez por ${guia.editado_por} ${haceCuanto(guia.editado_en)}${guia.ediciones > 1 ? ` · ${guia.ediciones} ediciones` : ''}`
             : guia.texto
-              ? 'Guía de inicio de El Baúl. Si algo no cuadra o falta, mejórala.'
+              ? 'Guía de inicio de Sidape. Si algo no cuadra o falta, mejórala.'
               : ''}
         </span>
         <div className="fila" style={{ gap: 0 }}>

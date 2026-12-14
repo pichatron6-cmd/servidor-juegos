@@ -8,7 +8,7 @@
 // desde qué byte empieza, y GET dice cuánto ha llegado de cada uno.
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
-import { createWriteStream, existsSync } from 'node:fs';
+import { createWriteStream, existsSync, renameSync } from 'node:fs';
 import { mkdir, readdir, readFile, rename, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
@@ -19,7 +19,9 @@ import { cuerpo, error, texto } from '../util.ts';
 export const TROZO_MAX = 64 * 1024 * 1024;
 const MAX_ARCHIVOS = 20000;
 const CADUCA_MS = 7 * 24 * 3600 * 1000;
-const ESPERA = '.estanteria-subidas';
+const ESPERA = '.sidape-subidas';
+// Nombre de antes del cambio a Sidape: las subidas a medias se pasan al nuevo.
+const ESPERA_ANTIGUA = '.estanteria-subidas';
 
 interface Archivo {
   ruta: string;
@@ -57,6 +59,13 @@ export function rutaSegura(ruta: unknown): string | null {
 export function rutasCarpetas(libreria: string | undefined) {
   const r = new Hono<{ Variables: Variables }>();
   const enCurso = new Set<string>();
+  if (libreria && existsSync(join(libreria, ESPERA_ANTIGUA)) && !existsSync(join(libreria, ESPERA))) {
+    try {
+      renameSync(join(libreria, ESPERA_ANTIGUA), join(libreria, ESPERA));
+    } catch (e) {
+      console.error('[carpetas] no se pudo renombrar la carpeta de subidas', e);
+    }
+  }
 
   const raiz = () => {
     if (!libreria || !existsSync(join(libreria, 'roms'))) {

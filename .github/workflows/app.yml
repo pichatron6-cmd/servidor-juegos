@@ -1,4 +1,4 @@
-# Compila los instaladores de El Baúl para Windows, macOS y Linux.
+# Compila los instaladores de Sidape para Windows, macOS y Linux.
 # - En cada cambio de app/ (push o PR): pruebas y los instaladores como artefactos
 #   descargables desde la pestaña Actions (caducan a los 30 días).
 # - Al subir una etiqueta app-v* (p. ej. app-v0.1.0): además, un borrador de
@@ -104,7 +104,7 @@ jobs:
         run: node scripts/paquetes-actualizacion.mjs ${{ matrix.triple }}
       - uses: actions/upload-artifact@v4
         with:
-          name: el-baul-${{ matrix.nombre }}
+          name: sidape-${{ matrix.nombre }}
           retention-days: 30
           path: |
             app/src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*.exe
@@ -118,7 +118,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           draft: true
-          name: El Baúl ${{ github.ref_name }}
+          name: Sidape ${{ github.ref_name }}
           files: |
             app/actualizacion/*
             app/src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*.exe

@@ -16,7 +16,7 @@ export interface Ajustes {
   reloj24: boolean;
   segundos: boolean;
   alAbrir: Vista;
-  nuevoEnElBaul: boolean;
+  nuevoEnSidape: boolean;
 }
 
 export const POR_DEFECTO: Ajustes = {
@@ -29,7 +29,7 @@ export const POR_DEFECTO: Ajustes = {
   reloj24: true,
   segundos: false,
   alAbrir: 'inicio',
-  nuevoEnElBaul: true,
+  nuevoEnSidape: true,
 };
 
 export const TEMAS: Record<Tema, { nombre: string; vars: Record<string, string> }> = {
@@ -62,7 +62,7 @@ export const ACENTOS: Array<[string, string]> = [
   ['Amarillo', '#f5c542'],
 ];
 
-const CLAVE = 'baul.ajustes';
+const CLAVE = 'sidape.ajustes';
 let actuales: Ajustes = leer();
 const oyentes = new Set<() => void>();
 

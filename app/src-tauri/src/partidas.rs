@@ -543,7 +543,7 @@ mod pruebas {
     use super::*;
 
     fn tmp(n: &str) -> PathBuf {
-        let d = std::env::temp_dir().join(format!("baul-partidas-{n}-{}", std::process::id()));
+        let d = std::env::temp_dir().join(format!("sidape-partidas-{n}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&d);
         std::fs::create_dir_all(&d).unwrap();
         d
@@ -573,7 +573,7 @@ mod pruebas {
         std::fs::write(origen.join("otra-cosa.ini"), b"no se sube").unwrap();
         let h1 = huella(&origen, &["memcards"]);
         assert_ne!(h1, 0);
-        let zip = std::env::temp_dir().join(format!("baul-partidas-{}.zip", std::process::id()));
+        let zip = std::env::temp_dir().join(format!("sidape-partidas-{}.zip", std::process::id()));
         assert_eq!(empaquetar(&origen, &["memcards"], &zip).unwrap(), 1);
 
         let destino = tmp("destino");
@@ -616,7 +616,7 @@ pub async fn partida_juego_bajar(app: AppHandle, estado: State<'_, Estado>, id: 
         return Err(error_de_respuesta(res).await);
     }
     let destino = PathBuf::from(destino);
-    let tmp = destino.with_extension("baul-descargando");
+    let tmp = destino.with_extension("sidape-descargando");
     let mut f = std::fs::File::create(&tmp).txt()?;
     let r: Result<(), String> = async {
         while let Some(trozo) = res.chunk().await.txt()? {

@@ -8,7 +8,7 @@ paso "Configuración de Samba"
 [[ -f /etc/samba/smb.conf && ! -f /etc/samba/smb.conf.original ]] && cp /etc/samba/smb.conf /etc/samba/smb.conf.original
 mkdir -p /etc/samba
 cat > /etc/samba/smb.conf <<CONF
-# Generado por servidor-juegos/arch/pasos/04-samba.sh
+# Generado por sidape/arch/pasos/04-samba.sh
 [global]
    workgroup = WORKGROUP
    server string = Servidor de juegos

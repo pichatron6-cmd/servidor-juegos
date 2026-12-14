@@ -31,7 +31,7 @@ if [[ "${GRAFICAS:-si}" == "si" ]]; then
   install -d -m 755 "$DATOS_DIR/beszel" "$DATOS_DIR/beszel/datos" "$DATOS_DIR/beszel/agente" "$DATOS_DIR/beszel/socket"
   ENV="$DATOS_DIR/beszel/beszel.env"
   cat > "$ENV" <<CONF
-# Generado por servidor-juegos/arch/pasos/15-panel-graficas.sh desde config.env
+# Generado por sidape/arch/pasos/15-panel-graficas.sh desde config.env
 DATOS_DIR=$DATOS_DIR
 JUEGOS_DIR=$JUEGOS_DIR
 BESZEL_URL=http://$SERVIDOR_NOMBRE:8090

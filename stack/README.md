@@ -1,6 +1,6 @@
 # stack/: RomM, servicio propio y Caddy
 
-`docker-compose.yml` con todo lo que corre en el servidor. Lo instala y arranca el paso 7 de [arch/](../arch/README.md) en `/opt/servidor-juegos/stack`; no hace falta tocarlo a mano para la primera instalación.
+`docker-compose.yml` con todo lo que corre en el servidor. Lo instala y arranca el paso 7 de [arch/](../arch/README.md) en `/opt/sidape/stack`; no hace falta tocarlo a mano para la primera instalación.
 
 | Contenedor | Qué es |
 |---|---|
@@ -24,11 +24,11 @@ La app y el servicio usan la API de **RomM 5.5** (comprobada con la 5.5.2), así
 ## Actualizar
 
 ```bash
-cd /opt/servidor-juegos/stack
+cd /opt/sidape/stack
 docker compose pull && docker compose up -d --build
 ```
 
-Para actualizar el código (servicio, Caddyfile, compose), haz `git pull` en tu copia del repositorio y vuelve a ejecutar `sudo ./instalar.sh 7` desde ella: copia el código a `/opt/servidor-juegos` sin tocar `.env`.
+Para actualizar el código (servicio, Caddyfile, compose), haz `git pull` en tu copia del repositorio y vuelve a ejecutar `sudo ./instalar.sh 7` desde ella: copia el código a `/opt/sidape` sin tocar `.env`.
 
 ## Problemas conocidos
 

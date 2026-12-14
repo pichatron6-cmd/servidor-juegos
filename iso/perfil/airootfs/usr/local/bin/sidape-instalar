@@ -1,27 +1,27 @@
 #!/usr/bin/env bash
-# Instalador de SRPS3. Se abre solo al arrancar el pendrive (o: srps3-instalar).
+# Instalador de Sidape. Se abre solo al arrancar el pendrive (o: sidape-instalar).
 # Pregunta lo necesario con menús, instala Arch en el disco elegido con la marca
-# SRPS3, deja este repositorio en la carpeta del administrador con config.env
-# relleno y, al primer inicio, abre "Terminar la instalación de SRPS3", que
+# Sidape, deja este repositorio en la carpeta del administrador con config.env
+# relleno y, al primer inicio, abre "Terminar la instalación de Sidape", que
 # ejecuta los pasos de arch/ (discos de juegos, cuentas, Samba, Docker,
-# Tailscale, RomM...). Registro completo en /tmp/srps3-instalacion.log.
+# Tailscale, RomM...). Registro completo en /tmp/sidape-instalacion.log.
 set -uo pipefail
 
-REPO_ISO=/opt/srps3/servidor-juegos
-VERSION=$(cat /opt/srps3/version 2>/dev/null || echo "?")
-REGISTRO=/tmp/srps3-instalacion.log
-FONDO="SRPS3 $VERSION - instalador"
+REPO_ISO=/opt/sidape/sidape
+VERSION=$(cat /opt/sidape/version 2>/dev/null || echo "?")
+REGISTRO=/tmp/sidape-instalacion.log
+FONDO="Sidape $VERSION - instalador"
 
 # whiptail devuelve la respuesta por stderr: se intercambia con stdout
 w() { whiptail --backtitle "$FONDO" "$@" 3>&1 1>&2 2>&3; }
-aviso() { whiptail --backtitle "$FONDO" --title "${2:-SRPS3}" --msgbox "$1" 0 0; }
-salir() { clear; echo "Instalación cancelada. Para volver a empezar: srps3-instalar"; exit 1; }
+aviso() { whiptail --backtitle "$FONDO" --title "${2:-Sidape}" --msgbox "$1" 0 0; }
+salir() { clear; echo "Instalación cancelada. Para volver a empezar: sidape-instalar"; exit 1; }
 verde() { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
 
 [[ $EUID -eq 0 ]] || { echo "Ejecuta como root"; exit 1; }
 loadkeys es 2>/dev/null || true
 
-# Modo sin preguntas (pruebas en VM): srps3-instalar --respuestas archivo
+# Modo sin preguntas (pruebas en VM): sidape-instalar --respuestas archivo
 # El archivo define DISCO, JUEGOS (rutas /dev separadas por espacios), NOMBRE,
 # ADMIN, CLAVE, PERSONAS, ZONA, RED, ESCRITORIO (si/no) y, opcional, CLAVE_SSH
 # (clave pública para el administrador) y REINICIAR (si/no). Ver iso/README.md.
@@ -34,22 +34,22 @@ CLAVE_SSH=""; REINICIAR=si
 
 # ---------------------------------------------------------------- Bienvenida
 if [[ -z $RESPUESTAS ]]; then
-w --title "Bienvenido a SRPS3" --yes-button "Empezar" --no-button "Ir a la terminal" --yesno \
-"SRPS3 convierte este PC en el servidor de juegos de casa (y, si quieres, también en un PC para jugar y para el día a día).
+w --title "Bienvenido a Sidape" --yes-button "Empezar" --no-button "Ir a la terminal" --yesno \
+"Sidape convierte este PC en el servidor de juegos de casa (y, si quieres, también en un PC para jugar y para el día a día).
 
 El instalador:
   1. Te pide unos pocos datos.
-  2. BORRA el disco que elijas para el sistema e instala SRPS3.
+  2. BORRA el disco que elijas para el sistema e instala Sidape.
   3. Al reiniciar, termina de configurar los discos de juegos, las cuentas, RomM, Samba y Tailscale.
 
-Necesitas conexión a Internet (cable o Wi-Fi)." 20 74 || { clear; echo "Para abrir el instalador: srps3-instalar"; exit 0; }
+Necesitas conexión a Internet (cable o Wi-Fi)." 20 74 || { clear; echo "Para abrir el instalador: sidape-instalar"; exit 0; }
 
 fi
 
 if [[ ! -d /sys/firmware/efi ]]; then
   aviso "Este PC ha arrancado el pendrive en modo BIOS antiguo (Legacy/CSM).
 
-SRPS3 necesita arranque UEFI. Reinicia, entra en la BIOS (Supr, F2 o F10 al encender), activa UEFI (o desactiva CSM/Legacy) y arranca otra vez el pendrive eligiendo la opción \"UEFI\"." "Hace falta UEFI"
+Sidape necesita arranque UEFI. Reinicia, entra en la BIOS (Supr, F2 o F10 al encender), activa UEFI (o desactiva CSM/Legacy) y arranca otra vez el pendrive eligiendo la opción \"UEFI\"." "Hace falta UEFI"
   salir
 fi
 
@@ -76,7 +76,7 @@ until hay_red; do
       clave=$(w --passwordbox "Contraseña de \"$ssid\":" 8 60) || continue
       iwctl --passphrase "$clave" station "$dispositivo" connect "$ssid" >/dev/null 2>&1
       sleep 6 ;;
-    terminal) clear; echo "Cuando tengas red: srps3-instalar"; exit 0 ;;
+    terminal) clear; echo "Cuando tengas red: sidape-instalar"; exit 0 ;;
   esac
 done
 timedatectl set-ntp true 2>/dev/null || true
@@ -106,7 +106,7 @@ por_id() {
 
 if [[ -z $RESPUESTAS ]]; then
 opciones=(); for d in "${DISCOS[@]}"; do opciones+=("$d" "$(describir "$d")"); done
-DISCO=$(w --title "Disco del sistema" --menu "¿En qué disco se instala SRPS3? Mejor un SSD (con 120 GB basta).
+DISCO=$(w --title "Disco del sistema" --menu "¿En qué disco se instala Sidape? Mejor un SSD (con 120 GB basta).
 TODO LO QUE TENGA SE BORRARÁ." 20 76 8 "${opciones[@]}") || salir
 
 opciones=()
@@ -126,8 +126,8 @@ JUEGOS_ID=(); for d in "${JUEGOS[@]}"; do JUEGOS_ID+=("$(por_id "$d")"); done
 
 # ---------------------------------------------------------------- Datos
 if [[ -z $RESPUESTAS ]]; then
-NOMBRE=$(w --title "Nombre del equipo" --inputbox "Nombre del servidor en casa y en Tailscale (minúsculas, sin espacios):" 9 70 "srps3") || salir
-NOMBRE=$(echo "$NOMBRE" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-'); NOMBRE=${NOMBRE:-srps3}
+NOMBRE=$(w --title "Nombre del equipo" --inputbox "Nombre del servidor en casa y en Tailscale (minúsculas, sin espacios):" 9 70 "sidape") || salir
+NOMBRE=$(echo "$NOMBRE" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9-'); NOMBRE=${NOMBRE:-sidape}
 
 ADMIN=$(w --title "Administrador" --inputbox "Tu usuario de administrador (minúsculas, sin espacios):" 9 70 "admin") || salir
 ADMIN=$(echo "$ADMIN" | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9_-'); ADMIN=${ADMIN:-admin}
@@ -181,20 +181,20 @@ fi
 clear
 exec > >(tee -a "$REGISTRO") 2>&1
 set -e
-trap 'echo; echo "ERROR en la línea $LINENO. El registro está en $REGISTRO"; echo "Puedes volver a intentarlo con: srps3-instalar"' ERR
+trap 'echo; echo "ERROR en la línea $LINENO. El registro está en $REGISTRO"; echo "Puedes volver a intentarlo con: sidape-instalar"' ERR
 
 verde "Particiones en $DISCO: EFI de 1 GiB y el resto btrfs"
 umount -R /mnt 2>/dev/null || true
 swapoff -a 2>/dev/null || true
 wipefs -af "$DISCO"
 sgdisk -Z "$DISCO"
-sgdisk -n1:0:+1G -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:srps3 "$DISCO"
+sgdisk -n1:0:+1G -t1:ef00 -c1:EFI -n2:0:0 -t2:8300 -c2:sidape "$DISCO"
 partprobe "$DISCO" 2>/dev/null || true
 udevadm settle
 P1=$(lsblk -lnpo NAME "$DISCO" | sed -n 2p)
 P2=$(lsblk -lnpo NAME "$DISCO" | sed -n 3p)
 mkfs.fat -F32 -n EFI "$P1"
-mkfs.btrfs -f -L srps3 "$P2"
+mkfs.btrfs -f -L sidape "$P2"
 
 verde "Subvolúmenes btrfs (como archinstall)"
 mount "$P2" /mnt
@@ -224,12 +224,12 @@ fi
 pacstrap -K /mnt "${PAQUETES[@]}"
 genfstab -U /mnt >> /mnt/etc/fstab
 
-verde "Configurando SRPS3"
+verde "Configurando Sidape"
 UUID_RAIZ=$(blkid -s UUID -o value "$P2")
-install -Dm755 "$REPO_ISO/iso/sistema/srps3-marca" /mnt/usr/local/bin/srps3-marca
-install -Dm755 "$REPO_ISO/iso/sistema/srps3-terminar" /mnt/usr/local/bin/srps3-terminar
-install -Dm644 "$REPO_ISO/iso/sistema/srps3-marca.hook" /mnt/etc/pacman.d/hooks/srps3-marca.hook
-install -Dm644 /opt/srps3/version /mnt/etc/srps3-version
+install -Dm755 "$REPO_ISO/iso/sistema/sidape-marca" /mnt/usr/local/bin/sidape-marca
+install -Dm755 "$REPO_ISO/iso/sistema/sidape-terminar" /mnt/usr/local/bin/sidape-terminar
+install -Dm644 "$REPO_ISO/iso/sistema/sidape-marca.hook" /mnt/etc/pacman.d/hooks/sidape-marca.hook
+install -Dm644 /opt/sidape/version /mnt/etc/sidape-version
 
 arch-chroot /mnt /bin/bash -s -- "$ADMIN" "$C1" "$NOMBRE" "$ZONA" "$UUID_RAIZ" "$ESCRITORIO" <<'CHROOT'
 set -euo pipefail
@@ -243,23 +243,23 @@ printf 'KEYMAP=es\nFONT=ter-v18n\n' > /etc/vconsole.conf
 echo "$NOMBRE" > /etc/hostname
 printf '127.0.0.1 localhost\n::1 localhost\n127.0.1.1 %s\n' "$NOMBRE" > /etc/hosts
 
-# Arranque: systemd-boot con la entrada "SRPS3"
+# Arranque: systemd-boot con la entrada "Sidape"
 bootctl install
 cat > /boot/loader/loader.conf <<EOF
-default srps3.conf
+default sidape.conf
 timeout 3
 console-mode max
 EOF
-cat > /boot/loader/entries/srps3.conf <<EOF
-title   SRPS3
+cat > /boot/loader/entries/sidape.conf <<EOF
+title   Sidape
 linux   /vmlinuz-linux-lts
 initrd  /amd-ucode.img
 initrd  /intel-ucode.img
 initrd  /initramfs-linux-lts.img
 options root=UUID=$UUID_RAIZ rootflags=subvol=@ rw quiet
 EOF
-cat > /boot/loader/entries/srps3-rescate.conf <<EOF
-title   SRPS3 (modo de rescate)
+cat > /boot/loader/entries/sidape-rescate.conf <<EOF
+title   Sidape (modo de rescate)
 linux   /vmlinuz-linux-lts
 initrd  /amd-ucode.img
 initrd  /intel-ucode.img
@@ -283,21 +283,21 @@ if [[ $ESCRITORIO == si ]]; then
   systemctl enable sddm
   # Entrada directa a Plasma en la sesión del administrador la primera vez
   mkdir -p /etc/sddm.conf.d
-  printf '[Theme]\nCurrent=breeze\n' > /etc/sddm.conf.d/10-srps3.conf
+  printf '[Theme]\nCurrent=breeze\n' > /etc/sddm.conf.d/10-sidape.conf
 fi
 
-# Marca SRPS3 (nombre del sistema; se mantiene tras actualizar)
-/usr/local/bin/srps3-marca
+# Marca Sidape (nombre del sistema; se mantiene tras actualizar)
+/usr/local/bin/sidape-marca
 CHROOT
 
-verde "Copiando servidor-juegos a /home/$ADMIN/servidor-juegos"
+verde "Copiando sidape a /home/$ADMIN/sidape"
 CASA=/mnt/home/$ADMIN
-cp -a "$REPO_ISO" "$CASA/servidor-juegos"
+cp -a "$REPO_ISO" "$CASA/sidape"
 # Ejecutables según git (por si la copia del ISO los perdió)
-git -C "$CASA/servidor-juegos" ls-files -s 2>/dev/null | awk '$1=="100755"{print $4}' |
-  while read -r f; do chmod 755 "$CASA/servidor-juegos/$f"; done
-CONF=$CASA/servidor-juegos/arch/config.env
-cp "$CASA/servidor-juegos/arch/config.env.ejemplo" "$CONF"
+git -C "$CASA/sidape" ls-files -s 2>/dev/null | awk '$1=="100755"{print $4}' |
+  while read -r f; do chmod 755 "$CASA/sidape/$f"; done
+CONF=$CASA/sidape/arch/config.env
+cp "$CASA/sidape/arch/config.env.ejemplo" "$CONF"
 poner() {
   # poner CLAVE valor: cambia CLAVE=... en config.env (o la añade al final)
   local clave=$1 valor=$2
@@ -317,7 +317,7 @@ poner EXTRAS_ESCRITORIO "$ESCRITORIO"
 poner ESCRITORIO_MAC "$ESCRITORIO"
 poner PC_DIARIO "$ESCRITORIO"
 chmod 600 "$CONF"
-arch-chroot /mnt chown -R "$ADMIN:$ADMIN" "/home/$ADMIN/servidor-juegos"
+arch-chroot /mnt chown -R "$ADMIN:$ADMIN" "/home/$ADMIN/sidape"
 if [[ -n "$CLAVE_SSH" ]]; then
   install -d -m 700 "$CASA/.ssh"
   echo "$CLAVE_SSH" > "$CASA/.ssh/authorized_keys"
@@ -326,45 +326,45 @@ if [[ -n "$CLAVE_SSH" ]]; then
 fi
 
 verde "Primer inicio: terminar la instalación"
-install -d /mnt/var/lib/srps3
-cat > /mnt/etc/profile.d/srps3.sh <<'PERFIL'
-# Recordatorio en la terminal mientras falte terminar la instalación de SRPS3
-if [[ $- == *i* && ! -e /var/lib/srps3/terminado ]] && id -nG | grep -qw wheel; then
-  printf '\n\033[1;33mFalta terminar la instalación de SRPS3: ejecuta  srps3-terminar\033[0m\n\n'
+install -d /mnt/var/lib/sidape
+cat > /mnt/etc/profile.d/sidape.sh <<'PERFIL'
+# Recordatorio en la terminal mientras falte terminar la instalación de Sidape
+if [[ $- == *i* && ! -e /var/lib/sidape/terminado ]] && id -nG | grep -qw wheel; then
+  printf '\n\033[1;33mFalta terminar la instalación de Sidape: ejecuta  sidape-terminar\033[0m\n\n'
 fi
 PERFIL
 if [[ $ESCRITORIO == si ]]; then
   install -d /mnt/etc/xdg/autostart /mnt/usr/local/share/applications
-  cat > /mnt/usr/local/share/applications/srps3-terminar.desktop <<'DESKTOP'
+  cat > /mnt/usr/local/share/applications/sidape-terminar.desktop <<'DESKTOP'
 [Desktop Entry]
 Type=Application
-Name=Terminar la instalación de SRPS3
+Name=Terminar la instalación de Sidape
 Comment=Discos de juegos, cuentas, RomM, Samba y Tailscale
-Exec=konsole --hold -e srps3-terminar
+Exec=konsole --hold -e sidape-terminar
 Icon=system-software-install
 Categories=System;
 DESKTOP
-  # Se abre sola al entrar mientras no esté terminada (srps3-terminar --si-falta sale enseguida si ya está)
-  sed 's|^Exec=.*|Exec=konsole --hold -e srps3-terminar --si-falta|' \
-    /mnt/usr/local/share/applications/srps3-terminar.desktop > /mnt/etc/xdg/autostart/srps3-terminar.desktop
+  # Se abre sola al entrar mientras no esté terminada (sidape-terminar --si-falta sale enseguida si ya está)
+  sed 's|^Exec=.*|Exec=konsole --hold -e sidape-terminar --si-falta|' \
+    /mnt/usr/local/share/applications/sidape-terminar.desktop > /mnt/etc/xdg/autostart/sidape-terminar.desktop
 fi
 
-cp "$REGISTRO" /mnt/var/log/srps3-instalacion.log 2>/dev/null || true
+cp "$REGISTRO" /mnt/var/log/sidape-instalacion.log 2>/dev/null || true
 umount -R /mnt
 trap - ERR
 set +e
 
 if [[ -n $RESPUESTAS ]]; then
-  echo "SRPS3 instalado en $DISCO."
+  echo "Sidape instalado en $DISCO."
   [[ $REINICIAR == si ]] && reboot
   exit 0
 fi
-whiptail --backtitle "$FONDO" --title "SRPS3 instalado" --msgbox \
-"¡Listo! SRPS3 está instalado en $DISCO.
+whiptail --backtitle "$FONDO" --title "Sidape instalado" --msgbox \
+"¡Listo! Sidape está instalado en $DISCO.
 
 1. Pulsa Aceptar: el equipo se apaga para reiniciar.
 2. Quita el pendrive cuando se apague la pantalla.
-3. Entra como $ADMIN. $( [[ $ESCRITORIO == si ]] && echo 'Se abrirá sola la ventana \"Terminar la instalación de SRPS3\".' || echo 'Escribe:  srps3-terminar' )
+3. Entra como $ADMIN. $( [[ $ESCRITORIO == si ]] && echo 'Se abrirá sola la ventana \"Terminar la instalación de Sidape\".' || echo 'Escribe:  sidape-terminar' )
 
 Ese último paso configura los discos de juegos, las cuentas, Samba, Docker, Tailscale y RomM. Ten a mano la guía arch/README.md." 18 76
 reboot

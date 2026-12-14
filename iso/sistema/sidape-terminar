@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Termina la instalación de SRPS3 en el primer inicio: ejecuta todos los pasos
+# Termina la instalación de Sidape en el primer inicio: ejecuta todos los pasos
 # de arch/ (discos de juegos, cuentas, Samba, Docker, Tailscale, RomM, copias...)
 # con el config.env que dejó el instalador. Se puede repetir sin romper nada.
-#   srps3-terminar             pregunta y ejecuta los pasos
-#   srps3-terminar --si-falta  igual, pero sale enseguida si ya está terminada
+#   sidape-terminar             pregunta y ejecuta los pasos
+#   sidape-terminar --si-falta  igual, pero sale enseguida si ya está terminada
 set -uo pipefail
-HECHO=/var/lib/srps3/terminado
+HECHO=/var/lib/sidape/terminado
 if [[ "${1:-}" == "--si-falta" && -e $HECHO ]]; then exit 0; fi
 
 usuario=${SUDO_USER:-$USER}
 casa=$(getent passwd "$usuario" | cut -d: -f6)
-REPO=$casa/servidor-juegos
+REPO=$casa/sidape
 [[ -x $REPO/arch/instalar.sh ]] || { echo "No encuentro $REPO/arch/instalar.sh"; exit 1; }
 
 cat <<TEXTO
 
-  SRPS3: terminar la instalación
+  Sidape: terminar la instalación
   ===============================
 
   Se van a ejecutar los pasos de $REPO/arch con la configuración de
@@ -31,20 +31,20 @@ cat <<TEXTO
 
 TEXTO
 read -r -p "¿Empezar ahora? [S/n] " r
-[[ "$r" =~ ^[nN]$ ]] && { echo "Cuando quieras: srps3-terminar"; exit 0; }
+[[ "$r" =~ ^[nN]$ ]] && { echo "Cuando quieras: sidape-terminar"; exit 0; }
 
 # Comprueba la red antes de empezar
 if ! curl -fsS --max-time 10 -o /dev/null https://archlinux.org; then
-  echo "No hay Internet. Conéctate (icono de red, o: nmtui) y vuelve a ejecutar srps3-terminar."
+  echo "No hay Internet. Conéctate (icono de red, o: nmtui) y vuelve a ejecutar sidape-terminar."
   exit 1
 fi
 
 if sudo "$REPO/arch/instalar.sh"; then
-  sudo install -d /var/lib/srps3
+  sudo install -d /var/lib/sidape
   sudo touch "$HECHO"
-  printf '\n\033[1;32mSRPS3 está listo.\033[0m Siguientes pasos: %s (apartado "Después de instalar").\n' "$REPO/arch/README.md"
+  printf '\n\033[1;32mSidape está listo.\033[0m Siguientes pasos: %s (apartado "Después de instalar").\n' "$REPO/arch/README.md"
 else
-  printf '\n\033[1;31mAlgún paso ha fallado.\033[0m Mira el mensaje de arriba, arréglalo y vuelve a ejecutar srps3-terminar\n'
+  printf '\n\033[1;31mAlgún paso ha fallado.\033[0m Mira el mensaje de arriba, arréglalo y vuelve a ejecutar sidape-terminar\n'
   printf '(o solo ese paso: sudo %s/arch/instalar.sh <número>).\n' "$REPO"
   exit 1
 fi

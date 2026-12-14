@@ -100,7 +100,7 @@ test('subir una carpeta por trozos, reanudar y terminar', async () => {
   assert.equal(readFileSync(join(juego, 'PS3_GAME/USRDIR/EBOOT.BIN'), 'utf8'), '0123456789');
   assert.equal(readFileSync(join(juego, 'PS3_GAME/PARAM.SFO'), 'utf8'), 'SFO!');
   assert.ok(existsSync(join(juego, 'vacio.txt')));
-  assert.deepEqual(readdirSync(join(libreria, '.estanteria-subidas')), []);
+  assert.deepEqual(readdirSync(join(libreria, '.sidape-subidas')), []);
 
   // ya existe un juego con ese nombre
   assert.equal((await pedir('POST', '/carpetas', 'ana', { consola: 'ps3', nombre: 'Juego (EU)', archivos })).status, 409);

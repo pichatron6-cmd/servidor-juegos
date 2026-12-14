@@ -1,10 +1,12 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "El Baul",
+  "productName": "Sidape",
   "bundle": {
     "linux": {
       "deb": {
-        "desktopTemplate": "linux/el-baul.desktop"
+        "desktopTemplate": "linux/sidape.desktop",
+        "conflicts": ["el-baul"],
+        "replaces": ["el-baul"]
       }
     }
   }

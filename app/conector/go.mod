@@ -1,4 +1,4 @@
-module github.com/pichatron6-cmd/servidor-juegos/app/conector
+module github.com/pichatron6-cmd/sidape/app/conector
 
 go 1.27.4
 

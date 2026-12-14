@@ -15,7 +15,6 @@ import { Emuladores } from './pantallas/Emuladores.tsx';
 import { Ficha } from './pantallas/Ficha.tsx';
 import { Inicio } from './pantallas/Inicio.tsx';
 import { Tablon, ultimoVisto } from './pantallas/Tablon.tsx';
-import { Guias } from './pantallas/Guias.tsx';
 import { Administrar } from './pantallas/Administrar.tsx';
 import { PantallaAjustes } from './pantallas/Ajustes.tsx';
 import { useAjustes } from './estado/ajustes.ts';
@@ -30,7 +29,6 @@ const MENU: Array<{ p: Vista['p']; texto: string; icono: string }> = [
   { p: 'tablon', texto: 'Tablón', icono: 'tablon' },
   { p: 'subir', texto: 'Subir juego', icono: 'subir' },
   { p: 'emuladores', texto: 'Emuladores', icono: 'emuladores' },
-  { p: 'guias', texto: 'Guías', icono: 'libro' },
   { p: 'descargas', texto: 'Descargas', icono: 'descargas' },
   { p: 'perfil', texto: 'Perfil', icono: 'perfil' },
   { p: 'administrar', texto: 'Administrar', icono: 'admin' },
@@ -51,7 +49,9 @@ export function Marco() {
         ? 'administrar'
         : vista.p === 'novedades' || vista.p === 'sugerencias'
           ? 'tablon'
-          : vista.p;
+          : vista.p === 'guias'
+            ? 'emuladores'
+            : vista.p;
   const menu = MENU.filter((m) => (m.p !== 'subir' || yo.nivel !== 'lector') && (m.p !== 'administrar' || servicio.puede(yo, 'colaborador')));
 
   // Aviso de mensajes nuevos en el tablón (los propios no cuentan: al publicar se abre el tablón).
@@ -137,7 +137,8 @@ function Pantalla({ vista }: { vista: Vista }) {
     case 'sugerencias':
       return <Tablon key="pedidos" pestana="pedidos" />;
     case 'guias':
-      return <Guias key={vista.emulador ?? ''} emulador={vista.emulador} />;
+      // Las guías viven ahora dentro de Emuladores.
+      return <Emuladores key={vista.emulador ?? ''} emulador={vista.emulador} />;
     case 'subir':
       return <Subir plataformaInicial={vista.plataforma} />;
     case 'emuladores':

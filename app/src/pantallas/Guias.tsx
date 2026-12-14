@@ -1,16 +1,16 @@
-// Guías de los emuladores: cómo se configura cada uno, escrito por el grupo
-// (empieza con una guía de base) y consejos cortos con votos de «me sirvió».
+// Guía y consejos de un emulador (se ven dentro de Emuladores): cómo se
+// configura, escrito por el grupo (empieza con una guía de base), y consejos
+// cortos con votos de «me sirvió».
 import { openUrl } from '@tauri-apps/plugin-opener';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { enTauri } from '../api/plataforma.ts';
 import * as servicio from '../api/servicio.ts';
-import type { Consejo, Emulador, TipoConsejo } from '../api/servicio.ts';
-import { Avatar, Cargando, Fallo, Icono, estiloConsola } from '../componentes/piezas.tsx';
-import { useApp, useConsolas, useEmuladores } from '../estado/contexto.tsx';
+import type { Consejo, TipoConsejo } from '../api/servicio.ts';
+import { Avatar, Icono } from '../componentes/piezas.tsx';
+import { useApp } from '../estado/contexto.tsx';
 import { haceCuanto } from '../util/formato.ts';
 import { Marcado, enLinea } from '../util/marcado.tsx';
-import { filtrarEmuladores } from './Emuladores.tsx';
 
 export const NOMBRE_TIPO: Record<TipoConsejo, string> = {
   configuracion: 'Configuración',
@@ -24,102 +24,7 @@ export const NOMBRE_TIPO: Record<TipoConsejo, string> = {
 const abrir = (url: string) => (enTauri ? openUrl(url) : window.open(url, '_blank'));
 const mensaje = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-export function Guias({ emulador }: { emulador?: string }) {
-  const emuladores = useEmuladores();
-  const consolas = useConsolas();
-  const resumen = useQuery({ queryKey: ['guias'], queryFn: servicio.guias });
-  const [elegido, setElegido] = useState<string | null>(emulador ?? null);
-  const [buscar, setBuscar] = useState('');
-  const nombresConsolas = (e: Emulador) => e.consolas.map((s) => consolas.data?.[s]?.nombre ?? s).join(', ');
-  const visibles = filtrarEmuladores(emuladores.data ?? [], buscar, nombresConsolas);
-  const porId = new Map(resumen.data?.map((g) => [g.emulador, g]));
-
-  useEffect(() => {
-    if (!elegido && emuladores.data?.length) setElegido(emuladores.data[0].id);
-  }, [elegido, emuladores.data]);
-
-  const actual = emuladores.data?.find((e) => e.id === elegido) ?? null;
-  return (
-    <>
-      <div className="col" style={{ gap: 4 }}>
-        <h1>Guías de emuladores</h1>
-        <span className="tenue">Cómo se configura cada emulador, contado por el grupo. Si algo te ha servido, escríbelo: la guía la puede mejorar cualquiera.</span>
-      </div>
-      {emuladores.isLoading && <Cargando />}
-      {emuladores.error && <Fallo error={emuladores.error} reintentar={() => emuladores.refetch()} />}
-      <div className="guias">
-        <aside className="col" style={{ gap: 8 }}>
-          <label className="buscador" style={{ height: 40 }}>
-            <Icono n="buscar" t={16} />
-            <input type="search" placeholder="Buscar emulador o consola" aria-label="Buscar guía" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
-          </label>
-          <nav className="col indice-guias" aria-label="Emuladores">
-            {visibles.map((e) => {
-              const g = porId.get(e.id);
-              return (
-                <button key={e.id} className={`opcion-guia${e.id === elegido ? ' activa' : ''}`} aria-current={e.id === elegido ? 'true' : undefined} onClick={() => setElegido(e.id)}>
-                  <span className="col" style={{ gap: 2, minWidth: 0 }}>
-                    <b>{e.nombre}</b>
-                    <span className="pequeno tenue recorte">{nombresConsolas(e) || 'Varias consolas'}</span>
-                  </span>
-                  {!!g?.consejos && (
-                    <span className="chip-consola" title="Consejos">
-                      {g.consejos}
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-            {buscar.trim() && !visibles.length && <span className="tenue pequeno">Nada coincide.</span>}
-          </nav>
-        </aside>
-        {actual && <Detalle key={actual.id} e={actual} nombresConsolas={nombresConsolas(actual)} />}
-      </div>
-    </>
-  );
-}
-
-function Detalle({ e, nombresConsolas }: { e: Emulador; nombresConsolas: string }) {
-  const { ir } = useApp();
-  const consolas = useConsolas();
-  const nombreDe = (c: string) => consolas.data?.[c]?.nombre ?? c;
-  const datos = useQuery({ queryKey: ['guia', e.id], queryFn: () => servicio.guia(e.id) });
-  return (
-    <section className="col" style={{ gap: 14, minWidth: 0 }}>
-      <div className="fila entre" style={{ flexWrap: 'wrap', gap: 10 }}>
-        <div className="col" style={{ gap: 6 }}>
-          <h2>{e.nombre}</h2>
-          <div className="fila" style={{ gap: 6, flexWrap: 'wrap' }}>
-            {e.consolas.map((c) => (
-              <span key={c} className="chip-consola" style={{ background: estiloConsola(c).color, color: '#111', borderColor: 'transparent' }} title={nombreDe(c)}>
-                {estiloConsola(c).corto}
-              </span>
-            ))}
-            {!e.consolas.length && <span className="pequeno tenue">{nombresConsolas || 'Varias consolas'}</span>}
-            {e.propio && <span className="chip-consola">Añadido por el grupo</span>}
-          </div>
-        </div>
-        <div className="fila">
-          <button className="boton" onClick={() => ir({ p: 'emuladores' })}>
-            Instalar en Emuladores
-          </button>
-          {e.web && (
-            <button className="boton texto" onClick={() => abrir(e.web)}>
-              Web oficial
-            </button>
-          )}
-        </div>
-      </div>
-      {e.necesita && <div className="aviso-caja">Necesita: {e.necesita}</div>}
-      {datos.isLoading && <Cargando />}
-      {datos.error && <Fallo error={datos.error} reintentar={() => datos.refetch()} />}
-      {datos.data && <TextoGuia emulador={e.id} nombre={e.nombre} guia={datos.data} />}
-      {datos.data && <Consejos emulador={e.id} consejos={datos.data.consejos} tipos={datos.data.tipos} />}
-    </section>
-  );
-}
-
-function TextoGuia({ emulador, nombre, guia }: { emulador: string; nombre: string; guia: servicio.GuiaEmulador }) {
+export function TextoGuia({ emulador, nombre, guia }: { emulador: string; nombre: string; guia: servicio.GuiaEmulador }) {
   const { yo } = useApp();
   const qc = useQueryClient();
   const [editando, setEditando] = useState(false);
@@ -209,7 +114,7 @@ function TextoGuia({ emulador, nombre, guia }: { emulador: string; nombre: strin
   );
 }
 
-function Consejos({ emulador, consejos, tipos }: { emulador: string; consejos: Consejo[]; tipos: TipoConsejo[] }) {
+export function Consejos({ emulador, consejos, tipos }: { emulador: string; consejos: Consejo[]; tipos: TipoConsejo[] }) {
   const qc = useQueryClient();
   const [tipo, setTipo] = useState<TipoConsejo>('configuracion');
   const [texto, setTexto] = useState('');

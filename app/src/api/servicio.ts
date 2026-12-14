@@ -175,6 +175,11 @@ export const ponerPortada = (romId: number, a: AjustePortada) => pedir<AjustePor
 export const quitarAjustePortada = (romId: number) => pedir(`/extra/juegos/${romId}/portada`, { metodo: 'DELETE' });
 export const crearNota = (romId: number, texto: string) => pedir<Nota>(`/extra/juegos/${romId}/notas`, { metodo: 'POST', cuerpo: { texto } });
 export const borrarNota = (id: number) => pedir(`/extra/juegos/notas/${id}`, { metodo: 'DELETE' });
+/** Borra el juego del servidor por completo: archivo, ficha, portada, etiquetas, notas y novedades. Quien lo subió o un admin. */
+export const borrarJuego = (romId: number) => pedir(`/extra/juegos/${romId}`, { metodo: 'DELETE' });
+/** Quién puede borrar un juego del servidor: quien lo subió o un admin (lo mismo que comprueba el servicio). */
+export const puedeBorrarJuego = (yo: { nombre: string; nivel: string }, subidoPor: string | null | undefined) =>
+  yo.nivel === 'admin' || (!!subidoPor && subidoPor === yo.nombre);
 
 export const novedades = () => pedir<Novedades>('/extra/novedades');
 export const destacar = (romId: number, texto: string) => pedir('/extra/novedades/destacado', { metodo: 'PUT', cuerpo: { rom_id: romId, texto } });

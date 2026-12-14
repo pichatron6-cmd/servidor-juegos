@@ -45,7 +45,7 @@ Todas las rutas van bajo `/extra` y piden la misma cabecera `Authorization` que 
 | `POST /extra/juegos/:romId/subido` | editor | La app lo llama al terminar el asistente de subida: `{nombre?, consola?}`. Guarda quién lo subió y lo anuncia en novedades. |
 | `GET/POST /extra/juegos/:romId/notas` | todos | Notas del juego; crear con `{texto}`. |
 | `PATCH/DELETE /extra/juegos/notas/:id` | autor (borrar: también admin) | Editar o borrar una nota. |
-| `DELETE /extra/juegos/:romId` | admin | Limpia los datos de un juego borrado en RomM. |
+| `DELETE /extra/juegos/:romId` | quien lo subió o admin | Borra el juego por completo: pide a RomM que lo borre (archivo, ficha, portada y capturas, con la sesión de quien borra) y limpia aquí etiquetas, emulador, notas, ajuste de portada, destacados, actividad y partidas subidas para ese juego. Las sugerencias marcadas como subidas con él vuelven a «aceptada». |
 | `GET /extra/novedades` | todos | Destacado, últimas subidas y actividad del grupo. Los "subidos recientemente" con portada salen de RomM. |
 | `PUT /extra/novedades/destacado` | colaborador | `{rom_id, texto?}` |
 | `GET /extra/actividad` | colaborador | Registro completo: `?tipo=&usuario=&antes_de=<id>&limite=50`. Devuelve `{entradas, hay_mas, tipos, usuarios}`. |

@@ -11,6 +11,7 @@ import { bytes, colorDe, haceCuanto } from '../util/formato.ts';
 import { PartidasJuego } from '../componentes/PartidasJuego.tsx';
 import { useFondo } from '../componentes/Fondo.tsx';
 import { EditarDatos } from './Subir.tsx';
+import { confirmar } from '../util/confirmar.ts';
 
 export function Ficha({ romId }: { romId: number }) {
   const { atras, puedeAtras, ir, yo } = useApp();
@@ -30,6 +31,7 @@ export function Ficha({ romId }: { romId: number }) {
   const [nota, setNota] = useState('');
   const [elegido, setElegido] = useState<string | null>(null);
   const [ajustando, setAjustando] = useState(false);
+  const [borrando, setBorrando] = useState(false);
 
   if (rom.isLoading) return <Cargando />;
   if (rom.error || !rom.data) return <Fallo error={rom.error ?? 'No existe ese juego'} reintentar={() => rom.refetch()} />;
@@ -68,6 +70,25 @@ export function Ficha({ romId }: { romId: number }) {
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
+  }
+
+  // Borrar del servidor para todo el grupo (no toca la copia de este PC).
+  async function borrarDelServidor() {
+    const texto =
+      `¿Borrar «${titulo}» del servidor para todo el grupo?\n\n` +
+      'Se borran el archivo del juego, su ficha, la portada, las etiquetas, las notas, las partidas subidas para este juego y lo que salía en Novedades. No se puede deshacer.' +
+      (local ? '\n\nLa copia que tienes en este PC no se toca.' : '');
+    if (!(await confirmar(texto))) return;
+    setBorrando(true);
+    await hacer(async () => {
+      await servicio.borrarJuego(r.id);
+      if (puedeAtras) atras();
+      else ir({ p: 'catalogo', plataforma: r.platform_id });
+      qc.removeQueries({ queryKey: ['rom', romId] });
+      qc.removeQueries({ queryKey: ['ficha', romId] });
+      qc.invalidateQueries();
+    });
+    setBorrando(false);
   }
 
   // Antes de abrir el emulador se traen las partidas del servidor si son más nuevas.
@@ -217,6 +238,11 @@ export function Ficha({ romId }: { romId: number }) {
             {servicio.puede(yo, 'colaborador') && (
               <button className="boton texto" onClick={() => hacer(async () => (await servicio.destacar(r.id, ''), qc.invalidateQueries({ queryKey: ['novedades'] })))}>
                 Destacar esta semana
+              </button>
+            )}
+            {servicio.puedeBorrarJuego(yo, ficha.data?.info?.subido_por) && (
+              <button className="boton texto peligro" onClick={borrarDelServidor} disabled={borrando}>
+                {borrando ? 'Borrando…' : 'Borrar del servidor'}
               </button>
             )}
           </div>

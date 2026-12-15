@@ -174,7 +174,9 @@ fi
 # Paso 7: copia el código a $CODIGO_NUEVO y arranca RomM, el servicio y Caddy
 bash "$REPO_NUEVO/arch/instalar.sh" 7
 if [[ $monitor == si ]]; then
-  (cd "$CODIGO_NUEVO/stack" && docker compose -f monitor.yml up -d)
+  # Con el paso 15, que le pasa a Beszel su clave y su token (beszel.env); con un
+  # "docker compose up" a secas el agente arranca sin ellos y se reinicia sin parar
+  bash "$REPO_NUEVO/arch/instalar.sh" 15
 fi
 
 echo

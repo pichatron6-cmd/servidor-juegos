@@ -28,11 +28,15 @@ if rclone listremotes 2>/dev/null | grep -qx "$REMOTO:"; then
   echo "La cuenta ya está conectada ($REMOTO:)."
 else
   cat <<TEXTO
+Antes necesitas tu propio acceso a Google (gratis, 10 minutos): el que trae rclone
+lo comparte todo el mundo y Google lo corta a menudo con "rate_limit_exceeded".
+Cómo crearlo: arch/guias/discos-y-google-drive.md, apartado "Tu propio acceso a Google".
+
 Ahora se abre el asistente de rclone. Responde así:
   n                     (nuevo remoto)
   name> $REMOTO
   Storage> drive        (Google Drive)
-  client_id y client_secret: déjalos vacíos (Intro)
+  client_id y client_secret: los de tu acceso a Google
   scope> 1              (acceso completo: hace falta para ver lo que ya tienes en Drive)
   service_account_file: vacío; Edit advanced config? n
   Use web browser to automatically authenticate? n

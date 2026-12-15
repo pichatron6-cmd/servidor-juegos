@@ -36,7 +36,21 @@ Si escaneas en RomM con un externo desconectado, RomM marca sus juegos como que 
 
 ## Google Drive (Google One)
 
-Con `GDRIVE=si` en `config.env`, `sudo ./instalar.sh 17` conecta tu cuenta con [rclone](https://rclone.org/drive/). Lo hace una vez: el asistente explica qué responder, y para iniciar sesión te pide ejecutar una orden `rclone authorize "drive" ...` en un PC con navegador (en Windows, con el `rclone.exe` de https://rclone.org/downloads/). La cuenta queda en `/etc/sidape/rclone.conf`, solo para root.
+### Tu propio acceso a Google
+
+Hazlo antes del paso 17. rclone trae un acceso a Google compartido por todos sus usuarios, y Google lo corta a menudo (`Error 403: rate_limit_exceeded` al iniciar sesión) y lo hace ir más lento. Con uno propio no pasa. Es gratis, con la misma cuenta de Google:
+
+1. Crea un proyecto llamado `sidape` en https://console.cloud.google.com/projectcreate y déjalo elegido arriba.
+2. Activa Google Drive en https://console.cloud.google.com/apis/library/drive.googleapis.com (**Habilitar**).
+3. En https://console.cloud.google.com/auth/overview pulsa **Empezar**: nombre `sidape`, tu correo, audiencia **Externo**.
+4. En **Audiencia** pulsa **Publicar app**. Si se queda "En prueba", Google corta la conexión cada 7 días.
+5. En **Clientes**, **Crear cliente** de tipo **App de escritorio**. Apunta el ID de cliente y el secreto (o descarga el JSON). No los compartas.
+
+Al iniciar sesión, Google dirá que no ha verificado la app (es tuya): **Configuración avanzada** → **Ir a sidape**.
+
+### Conectar la cuenta
+
+Con `GDRIVE=si` en `config.env`, `sudo ./instalar.sh 17` conecta tu cuenta con [rclone](https://rclone.org/drive/). Lo hace una vez: el asistente explica qué responder, y para iniciar sesión te pide ejecutar una orden `rclone authorize "drive" "<id>" "<secreto>"` en un PC con navegador (en Windows, con el `rclone.exe` de https://rclone.org/downloads/). La cuenta queda en `/etc/sidape/rclone.conf`, solo para root.
 
 Con esa cuenta se puede usar Drive de tres formas; elige las que quieras:
 
@@ -54,4 +68,4 @@ Los juegos de Drive no entran en la biblioteca de RomM: leerlos desde Internet s
 
 - `journalctl -u rclone-gdrive` y `journalctl -u copia-juegos-drive` muestran los errores.
 - Si Google pide volver a iniciar sesión (token caducado o contraseña cambiada): `sudo rclone config reconnect gdrive: --config /etc/sidape/rclone.conf` y la misma orden `rclone authorize` en el PC.
-- rclone usa por defecto un acceso compartido a la API de Google que a veces va más lento. Si pasa a menudo, crea tu propio "client id" siguiendo https://rclone.org/drive/#making-your-own-client-id y ponlo editando la cuenta con `sudo rclone config --config /etc/sidape/rclone.conf`.
+- `rate_limit_exceeded` al iniciar sesión, o Drive muy lento: estás usando el acceso compartido de rclone. Crea el tuyo ([arriba](#tu-propio-acceso-a-google)) y ponlo editando la cuenta con `sudo rclone config --config /etc/sidape/rclone.conf`.

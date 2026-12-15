@@ -58,7 +58,7 @@ rclone mkdir "$REMOTO:$CARPETA"
 paso "Google Drive como carpeta en $GDRIVE_DIR"
 GID_JUGADORES=$(getent group jugadores | cut -d: -f3)
 [[ -n "$GID_JUGADORES" ]] || fallo "Falta el grupo jugadores: ejecuta antes el paso 3"
-if [[ "${GDRIVE_MONTAR:-si}" == si ]]; then
+if [[ "${GDRIVE_MONTAR:-no}" == si ]]; then
   if [[ ! -d "$GDRIVE_DIR" ]]; then
     mkdir -p "$GDRIVE_DIR"
     chattr +i "$GDRIVE_DIR" 2>/dev/null || true   # sin montar, no se escribe en el SSD
@@ -146,7 +146,7 @@ Persistent=true
 WantedBy=timers.target
 UNIT
 systemctl daemon-reload
-if [[ "${GDRIVE_COPIA_JUEGOS:-no}" == si ]]; then
+if [[ "${GDRIVE_COPIA_JUEGOS:-si}" == si ]]; then
   systemctl enable --now copia-juegos-drive.timer
   echo "Cada noche a las 5:00 se suben los juegos nuevos a $REMOTO:$CARPETA/juegos."
   echo "La primera vez tarda varios días si hay muchos (Google deja subir unos 750 GB al día)."

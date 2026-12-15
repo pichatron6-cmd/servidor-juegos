@@ -57,8 +57,8 @@ Con esa cuenta se puede usar Drive de tres formas; elige las que quieras:
 | Para qué | Ajuste | Cómo |
 |---|---|---|
 | Copia fuera de casa de partidas, BIOS y bases de datos | `RESTIC_REPO_FUERA=rclone:gdrive:sidape/copias` y `sudo ./instalar.sh 8` | Cifrada con la misma contraseña que la de casa. Son pocos GB. |
-| Copia de los juegos | `GDRIVE_COPIA_JUEGOS=si` | Cada noche a las 5:00 sube a `sidape/juegos` los juegos que aún no están, de todos los discos conectados. Nunca borra nada en Drive. Google deja subir unos 750 GB al día: con una biblioteca grande, la primera copia tarda varios días y sigue sola cada noche. |
-| Ver tu Drive como una carpeta | `GDRIVE_MONTAR=si` (por defecto) | Drive aparece en `/srv/nube/google-drive` y en `\\servidor\google-drive` (repite el paso 4 la primera vez). Lo que se abre se guarda en una caché de `GDRIVE_CACHE_GB` en el SSD. |
+| Copia de los juegos | `GDRIVE_COPIA_JUEGOS=si` (por defecto) | Cada noche a las 5:00 sube a `sidape/juegos` los juegos que aún no están, de todos los discos conectados. Nunca borra nada en Drive. Google deja subir unos 750 GB al día: con una biblioteca grande, la primera copia tarda varios días y sigue sola cada noche. |
+| Ver tu Drive como una carpeta | `GDRIVE_MONTAR=si` | Drive aparece en `/srv/nube/google-drive` y en `\\servidor\google-drive` (repite el paso 4 la primera vez). Lo que se abre se guarda en una caché de `GDRIVE_CACHE_GB` en el SSD. |
 
 Los juegos de Drive no entran en la biblioteca de RomM: leerlos desde Internet sería lento y gastaría el límite diario de Google. Si hace falta recuperar uno, cópialo de `\\servidor\google-drive\sidape\juegos` a la biblioteca.
 

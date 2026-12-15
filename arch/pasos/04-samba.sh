@@ -74,7 +74,7 @@ while read -r nombre tipo _ _; do
 CONF
 done < <(discos_extra)
 
-if [[ "${GDRIVE:-no}" == si && "${GDRIVE_MONTAR:-si}" == si ]]; then
+if [[ "${GDRIVE:-no}" == si && "${GDRIVE_MONTAR:-no}" == si ]]; then
   cat >> /etc/samba/smb.conf <<CONF
 
 [google-drive]

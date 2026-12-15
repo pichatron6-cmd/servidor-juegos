@@ -4,6 +4,8 @@ source "$(dirname "$0")/../lib.sh"
 requiere_root
 cargar_config
 
+BIBLIOTECA_DIR=$(biblioteca_dir)
+
 paso "Configuración de Samba"
 [[ -f /etc/samba/smb.conf && ! -f /etc/samba/smb.conf.original ]] && cp /etc/samba/smb.conf /etc/samba/smb.conf.original
 mkdir -p /etc/samba
@@ -24,8 +26,8 @@ cat > /etc/samba/smb.conf <<CONF
    aio write size = 1
 
 [biblioteca]
-   comment = Juegos de todos, por consola
-   path = ${JUEGOS_DIR}/biblioteca
+   comment = Juegos de todos, por consola (todos los discos juntos)
+   path = ${BIBLIOTECA_DIR}
    valid users = @jugadores
    read only = no
    force group = jugadores
@@ -56,6 +58,35 @@ cat > /etc/samba/smb.conf <<CONF
    create mask = 0600
    directory mask = 0700
 CONF
+
+# Una carpeta compartida por cada disco extra, para ver qué hay en cada uno
+while read -r nombre tipo _ _; do
+  cat >> /etc/samba/smb.conf <<CONF
+
+[disco-${nombre}]
+   comment = Disco ${tipo} ${nombre}
+   path = ${DISCOS_DIR}/${nombre}
+   valid users = @jugadores
+   read only = no
+   force group = jugadores
+   create mask = 0664
+   directory mask = 2775
+CONF
+done < <(discos_extra)
+
+if [[ "${GDRIVE:-no}" == si && "${GDRIVE_MONTAR:-si}" == si ]]; then
+  cat >> /etc/samba/smb.conf <<CONF
+
+[google-drive]
+   comment = Google Drive (paso 17)
+   path = ${GDRIVE_DIR}
+   valid users = @jugadores
+   read only = no
+   force group = jugadores
+   create mask = 0664
+   directory mask = 2775
+CONF
+fi
 testparm -s >/dev/null
 
 paso "Contraseñas de red (Samba) de cada persona"
@@ -74,6 +105,9 @@ cat > /etc/systemd/system/smb.service.d/juegos.conf <<CONF
 [Unit]
 RequiresMountsFor=$JUEGOS_DIR
 CONF
+if [[ -n "$(discos_extra)" ]]; then
+  printf 'Requires=biblioteca-mergerfs.service\nAfter=biblioteca-mergerfs.service\n' >> /etc/systemd/system/smb.service.d/juegos.conf
+fi
 systemctl daemon-reload
 systemctl enable --now smb nmb
 

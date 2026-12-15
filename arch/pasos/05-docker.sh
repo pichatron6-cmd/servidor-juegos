@@ -39,6 +39,10 @@ cat > /etc/systemd/system/docker.service.d/juegos.conf <<CONF
 [Unit]
 RequiresMountsFor=$JUEGOS_DIR
 CONF
+# Con discos extra, RomM ve la biblioteca a través de mergerfs (paso 2)
+if [[ -n "$(discos_extra)" ]]; then
+  printf 'Requires=biblioteca-mergerfs.service\nAfter=biblioteca-mergerfs.service\n' >> /etc/systemd/system/docker.service.d/juegos.conf
+fi
 systemctl daemon-reload
 systemctl enable --now docker
 usermod -aG docker "$ADMIN_USUARIO"

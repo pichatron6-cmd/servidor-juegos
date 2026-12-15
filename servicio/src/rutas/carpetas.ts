@@ -9,7 +9,7 @@
 import { Hono } from 'hono';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream, existsSync, renameSync } from 'node:fs';
-import { mkdir, readdir, readFile, rename, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises';
+import { cp, mkdir, readdir, readFile, rename, rm, stat, statfs, truncate, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Readable, Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
@@ -54,6 +54,23 @@ export function rutaSegura(ruta: unknown): string | null {
   const partes = ruta.split('/');
   if (partes.length > 32 || !partes.every(segmentoSeguro)) return null;
   return partes.join('/');
+}
+
+// Mueve una carpeta. Con varios discos juntos (mergerfs), origen y destino pueden
+// estar en discos distintos y rename falla con EXDEV: entonces copia y borra.
+export async function moverCarpeta(origen: string, destino: string): Promise<void> {
+  try {
+    await rename(origen, destino);
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code !== 'EXDEV') throw e;
+    try {
+      await cp(origen, destino, { recursive: true, errorOnExist: true, force: false, preserveTimestamps: true });
+    } catch (e2) {
+      await rm(destino, { recursive: true, force: true });
+      throw e2;
+    }
+    await rm(origen, { recursive: true, force: true });
+  }
 }
 
 export function rutasCarpetas(libreria: string | undefined) {
@@ -244,7 +261,7 @@ export function rutasCarpetas(libreria: string | undefined) {
     const destino = join(dirConsola, m.nombre);
     if (existsSync(destino)) error(409, `Ya hay un juego llamado "${m.nombre}" en esa consola`);
     await mkdir(dirConsola, { recursive: true });
-    await rename(join(dirEspera(id), 'archivos'), destino);
+    await moverCarpeta(join(dirEspera(id), 'archivos'), destino);
     await rm(dirEspera(id), { recursive: true, force: true });
     return c.json({ ok: true, consola: m.consola, nombre: m.nombre });
   });

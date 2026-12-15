@@ -42,7 +42,8 @@ services:
     volumes:
       - romm_resources:/romm/resources
       - romm_redis_data:/redis-data
-      - ${JUEGOS_DIR:-/srv/juegos}/biblioteca:/romm/library
+      # Con discos extra es /srv/biblioteca: todos los discos juntos con mergerfs
+      - ${BIBLIOTECA_DIR:-${JUEGOS_DIR:-/srv/juegos}/biblioteca}:/romm/library
       - ${JUEGOS_DIR:-/srv/juegos}/partidas:/romm/assets
       - ${DATOS_DIR:-/srv/romm}/config:/romm/config
     depends_on:
@@ -95,7 +96,7 @@ services:
     volumes:
       - ${DATOS_DIR:-/srv/romm}/servicio:/datos
       # Para recibir juegos que son carpetas (PS3, PC) y dejarlos en roms/<consola>/
-      - ${JUEGOS_DIR:-/srv/juegos}/biblioteca:/biblioteca
+      - ${BIBLIOTECA_DIR:-${JUEGOS_DIR:-/srv/juegos}/biblioteca}:/biblioteca
       # Partidas que sube la app (en partidas/app, con las copias diarias)
       - ${JUEGOS_DIR:-/srv/juegos}/partidas:/partidas
     depends_on:

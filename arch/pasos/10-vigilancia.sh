@@ -20,6 +20,10 @@ AVISOS_NTFY_TEMA='${AVISOS_NTFY_TEMA:-}'
 SERVIDOR_NOMBRE='${SERVIDOR_NOMBRE}'
 JUEGOS_DIR='${JUEGOS_DIR}'
 CODIGO_DIR='${CODIGO_DIR}'
+DISCOS_DIR='${DISCOS_DIR}'
+DISCOS_CONF='${DISCOS_CONF}'
+UNION_DIR='${UNION_DIR}'
+GDRIVE_DIR='${GDRIVE_DIR}'
 CONF
 chmod 600 /etc/sidape/avisos.env
 
@@ -120,9 +124,31 @@ else
   btrfs device stats "$JUEGOS_DIR" 2>&1 | grep -v ' 0$' | mostrar
 fi
 
+# Discos extra (paso 2): un interno que falta es un problema; un externo, no
+puntos=(/ "$JUEGOS_DIR")
+if [[ -s "${DISCOS_CONF:-}" ]]; then
+  titulo "Discos extra"
+  while read -r nombre tipo _ _; do
+    [[ -z "$nombre" || "$nombre" == \#* ]] && continue
+    if mountpoint -q "$DISCOS_DIR/$nombre"; then
+      echo "$nombre ($tipo): montado" | mostrar
+      puntos+=("$DISCOS_DIR/$nombre")
+    else
+      echo "$nombre ($tipo): no está" | mostrar
+      [[ $tipo == interno ]] && problemas+=("El disco interno $nombre no está montado en $DISCOS_DIR/$nombre")
+    fi
+  done < "$DISCOS_CONF"
+  mountpoint -q "$UNION_DIR" || problemas+=("La biblioteca conjunta no está montada en $UNION_DIR (systemctl status biblioteca-mergerfs)")
+fi
+if systemctl is-enabled -q rclone-gdrive.service 2>/dev/null; then
+  titulo "Google Drive"
+  if mountpoint -q "$GDRIVE_DIR"; then echo "Montado en $GDRIVE_DIR" | mostrar
+  else problemas+=("Google Drive no está montado (journalctl -u rclone-gdrive)"); fi
+fi
+
 titulo "Espacio"
-df -h / "$JUEGOS_DIR" 2>/dev/null | mostrar
-for punto in / "$JUEGOS_DIR"; do
+df -h "${puntos[@]}" 2>/dev/null | mostrar
+for punto in "${puntos[@]}"; do
   uso=$(df --output=pcent "$punto" 2>/dev/null | tail -1 | tr -dc '0-9')
   [[ -n "$uso" && "$uso" -ge 85 ]] && problemas+=("$punto está al $uso %")
 done
@@ -145,8 +171,8 @@ if command -v docker >/dev/null && [[ -d "$CODIGO_DIR/stack" ]]; then
 fi
 
 titulo "Copias y mantenimiento"
-systemctl list-timers --no-pager 'copia-sidape.timer' 'btrbk.timer' 'btrfs-scrub@*.timer' 2>/dev/null | mostrar
-for u in copia-sidape.service btrbk.service; do
+systemctl list-timers --no-pager 'copia-sidape.timer' 'btrbk.timer' 'btrfs-scrub@*.timer' 'copia-juegos-drive.timer' 2>/dev/null | mostrar
+for u in copia-sidape.service btrbk.service copia-juegos-drive.service; do
   systemctl is-failed -q "$u" && problemas+=("La última ejecución de $u falló (journalctl -u $u)")
 done
 

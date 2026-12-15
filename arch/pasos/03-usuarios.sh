@@ -22,6 +22,19 @@ for d in biblioteca bios partidas; do
 done
 chmod 755 "$JUEGOS_DIR/personal"
 
+while read -r nombre _ _ fs; do
+  punto="$DISCOS_DIR/$nombre"
+  mountpoint -q "$punto" || continue
+  paso "Disco extra $nombre: carpetas de consolas y permisos"
+  for c in $CONSOLAS; do mkdir -p "$punto/roms/$c"; done
+  # ntfs y exfat no tienen permisos de Linux: ya se montan del grupo jugadores
+  [[ $fs == btrfs || $fs == ext4 || $fs == xfs ]] || continue
+  chgrp -R jugadores "$punto/roms"
+  chmod -R g+rwX "$punto/roms"
+  find "$punto/roms" -type d -exec chmod g+s {} +
+  setfacl -R -m "u:$CONTENEDOR_UID:rwX" -m "d:u:$CONTENEDOR_UID:rwX" -m "d:g:jugadores:rwX" "$punto/roms"
+done < <(discos_extra)
+
 for p in $PERSONAS; do
   paso "Persona: $p"
   if ! id "$p" >/dev/null 2>&1; then

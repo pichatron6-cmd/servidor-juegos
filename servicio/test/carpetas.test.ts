@@ -1,14 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { abrirDB } from '../src/db.ts';
 import { crearApp } from '../src/app.ts';
 import { cargarCatalogo } from '../src/emuladores.ts';
 import { crearTailscale } from '../src/tailscale.ts';
-import { rutaSegura } from '../src/rutas/carpetas.ts';
+import { moverCarpeta, rutaSegura } from '../src/rutas/carpetas.ts';
 
 const USUARIOS: Record<string, unknown> = {
   'Bearer t-admin': { id: 1, username: 'ader', role: 'admin', oauth_scopes: [], enabled: true },
@@ -122,4 +122,19 @@ test('sin biblioteca montada responde 503', async () => {
   const { pedir } = montar(false);
   const r = await pedir('POST', '/carpetas', 'ana', { consola: 'ps3', nombre: 'J', archivos: [{ ruta: 'x', tamano: 1 }] });
   assert.equal(r.status, 503);
+});
+
+test('moverCarpeta mueve entre discos distintos (EXDEV) copiando y borrando', async (t) => {
+  // /dev/shm es otro sistema de archivos que tmpdir() en casi todos los Linux
+  if (!existsSync('/dev/shm') || statSync('/dev/shm').dev === statSync(tmpdir()).dev) {
+    t.skip('no hay dos sistemas de archivos distintos');
+    return;
+  }
+  const origen = mkdtempSync(join('/dev/shm', 'origen-'));
+  mkdirSync(join(origen, 'sub'));
+  writeFileSync(join(origen, 'sub', 'juego.bin'), 'datos');
+  const destino = join(mkdtempSync(join(tmpdir(), 'destino-')), 'Juego');
+  await moverCarpeta(origen, destino);
+  assert.equal(readFileSync(join(destino, 'sub', 'juego.bin'), 'utf8'), 'datos');
+  assert.equal(existsSync(origen), false);
 });

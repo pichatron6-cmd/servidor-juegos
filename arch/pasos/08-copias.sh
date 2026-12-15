@@ -10,6 +10,11 @@ cargar_config
 paso "Scrub mensual"
 UNIDAD="btrfs-scrub@$(systemd-escape -p "$JUEGOS_DIR").timer"
 systemctl enable --now "$UNIDAD"
+# Y de los discos extra internos con btrfs (sin RAID: detecta errores, no los repara)
+while read -r nombre tipo _ fs; do
+  [[ $tipo == interno && $fs == btrfs ]] || continue
+  systemctl enable --now "btrfs-scrub@$(systemd-escape -p "$DISCOS_DIR/$nombre").timer"
+done < <(discos_extra)
 
 paso "Fotos instantáneas diarias (btrbk)"
 instalar btrbk
@@ -104,6 +109,12 @@ export RESTIC_PASSWORD_FILE=/etc/sidape/restic.pass
 CONF
     chmod 600 /etc/sidape/restic.env
   fi
+  # Repositorios en Google Drive (rclone:gdrive:...): restic usa la cuenta del paso 17
+  linea_unica "export RCLONE_CONFIG=$RCLONE_CONF" /etc/sidape/restic.env
+  if [[ "${RESTIC_REPO}${RESTIC_REPO_FUERA:-}" == *rclone:* ]]; then
+    instalar rclone
+    [[ -f "$RCLONE_CONF" ]] || amarillo "Las copias van a Google Drive con rclone: primero conecta la cuenta con el paso 17 (sudo ./instalar.sh 17) y repite el paso 8."
+  fi
   # shellcheck source=/dev/null
   source /etc/sidape/restic.env
   restic cat config >/dev/null 2>&1 || restic init
@@ -117,7 +128,7 @@ CONF
       paso "Creando el repositorio de fuera de casa ($RESTIC_REPO_FUERA)"
       restic -r "$RESTIC_REPO_FUERA" init --from-repo "$RESTIC_REPOSITORY" \
         --from-password-file "$RESTIC_PASSWORD_FILE" --copy-chunker-params ||
-        amarillo "No se pudo crear. Si es B2, revisa B2_ACCOUNT_ID y B2_ACCOUNT_KEY en /etc/sidape/restic.env y repite el paso 8."
+        amarillo "No se pudo crear. Si es B2, revisa B2_ACCOUNT_ID y B2_ACCOUNT_KEY en /etc/sidape/restic.env; si es Google Drive, conecta la cuenta con el paso 17. Luego repite el paso 8."
     fi
   fi
   systemctl enable --now copia-sidape.timer

@@ -22,6 +22,11 @@ if [[ ! -f .env ]]; then
 else
   ./preparar.sh  # solo comprueba las carpetas de datos
 fi
+# Carpeta de la biblioteca: con discos extra, la vista conjunta de mergerfs (paso 2)
+BIBLIOTECA_DIR=$(biblioteca_dir)
+sed -i '/^BIBLIOTECA_DIR=/d' .env
+echo "BIBLIOTECA_DIR=$BIBLIOTECA_DIR" >> .env
+echo "La biblioteca de RomM y del servicio está en $BIBLIOTECA_DIR"
 mkdir -p "$DATOS_DIR/config" "$DATOS_DIR/servicio"
 chown "$CONTENEDOR_UID:$CONTENEDOR_UID" "$DATOS_DIR/config" "$DATOS_DIR/servicio"
 

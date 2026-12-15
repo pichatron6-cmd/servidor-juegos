@@ -45,3 +45,27 @@ linea_unica() {
 
 # UID con el que RomM y el servicio escriben dentro de sus contenedores
 CONTENEDOR_UID=1000
+
+# Discos extra (paso 2): cada uno es un sistema de archivos aparte, montado en
+# DISCOS_DIR/<nombre>. La lista de los ya preparados está en DISCOS_CONF, una
+# línea por disco: nombre tipo(interno|externo) UUID sistema_de_archivos
+DISCOS_DIR=/srv/discos
+DISCOS_CONF=/etc/sidape/discos.conf
+# Vista conjunta (mergerfs) de la biblioteca del pool y de todos los discos extra:
+# es la carpeta que ven RomM, el servicio y la carpeta compartida "biblioteca".
+UNION_DIR=/srv/biblioteca
+# Google Drive montado con rclone (paso 17)
+RCLONE_CONF=/etc/sidape/rclone.conf
+GDRIVE_DIR=/srv/nube/google-drive
+
+# Lista los discos extra preparados: "nombre tipo uuid fs" por línea
+discos_extra() {
+  [[ -f "$DISCOS_CONF" ]] || return 0
+  grep -vE '^[[:space:]]*(#|$)' "$DISCOS_CONF"
+}
+
+# Carpeta de la biblioteca que ven RomM y el servicio: la vista conjunta si hay
+# discos extra; si no, la del pool, como siempre.
+biblioteca_dir() {
+  if [[ -n "$(discos_extra)" ]]; then echo "$UNION_DIR"; else echo "$JUEGOS_DIR/biblioteca"; fi
+}

@@ -31,12 +31,12 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | `config.env.ejemplo` | Plantilla de `config.env` (que no se sube al repositorio). |
 | `tailscale-acl.hujson` | Política de acceso de Tailscale: `tag:servidor` y `tag:amigos`. |
 | `escritorio/` | Lo que instala el paso 9 (`escritorio-mac` y `disposicion.js`). |
-| `guias/` | Guías de los pasos opcionales: PC de uso diario, panel y gráficas, copias comprobadas y Syncthing. |
+| `guias/` | Guías de los pasos opcionales: PC de uso diario, panel y gráficas, copias comprobadas y Syncthing, varios discos y Google Drive. |
 
 | Paso | Qué hace |
 |---|---|
 | 01-base | Actualiza, instala paquetes, SSH, nombre y hora, desactiva la suspensión, TRIM y SMART. Opcional: paru, Steam y mandos. |
-| 02-discos | Crea el pool btrfs (RAID1 con dos discos o más, sin RAID con uno, o un subvolumen del disco del sistema si `DISCOS_JUEGOS` está vacío) con la etiqueta `juegos` en `/srv/juegos` (pide escribir BORRAR) y los subvolúmenes `biblioteca`, `bios`, `partidas` y `personal`. Si el pool ya existe, no formatea. |
+| 02-discos | Crea el pool btrfs (RAID1 con dos discos o más, sin RAID con uno, o un subvolumen del disco del sistema si `DISCOS_JUEGOS` está vacío) con la etiqueta `juegos` en `/srv/juegos` (pide escribir BORRAR) y los subvolúmenes `biblioteca`, `bios`, `partidas` y `personal`. Si el pool ya existe, no formatea. Además, los discos extra de `DISCOS_INTERNOS` y `DISCOS_EXTERNOS`, cada uno por separado en `/srv/discos/<nombre>` y todos juntos en `/srv/biblioteca` (los externos se montan solos al enchufarlos). Ver [la guía](guias/discos-y-google-drive.md). |
 | 03-usuarios | Grupo `jugadores`, una cuenta por persona, carpetas de consolas y permisos (lo común para el grupo, lo personal solo para su dueño, y escritura para RomM). |
 | 04-samba | Comparte `biblioteca`, `bios` (solo lectura), `partidas` y `personal`; contraseñas de red; cortafuegos (solo casa y Tailscale). |
 | 05-docker | Docker con registros limitados. Docker (y Samba, en el paso 4) no arrancan si el pool de juegos no está montado, para no escribir en el SSD del sistema. |
@@ -46,6 +46,7 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | 09-escritorio-mac | Opcional (`ESCRITORIO_MAC=si`). Escritorio de Plasma con aspecto de Mac moderno y widgets del estado del equipo. Ver [Escritorio estilo Mac](#escritorio-estilo-mac). |
 | 10-vigilancia | `estado-servidor`, revisión diaria (RAID, errores de disco, espacio, contenedores) y avisos al móvil con ntfy si algo va mal, si falla la copia o el scrub, o si SMART ve un disco con problemas. Limpieza semanal de la caché de pacman. Ver [Vigilancia y avisos](#vigilancia-y-avisos). |
 | 11-actualizaciones | Busca cada 6 horas actualizaciones del sistema y librerías (pacman), AUR, Flatpak, contenedores, versión nueva de RomM, cambios del repositorio y noticias de Arch. Ventana **Actualizaciones** en el menú y el dock, aviso en la bandeja y `sudo actualizar-servidor` para actualizarlo todo. Ver [Actualizaciones](#actualizaciones). |
+| 17-google-drive | Opcional (`GDRIVE=si`). Conecta Google Drive con rclone: lo monta como carpeta compartida, sube cada noche los juegos nuevos y puede guardar la copia fuera de casa del paso 8. Ver [la guía](guias/discos-y-google-drive.md). |
 
 **¿Servidor instalado antes del cambio de nombre a Sidape?** Ejecuta una vez `sudo arch/migrar-a-sidape.sh` después de `git pull`: ver [Cambio de nombre a Sidape](../README.md#cambio-de-nombre-a-sidape).
 
@@ -54,7 +55,7 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 1. Abre `http://servidor` (o la IP del servidor) y crea la cuenta de administrador de RomM. RomM está en el puerto 80 detrás de Caddy (no en el 8080 de su instalación normal). **Hazlo en cuanto termine el paso 7**: mientras RomM no tiene administrador, cualquiera que llegue a la web (red de casa o Tailscale) puede crear cuentas sin iniciar sesión.
 2. Crea una cuenta de RomM por persona. En RomM 5.5 las cuentas son "user" y los permisos van por grupos: mete en el grupo **Editor** a quien vaya a subir juegos. El servicio propio lee esos permisos de RomM, no tiene cuentas propias.
 3. Añade las claves de metadatos en `/opt/sidape/stack/.env` (IGDB, ScreenScraper, SteamGridDB, RetroAchievements) y reinicia: `cd /opt/sidape/stack && docker compose up -d`.
-4. Copia los juegos a `/srv/juegos/biblioteca/roms/<consola>/` (por Samba o en el propio servidor) y pulsa Escanear en RomM.
+4. Copia los juegos a `/srv/juegos/biblioteca/roms/<consola>/` (por Samba o en el propio servidor; con discos extra, a `\\servidor\biblioteca` o al de cada disco) y pulsa Escanear en RomM.
 5. Para crear invitaciones desde la app sin entrar a la consola de Tailscale, crea un cliente OAuth en https://login.tailscale.com/admin/settings/oauth con el ámbito **Auth Keys (write)** y la etiqueta `tag:amigos`, y pon su id y secreto en `TS_OAUTH_CLIENT_ID` y `TS_OAUTH_CLIENT_SECRET`. Sin él, las invitaciones se crean pegando una clave hecha a mano en la consola (de un solo uso, preaprobada, con `tag:amigos`).
 
 Para actualizar RomM o el código, y si RomM no arranca, mira [stack/README.md](../stack/README.md).
@@ -154,6 +155,8 @@ Para ver el consumo real del equipo hace falta un enchufe medidor; los widgets d
 ## Copia fuera de casa
 
 La copia del paso 8 protege de un disco roto o de borrar algo sin querer, pero si está en casa no protege de un robo, un incendio o una subida de tensión que se lleve todo. Con `RESTIC_REPO_FUERA` se hace cada día una segunda copia, cifrada, en otro sitio. Solo se suben partidas, BIOS y bases de datos (unos pocos GB), no los juegos.
+
+Con Google Drive (paso 17), basta con `RESTIC_REPO_FUERA=rclone:gdrive:sidape/copias` después de conectar la cuenta: ver [Varios discos y Google Drive](guias/discos-y-google-drive.md).
 
 Con [Backblaze B2](https://www.backblaze.com/cloud-storage) (unos céntimos al mes para ese tamaño):
 

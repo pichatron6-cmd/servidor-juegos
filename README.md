@@ -11,6 +11,7 @@ La biblioteca es para copias de juegos que cada persona posee legalmente. El ser
 | [`arch/`](arch/) | Scripts que dejan listo un Arch recién instalado: paquetes, discos en RAID1, usuarios, Samba, Docker, Tailscale, copias, vigilancia con avisos al móvil y (opcional) escritorio estilo Mac. | [arch/README.md](arch/README.md) |
 | [`stack/`](stack/) | `docker-compose.yml` con RomM, su base de datos, el servicio propio y Caddy como puerta única. Lo arranca el paso 7. | [stack/README.md](stack/README.md) |
 | [`servicio/`](servicio/) | Servicio propio (Node + Hono + SQLite) que complementa a RomM: invitaciones, etiquetas, notas, novedades y catálogo de emuladores. | [servicio/README.md](servicio/README.md) |
+| [`amigos/`](amigos/) | Meter a un amigo nuevo: tus pasos y la guía para mandarle. | [amigos/README.md](amigos/README.md) |
 | [`app/`](app/) | **Sidape** (Tauri 2 + React, con un conector Go `tsnet` para Tailscale). | [app/README.md](app/README.md) |
 | [`iso/`](iso/) | **Sidape**: la ISO para instalarlo todo desde un pendrive, con su instalador y la guía para crear el pendrive desde Windows y Linux. | [iso/README.md](iso/README.md) |
 | [`vm/`](vm/) | Máquina virtual de Hyper-V para probar los scripts y pruebas de punta a punta, desde Windows. | [vm/README.md](vm/README.md) |
@@ -66,7 +67,7 @@ La app usa `http` y el puerto 80: el tráfico ya va cifrado dentro de Tailscale 
 
 ### Instalar la app (amigos)
 
-Descarga el instalador de tu sistema que te pase Ader, ábrelo y pega el código de invitación `BIBLIO1.…`. Los pasos y los avisos de cada sistema están en [app/README.md](app/README.md#instalar-para-los-amigos).
+Descarga el instalador de tu sistema que te pase Ader, ábrelo y pega el código de invitación `BIBLIO1.…`. Guía corta: [amigos/para-el-amigo.md](amigos/para-el-amigo.md); para dar de alta a alguien, [amigos/README.md](amigos/README.md). Los pasos y los avisos de cada sistema están en [app/README.md](app/README.md#instalar-para-los-amigos).
 
 ### Desarrollar o probar
 

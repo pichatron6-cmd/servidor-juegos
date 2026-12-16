@@ -113,16 +113,54 @@ jobs:
             app/src-tauri/target/${{ matrix.triple }}/release/bundle/deb/*.deb
             app/src-tauri/target/${{ matrix.triple }}/release/bundle/appimage/*.AppImage
             app/actualizacion/*
-      - name: Borrador de publicación
-        if: startsWith(github.ref, 'refs/tags/app-v')
-        uses: softprops/action-gh-release@v2
+
+  # Publica la versión en Releases para que los amigos la descarguen:
+  # - en cada push a main: la versión de tauri.conf.json (etiqueta app-vX.Y.Z),
+  #   creándola si no existe o renovando sus archivos si ya existe;
+  # - al subir una etiqueta app-v*: esa versión.
+  # Un solo trabajo al final (no uno por sistema) para no crear la publicación
+  # dos veces a la vez. Se publica aunque los Mac se cancelen por falta de hueco:
+  # basta con que Windows y Linux hayan salido bien.
+  publicar:
+    needs: [instaladores]
+    if: >-
+      always() && github.event_name == 'push' &&
+      (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/app-v'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versión
+        id: version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/app-v* ]]; then v=${GITHUB_REF_NAME#app-v}
+          else v=$(node -p "require('./app/src-tauri/tauri.conf.json').version"); fi
+          echo "v=$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/download-artifact@v4
+        with: { pattern: sidape-*, path: paquetes }
+      - name: Archivos
+        id: archivos
+        run: |
+          shopt -s globstar nullglob
+          mkdir -p subir
+          for f in paquetes/**/*.{exe,msi,dmg,deb,AppImage,json,sig,gz}; do cp "$f" subir/; done
+          ls -lh subir
+          # Sin Windows y Linux no se publica nada
+          compgen -G 'subir/*.exe' >/dev/null && compgen -G 'subir/*.AppImage' >/dev/null
+      - uses: softprops/action-gh-release@v2
         with:
-          draft: true
-          name: Sidape ${{ github.ref_name }}
-          files: |
-            app/actualizacion/*
-            app/src-tauri/target/${{ matrix.triple }}/release/bundle/nsis/*.exe
-            app/src-tauri/target/${{ matrix.triple }}/release/bundle/msi/*.msi
-            app/src-tauri/target/${{ matrix.triple }}/release/bundle/dmg/*.dmg
-            app/src-tauri/target/${{ matrix.triple }}/release/bundle/deb/*.deb
-            app/src-tauri/target/${{ matrix.triple }}/release/bundle/appimage/*.AppImage
+          tag_name: app-v${{ steps.version.outputs.v }}
+          target_commitish: ${{ github.sha }}
+          name: Sidape ${{ steps.version.outputs.v }}
+          draft: false
+          prerelease: false
+          make_latest: true
+          overwrite_files: true
+          body: |
+            Instaladores de la app Sidape ${{ steps.version.outputs.v }}.
+
+            **Windows**: descarga el archivo que acaba en `-setup.exe` y ábrelo. Si Windows avisa ("Windows protegió su PC"), pulsa *Más información* → *Ejecutar de todas formas*.
+
+            **Linux**: el `.AppImage` vale para cualquier Linux (dale permiso de ejecución y ábrelo). En Ubuntu, Debian o Mint también puedes usar el `.deb`.
+
+            Para entrar necesitas el código de invitación que te da el administrador del grupo.
+          files: subir/*

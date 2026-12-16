@@ -126,7 +126,7 @@ Elige "Estoy en la red de casa" y entra con cualquier usuario (`lector` entra si
 git tag app-v0.1.0 && git push origin app-v0.1.0
 ```
 
-Crea un borrador en **Releases** con todos los instaladores; revísalo y publícalo. Con el repositorio privado, los amigos no pueden descargarlo de GitHub: pásales el archivo de su sistema (o haz público solo ese release en otro repositorio).
+Crea un borrador en **Releases** con todos los instaladores; revísalo y publícalo. Como el repositorio es público, los amigos pueden descargar el instalador de su sistema desde la página de Releases; también puedes pasarles el archivo directamente.
 
 Para compilar en tu PC: `npm run conector && npm run tauri build`.
 
@@ -147,7 +147,7 @@ Puesta en marcha (una vez):
    - Secreto `TAURI_SIGNING_PRIVATE_KEY`: el contenido de `~/.tauri/sidape.key`.
    - Secreto `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`: la contraseña.
    - Variable `CLAVE_ACTUALIZACION_PUBLICA`: el contenido de `~/.tauri/sidape.key.pub`.
-3. En el servidor, en `stack/.env`: `APP_REPO=pichatron6-cmd/sidape` y un `GITHUB_TOKEN` *fine-grained* con permiso de lectura de **Contents** en ese repositorio. Luego `docker compose up -d`.
+3. En el servidor, en `stack/.env`: `APP_REPO=pichatron6-cmd/sidape`. Como el repositorio es público, no hace falta `GITHUB_TOKEN` (solo si algún día vuelve a ser privado: un token *fine-grained* con lectura de **Contents**). Luego `docker compose up -d`.
 4. Publica una versión (`git tag app-v0.2.0 && git push origin app-v0.2.0`, y publica el borrador). La versión sale de la etiqueta.
 
 Solo se actualizan solas las apps instaladas desde una versión compilada con la clave: los instaladores de antes hay que cambiarlos a mano una vez.

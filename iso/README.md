@@ -145,4 +145,4 @@ Por dentro es Arch Linux normal: `pacman`, el wiki de Arch y los paquetes de AUR
 - La entrada de arranque **Sidape** y otra **Sidape (modo de rescate)**.
 - Este repositorio en `~/sidape` y los pasos de `arch/` ya configurados.
 
-`~/sidape` es un clon de git con `origin` en GitHub. Como el repositorio es privado, para recibir los cambios con `actualizar-servidor` (paso 11) o `git pull` hace falta guardar una vez un token de solo lectura: `git -C ~/sidape config credential.helper store` y, la primera vez que pida usuario y contraseña, el token como contraseña.
+`~/sidape` es un clon de git con `origin` en GitHub. El repositorio es público, así que `actualizar-servidor` (paso 11) y `git pull` reciben los cambios sin usuario ni token.

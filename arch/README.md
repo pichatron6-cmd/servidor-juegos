@@ -14,7 +14,7 @@ Scripts que dejan listo un Arch Linux recién instalado con `archinstall` como s
 
 ```bash
 sudo pacman -S --needed git
-git clone https://github.com/pichatron6-cmd/sidape ~/sidape   # repo privado: pide usuario y token
+git clone https://github.com/pichatron6-cmd/sidape ~/sidape
 cd ~/sidape/arch
 cp config.env.ejemplo config.env
 nano config.env                                      # personas, discos, red...
@@ -46,6 +46,11 @@ Se puede ejecutar un paso suelto (`sudo ./instalar.sh 4`) o un rango (`sudo ./in
 | 09-escritorio-mac | Opcional (`ESCRITORIO_MAC=si`). Escritorio de Plasma con aspecto de Mac moderno y widgets del estado del equipo. Ver [Escritorio estilo Mac](#escritorio-estilo-mac). |
 | 10-vigilancia | `estado-servidor`, revisión diaria (RAID, errores de disco, espacio, contenedores) y avisos al móvil con ntfy si algo va mal, si falla la copia o el scrub, o si SMART ve un disco con problemas. Limpieza semanal de la caché de pacman. Ver [Vigilancia y avisos](#vigilancia-y-avisos). |
 | 11-actualizaciones | Busca cada 6 horas actualizaciones del sistema y librerías (pacman), AUR, Flatpak, contenedores, versión nueva de RomM, cambios del repositorio y noticias de Arch. Ventana **Actualizaciones** en el menú y el dock, aviso en la bandeja y `sudo actualizar-servidor` para actualizarlo todo. Ver [Actualizaciones](#actualizaciones). |
+| 12-energia | zram, perfil de energía, ahorro en SATA, PCI y audio, discos en reposo, Wake-on-LAN, apagado y encendido programados y SAI. Ver [Bajo consumo](#bajo-consumo-paso-12). |
+| 13-seguridad | SSH solo con clave, ajustes del núcleo y bloqueo tras intentos fallidos. Ver [Seguridad](#seguridad-paso-13). |
+| 14-pc-diario | Se salta con `PC_DIARIO=no` o sin Plasma. Que el servidor sirva también de PC de casa: Discover, aplicaciones, modo consola con mando y mandos por Bluetooth. Ver [la guía](guias/pc-de-uso-diario.md). |
+| 15-panel-graficas | Cockpit (`https://servidor:9090`) para gestionar el servidor desde el navegador o el móvil, y Beszel (`http://servidor:8090`) con gráficas históricas y alertas. Ver [la guía](guias/panel-y-graficas.md). |
+| 16-copias-y-sincronizacion | Cada mes comprueba que la copia se puede restaurar, cada domingo pone los contenedores al día, y Syncthing para las partidas guardadas. Ver [la guía](guias/copias-y-sincronizacion.md). |
 | 17-google-drive | Opcional (`GDRIVE=si`). Conecta Google Drive con rclone: lo monta como carpeta compartida, sube cada noche los juegos nuevos y puede guardar la copia fuera de casa del paso 8. Ver [la guía](guias/discos-y-google-drive.md). |
 
 **¿Servidor instalado antes del cambio de nombre a Sidape?** Ejecuta una vez `sudo arch/migrar-a-sidape.sh` después de `git pull`: ver [Cambio de nombre a Sidape](../README.md#cambio-de-nombre-a-sidape).

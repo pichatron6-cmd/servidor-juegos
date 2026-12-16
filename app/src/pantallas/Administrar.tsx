@@ -437,6 +437,11 @@ function Amigos() {
           <input className="entrada codigo" value={clave} onChange={(e) => setClave(e.target.value)} placeholder="tskey-auth-…" />
         </label>
       )}
+      {conCodigo && manual && !clave.trim().startsWith('tskey-') && (
+        <span className="pequeno aviso">
+          Para crear el amigo, pega aquí una clave de Tailscale: en login.tailscale.com → Settings → Keys → Generate auth key, sin Reusable, con Pre-approved y la etiqueta tag:amigos. Con el cliente OAuth de Tailscale en el servidor se crea sola.
+        </span>
+      )}
       {error && <div className="error-caja">{error}</div>}
       {texto && (
         <div className="aviso-caja col" style={{ gap: 8 }}>

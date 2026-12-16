@@ -8,7 +8,7 @@ La biblioteca es para copias de juegos que cada persona posee legalmente. El ser
 
 | Carpeta | Qué es | Documentación |
 |---|---|---|
-| [`arch/`](arch/) | Scripts que dejan listo un Arch recién instalado: paquetes, discos en RAID1, usuarios, Samba, Docker, Tailscale, copias, vigilancia con avisos al móvil y (opcional) escritorio estilo Mac. | [arch/README.md](arch/README.md) |
+| [`arch/`](arch/) | Scripts que dejan listo un Arch recién instalado: paquetes, discos de juegos (RAID1 y discos extra por separado), usuarios, Samba, Docker, Tailscale, copias, vigilancia con avisos al móvil, actualizaciones, bajo consumo, seguridad, panel web con gráficas (Cockpit y Beszel) y, opcionales, escritorio estilo Mac, PC de uso diario, Syncthing y Google Drive. | [arch/README.md](arch/README.md) |
 | [`stack/`](stack/) | `docker-compose.yml` con RomM, su base de datos, el servicio propio y Caddy como puerta única. Lo arranca el paso 7. | [stack/README.md](stack/README.md) |
 | [`servicio/`](servicio/) | Servicio propio (Node + Hono + SQLite) que complementa a RomM: invitaciones, etiquetas, notas, novedades y catálogo de emuladores. | [servicio/README.md](servicio/README.md) |
 | [`amigos/`](amigos/) | Meter a un amigo nuevo: tus pasos y la guía para mandarle. | [amigos/README.md](amigos/README.md) |
@@ -56,7 +56,7 @@ La app usa `http` y el puerto 80: el tráfico ya va cifrado dentro de Tailscale 
 
    ```bash
    sudo pacman -S --needed git
-   git clone https://github.com/pichatron6-cmd/sidape ~/sidape   # repo privado: pide usuario y token
+   git clone https://github.com/pichatron6-cmd/sidape ~/sidape
    cd ~/sidape/arch
    cp config.env.ejemplo config.env && nano config.env   # personas, discos, red...
    sudo ./instalar.sh

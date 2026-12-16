@@ -23,6 +23,14 @@ Abre Sidape, elige **«Tengo un código de invitación»** y pega el código ent
 
 Pon tu **usuario** y **contraseña**, y elige la **carpeta** donde guardar los juegos. Listo.
 
+## Si ya tenías una versión antigua
+
+Si Ader te pasó antes la app en una carpeta (o la tenías como «El Baúl» o «La Estantería»), no hace falta desinstalar nada primero ni volver a pegar el código:
+
+1. Cierra la app vieja.
+2. Instala la nueva como en el paso 1 y ábrela. Ella sola pasa tu sesión, tus ajustes, emuladores, partidas y juegos descargados.
+3. Comprueba que ves tus juegos. Entonces borra la carpeta que te pasó Ader y, si en Windows sigue saliendo «El Baúl» o «La Estantería» en **Configuración → Aplicaciones**, desinstálala (no borra tus datos).
+
 ## Si algo falla
 
 - **«El código no vale» o «ha caducado»**: pídele a Ader uno nuevo (caducan a los 7 días).
